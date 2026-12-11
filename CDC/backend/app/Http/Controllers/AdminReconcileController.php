@@ -99,6 +99,7 @@ class AdminReconcileController extends Controller
             ], 422);
         }
 
+        $sendEmail = \App\Support\EmailChoice::wanted($request);
         $this->audit->log($request, 'stage.reconcile', $postingRound, [
             'application_ids' => array_column($result['rejected'], 'application_id'),
             'result' => 'in pool',
@@ -107,13 +108,14 @@ class AdminReconcileController extends Controller
             'result' => 'rejected',
             'rejected' => $result['rejected'],
             'skipped' => $result['skipped'],
+            'emailed' => $sendEmail,
         ]);
 
         // Regret mail by the written row ids only, so nobody is mailed twice (D92, QA F-008).
-        $this->pipeline->dispatchResultMails($postingRound, $result['rows'], false, 'reconcile_regret');
+        $this->pipeline->dispatchResultMails($postingRound, $result['rows'], false, 'reconcile_regret', $sendEmail);
 
         return response()->json([
-            'message' => sprintf('%d student(s) marked as rejected in %s and sent the regret mail.%s', count($result['rows']), $postingRound->name, $result['skipped'] ? ' '.count($result['skipped']).' skipped.' : ''),
+            'message' => sprintf('%d student(s) marked as rejected in %s%s.%s', count($result['rows']), $postingRound->name, $sendEmail ? ' and sent the regret mail' : ' (no email sent)', $result['skipped'] ? ' '.count($result['skipped']).' skipped.' : ''),
             'rejected' => count($result['rows']),
             'skipped' => $result['skipped'],
         ]);

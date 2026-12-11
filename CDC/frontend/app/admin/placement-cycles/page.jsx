@@ -10,6 +10,7 @@ import {
   Card,
   CardActionArea,
   CardContent,
+  Checkbox,
   Chip,
   Dialog,
   DialogActions,
@@ -21,6 +22,7 @@ import {
   InputAdornment,
   InputLabel,
   LinearProgress,
+  ListItemText,
   MenuItem,
   OutlinedInput,
   Paper,
@@ -533,13 +535,21 @@ export default function AdminPlacementCyclesPage() {
                         labelId={`batches-label-${index}`}
                         multiple
                         value={row.batches}
-                        onChange={(event) => updateProgrammeRow(index, { batches: event.target.value })}
+                        onChange={(event) =>
+                          updateProgrammeRow(index, { batches: [...event.target.value].sort((a, b) => a - b) })
+                        }
                         input={<OutlinedInput label="Batches" />}
                         renderValue={(selected) => selected.join(", ")}
                       >
+                        <MenuItem disabled dense sx={{ "&.Mui-disabled": { opacity: 1 } }}>
+                          <Typography variant="caption" color="text.secondary">
+                            Tick one or more passout years
+                          </Typography>
+                        </MenuItem>
                         {batchOptions.map((year) => (
-                          <MenuItem key={year} value={year}>
-                            {year}
+                          <MenuItem key={year} value={year} dense>
+                            <Checkbox size="small" checked={row.batches.includes(year)} sx={{ py: 0.25 }} />
+                            <ListItemText primary={year} />
                           </MenuItem>
                         ))}
                       </Select>

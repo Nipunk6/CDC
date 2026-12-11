@@ -22,6 +22,7 @@ import {
 
 import { adminApi } from "@/lib/adminapi";
 import { adminUpload } from "@/lib/adminupload";
+import EmailStudentsSwitch from "@/components/admin/emailstudentsswitch";
 
 const CURRENCIES = ["INR", "USD", "EUR", "GBP", "SGD", "AED", "JPY"];
 
@@ -41,6 +42,7 @@ export function EditOfferDialog({ offer, student, offerTypes, onClose, onSaved }
   const [preview, setPreview] = useState(null);
   const [applyBlocking, setApplyBlocking] = useState(true);
   const [restoreLifted, setRestoreLifted] = useState(false);
+  const [sendEmail, setSendEmail] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
@@ -71,7 +73,7 @@ export function EditOfferDialog({ offer, student, offerTypes, onClose, onSaved }
       setError("Amounts must be positive numbers.");
       return;
     }
-    const body = { offer_type: type, currency };
+    const body = { offer_type: type, currency, send_email: sendEmail };
     // No flag = the blocking rules apply but hand-lifted blocks stay lifted; true only when the admin asked for them back.
     if (typeChanged && !applyBlocking) body.reapply_blocking = false;
     else if (typeChanged && restoring) body.reapply_blocking = true;
@@ -180,8 +182,9 @@ export function EditOfferDialog({ offer, student, offerTypes, onClose, onSaved }
               </Stack>
             </Alert>
           )}
+          <EmailStudentsSwitch checked={sendEmail} onChange={setSendEmail} disabled={busy} label="Email the student" />
           <Typography variant="caption" color="text.secondary">
-            The student is told about a change of offer type or CTC by email and in the portal. The change is recorded in the audit log.
+            The student is told about a change of offer type or CTC in the portal{sendEmail ? " and by email" : ""}. The change is recorded in the audit log.
           </Typography>
         </Stack>
       </DialogContent>
@@ -203,6 +206,7 @@ export function EditOfferDialog({ offer, student, offerTypes, onClose, onSaved }
 export function RevokeOfferDialog({ offer, student, onClose, onDone }) {
   const [remark, setRemark] = useState("");
   const [confirm, setConfirm] = useState(false);
+  const [sendEmail, setSendEmail] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
@@ -210,7 +214,7 @@ export function RevokeOfferDialog({ offer, student, onClose, onDone }) {
     setBusy(true);
     setError(null);
     try {
-      const response = await adminApi(`/admin/offers/${offer.id}/revoke`, { method: "POST", body: JSON.stringify({ confirm, remark }) });
+      const response = await adminApi(`/admin/offers/${offer.id}/revoke`, { method: "POST", body: JSON.stringify({ confirm, remark, send_email: sendEmail }) });
       onDone(response.message);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Revoking failed.");
@@ -228,10 +232,11 @@ export function RevokeOfferDialog({ offer, student, onClose, onDone }) {
         <Stack spacing={2} sx={{ pt: 1 }}>
           {error && <Alert severity="error">{error}</Alert>}
           <Alert severity="warning">
-            The offer is removed, the blocks it created are lifted and placed-elsewhere flags that no longer apply are cleared. The student is told by email
+            The offer is removed, the blocks it created are lifted and placed-elsewhere flags that no longer apply are cleared. The student is told{sendEmail ? " by email" : " in the portal"}
             with your reason. The audit log keeps the offer&apos;s details.
           </Alert>
           <TextField label="Reason (sent to the student)" value={remark} onChange={(e) => setRemark(e.target.value)} multiline minRows={2} />
+          <EmailStudentsSwitch checked={sendEmail} onChange={setSendEmail} disabled={busy} label="Email the student" />
           <FormControlLabel control={<Checkbox checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />} label="I want to revoke this offer" />
         </Stack>
       </DialogContent>
@@ -253,6 +258,7 @@ export function RevokeOfferDialog({ offer, student, onClose, onDone }) {
 export function UploadCtcsDialog({ postingId, onClose, onDone }) {
   const [file, setFile] = useState(null);
   const [report, setReport] = useState(null);
+  const [sendEmail, setSendEmail] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
@@ -260,6 +266,7 @@ export function UploadCtcsDialog({ postingId, onClose, onDone }) {
     const body = new FormData();
     body.append("file", file);
     body.append("dry_run", dryRun ? "1" : "0");
+    body.append("send_email", sendEmail ? "1" : "0");
     setBusy(true);
     setError(null);
     try {
@@ -297,6 +304,7 @@ export function UploadCtcsDialog({ postingId, onClose, onDone }) {
               }}
             />
           </Button>
+          <EmailStudentsSwitch checked={sendEmail} onChange={setSendEmail} disabled={busy} label="Email students whose offer changes" />
           {busy && <LinearProgress />}
           {report && (
             <Alert severity={report.errors.length ? "warning" : "success"}>

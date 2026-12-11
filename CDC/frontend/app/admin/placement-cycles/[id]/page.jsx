@@ -50,6 +50,7 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import { adminApi } from "@/lib/adminapi";
 import { rememberPlacement } from "@/lib/recentplacements";
 import CyclePostings from "@/components/admin/cyclepostings";
+import CycleTracker from "@/components/admin/cycletracker";
 import TemplateDownloadButton from "@/components/admin/templatedownloadbutton";
 import StudentBlocksPanel from "@/components/admin/studentblockspanel";
 import StudentFilterPanel from "@/components/admin/studentfilterpanel";
@@ -71,7 +72,7 @@ const formatDate = (value) => {
 const dash = (value) => (value === null || value === undefined || value === "" ? "—" : value);
 
 // The tabs, in order, as they appear in the URL.
-const TABS = ["overview", "students", "job-profiles", "blocks"];
+const TABS = ["overview", "students", "job-profiles", "tracker", "blocks"];
 
 const emptyMeta = { current_page: 1, last_page: 1, per_page: 50, total: 0 };
 
@@ -408,6 +409,7 @@ function PlacementCycleDetail({ id }) {
           <Tab label="Overview" />
           <Tab label={`Enrolled Students (${cycle.enrolled_students_count ?? 0})`} />
           <Tab label="Job Profiles" />
+          <Tab label="Tracker" />
           <Tab label="Blocks" />
         </Tabs>
       </Paper>
@@ -680,7 +682,9 @@ function PlacementCycleDetail({ id }) {
 
       {tab === 2 && <CyclePostings cycleId={id} />}
 
-      {tab === 3 && (
+      {tab === 3 && <CycleTracker cycleId={id} cycleName={cycle.name} />}
+
+      {tab === 4 && (
         <Card>
           <CardContent>
             <StudentBlocksPanel cycleId={id} />

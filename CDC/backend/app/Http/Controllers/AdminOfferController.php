@@ -68,8 +68,9 @@ class AdminOfferController extends Controller
         $mode = $this->blockingMode($request);
         $result = $this->offers->update($offer->load(['studentProfile', 'placementCycle']), $changes, $mode, $request->user());
 
-        $this->auditResult($request, $result['offer'], $result['before'], $result['after'] + ['blocking' => $mode], $result, 'edit');
-        $this->notifyChange($result['offer'], $result['before'], $result['after']);
+        $sendEmail = \App\Support\EmailChoice::wanted($request);
+        $this->auditResult($request, $result['offer'], $result['before'], $result['after'] + ['blocking' => $mode, 'emailed' => $sendEmail], $result, 'edit');
+        $this->notifyChange($result['offer'], $result['before'], $result['after'], $sendEmail);
 
         return response()->json([
             'message' => 'Offer updated.'.($result['created']->isNotEmpty() || $result['lifted']->isNotEmpty()
@@ -99,6 +100,7 @@ class AdminOfferController extends Controller
             'remark' => $validated['remark'],
             'blocks_lifted' => $result['lifted']->pluck('id')->all(),
             'placed_elsewhere_flags_cleared' => $result['flags_cleared'],
+            'emailed' => $sendEmail = \App\Support\EmailChoice::wanted($request),
         ]);
         foreach ($result['lifted'] as $block) {
             $this->audit->log($request, 'block.remove', $block, ['active' => true], ['active' => false, 'via' => 'offer.revoke']);
@@ -108,10 +110,10 @@ class AdminOfferController extends Controller
             "The CDC has revoked your offer for {$title} at {$company}.",
             'Reason: '.$validated['remark'],
             $result['lifted']->isNotEmpty() ? 'The placement block that came with this offer has been lifted.' : null,
-        ])), 'warning');
+        ])), 'warning', $sendEmail);
 
         return response()->json([
-            'message' => sprintf('Offer revoked. %d block(s) lifted, %d placed-elsewhere flag(s) cleared. The student has been notified.', $result['lifted']->count(), $result['flags_cleared']),
+            'message' => sprintf('Offer revoked. %d block(s) lifted, %d placed-elsewhere flag(s) cleared. %s', $result['lifted']->count(), $result['flags_cleared'], $sendEmail ? 'The student has been notified.' : 'The student was notified in the portal only (no email).'),
         ]);
     }
 
@@ -189,10 +191,11 @@ class AdminOfferController extends Controller
             ]);
         }
 
+        $sendEmail = \App\Support\EmailChoice::wanted($request);
         foreach ($planned as $p) {
             $result = $this->offers->update($p['offer']->load(['studentProfile', 'placementCycle']), $p['changes'], OfferEditService::BLOCKS_KEEP, $request->user());
-            $this->auditResult($request, $result['offer'], $result['before'], $result['after'], $result, 'upload');
-            $this->notifyChange($result['offer'], $result['before'], $result['after']);
+            $this->auditResult($request, $result['offer'], $result['before'], $result['after'] + ['emailed' => $sendEmail], $result, 'upload');
+            $this->notifyChange($result['offer'], $result['before'], $result['after'], $sendEmail);
         }
 
         return response()->json([
@@ -265,7 +268,7 @@ class AdminOfferController extends Controller
      * @param  array<string, mixed>  $before
      * @param  array<string, mixed>  $after
      */
-    private function notifyChange(Offer $offer, array $before, array $after): void
+    private function notifyChange(Offer $offer, array $before, array $after, bool $sendEmail = true): void
     {
         $typeChanged = $before['offer_type'] !== $after['offer_type'];
         $moneyChanged = $before['ctc_annual'] !== $after['ctc_annual'] || $before['stipend_monthly'] !== $after['stipend_monthly'] || $before['currency'] !== $after['currency'];
@@ -284,6 +287,6 @@ class AdminOfferController extends Controller
                 .' (was '.OfferEditService::compensationText($before['ctc_annual'], $before['stipend_monthly'], $before['currency']).').';
         }
 
-        $this->offers->notifyStudent($offer, "Your offer from {$company} was updated", $lines);
+        $this->offers->notifyStudent($offer, "Your offer from {$company} was updated", $lines, 'info', $sendEmail);
     }
 }

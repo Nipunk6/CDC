@@ -217,9 +217,12 @@ type InfFormProProps = {
   // Admin "Add New Job" (S6.1) reuses the wizard with adminApi and /admin/form-builder/{company}.
   api?: <T>(path: string, init?: RequestInit) => Promise<T>;
   apiPrefix?: string;
+  // Admin "Add New Job" from inside a placement that covers a single passout batch: that batch is filled in and the
+  // batch question is skipped. Ignored when the form already has a batch.
+  presetBatch?: string;
 };
 
-export default function InfFormPro({ initialData, onSaved, onCancel, api = companyApi, apiPrefix = "/company" }: InfFormProProps) {
+export default function InfFormPro({ initialData, onSaved, onCancel, api = companyApi, apiPrefix = "/company", presetBatch }: InfFormProProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState(0);
   const [formData, setFormData] = useState<InfFormData>(() => {
@@ -234,6 +237,10 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
       data.internshipDescription = "";
     }
     data.signatory.date = new Date().toLocaleDateString('en-CA');
+    if (presetBatch && !data.graduatingBatch) {
+      data.graduatingBatch = presetBatch;
+      data.eligibility = data.eligibility.map((prog) => ({ ...prog, graduatingBatch: presetBatch, graduatingBatches: [presetBatch] }));
+    }
     return data;
   });
   const [draftId, setDraftId] = useState<number | undefined>(initialData?.id);
@@ -246,7 +253,7 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
     message: "",
     severity: "info",
   });
-  const [showBatchDialog, setShowBatchDialog] = useState(() => !initialData?.graduatingBatch);
+  const [showBatchDialog, setShowBatchDialog] = useState(() => !initialData?.graduatingBatch && !presetBatch);
   const [showLockWarning, setShowLockWarning] = useState(() => !!initialData?.graduatingBatch);
 
   const handleCancel = () => {

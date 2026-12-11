@@ -100,7 +100,7 @@ class AdminBranchChangeController extends Controller
             'branch_change.'.($validated['status'] === 'approved' ? 'approve' : 'reject'),
             $branchChangeRequest,
             ['status' => 'pending'],
-            ['status' => $validated['status'], 'admin_remark' => $validated['admin_remark'] ?? null]
+            ['status' => $validated['status'], 'admin_remark' => $validated['admin_remark'] ?? null, 'emailed' => $sendEmail = \App\Support\EmailChoice::wanted($request)]
         );
 
         if ($validated['status'] === 'approved') {
@@ -119,17 +119,19 @@ class AdminBranchChangeController extends Controller
             $approved ? 'success' : 'warning'
         );
 
-        $this->mail->send(
-            $student->user,
-            new StudentProfileUpdatedMail(
-                name: $student->full_name,
-                headline: $headline,
-                lines: $approved ? [] : ['CDC remark: '.$validated['admin_remark']],
-                subjectLine: 'Branch change request '.($approved ? 'approved' : 'rejected'),
-            ),
-            'Branch change request '.($approved ? 'approved' : 'rejected'),
-            'emails.student-profile-updated'
-        );
+        if ($sendEmail) {
+            $this->mail->send(
+                $student->user,
+                new StudentProfileUpdatedMail(
+                    name: $student->full_name,
+                    headline: $headline,
+                    lines: $approved ? [] : ['CDC remark: '.$validated['admin_remark']],
+                    subjectLine: 'Branch change request '.($approved ? 'approved' : 'rejected'),
+                ),
+                'Branch change request '.($approved ? 'approved' : 'rejected'),
+                'emails.student-profile-updated'
+            );
+        }
 
         return response()->json([
             'message' => $approved ? 'Branch change approved and profile updated.' : 'Branch change rejected.',

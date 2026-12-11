@@ -23,6 +23,7 @@ import {
 import DownloadIcon from "@mui/icons-material/Download";
 
 import { adminApi, adminDownload } from "@/lib/adminapi";
+import EmailStudentsSwitch from "@/components/admin/emailstudentsswitch";
 
 /**
  * "Reconcile Ineligible Students" for one stage (owner decision B2-11, fix H1). Lists the stage's pool members who are
@@ -34,6 +35,7 @@ export default function ReconcileDialog({ postingId, round, onClose, onDone }) {
   const [data, setData] = useState(null);
   const [ticked, setTicked] = useState([]);
   const [confirming, setConfirming] = useState(false);
+  const [sendEmail, setSendEmail] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
@@ -59,7 +61,7 @@ export default function ReconcileDialog({ postingId, round, onClose, onDone }) {
     setBusy(true);
     setError(null);
     try {
-      const response = await adminApi(base, { method: "POST", body: JSON.stringify({ application_ids: ticked, confirm: true }) });
+      const response = await adminApi(base, { method: "POST", body: JSON.stringify({ application_ids: ticked, confirm: true, send_email: sendEmail }) });
       onDone(response.message);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not mark the students as rejected.");
@@ -138,10 +140,14 @@ export default function ReconcileDialog({ postingId, round, onClose, onDone }) {
                 </TableContainer>
               )}
               {confirming && (
-                <Alert severity="warning">
-                  Mark {ticked.length} student(s) as rejected in {round.name}? The decision is published at once and each of them gets the regret
-                  mail. This overrides the rule that applicants keep their applications when eligibility changes.
-                </Alert>
+                <>
+                  <Alert severity="warning">
+                    Mark {ticked.length} student(s) as rejected in {round.name}? The decision is published at once and each of them is told
+                    {sendEmail ? " by the regret mail" : " in the portal"}. This overrides the rule that applicants keep their applications when
+                    eligibility changes.
+                  </Alert>
+                  <EmailStudentsSwitch checked={sendEmail} onChange={setSendEmail} disabled={busy} />
+                </>
               )}
             </>
           )}

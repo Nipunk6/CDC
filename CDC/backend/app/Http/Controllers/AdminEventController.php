@@ -85,16 +85,17 @@ class AdminEventController extends Controller
 
         $campusEvent->update(['published_at' => now()]);
         $audience = $campusEvent->audienceQuery()->count();
-        $this->audit->log($request, 'event.publish', $campusEvent, ['published_at' => null], ['published_at' => $campusEvent->published_at->toIso8601String(), 'audience' => $audience]);
+        $sendEmail = \App\Support\EmailChoice::wanted($request);
+        $this->audit->log($request, 'event.publish', $campusEvent, ['published_at' => null], ['published_at' => $campusEvent->published_at->toIso8601String(), 'audience' => $audience, 'emailed' => $sendEmail]);
 
         if ($this->mail->mode() === 'sync') {
-            SendEventAnnouncements::dispatchSync($campusEvent->id);
+            SendEventAnnouncements::dispatchSync($campusEvent->id, $sendEmail);
         } else {
-            SendEventAnnouncements::dispatch($campusEvent->id);
+            SendEventAnnouncements::dispatch($campusEvent->id, $sendEmail);
         }
 
         return response()->json([
-            'message' => "Event published. {$audience} student(s) are being notified.",
+            'message' => "Event published. {$audience} student(s) are being notified".($sendEmail ? '.' : ' in the portal (no email).'),
             'event' => $campusEvent->fresh()->load('company:id,name'),
         ]);
     }

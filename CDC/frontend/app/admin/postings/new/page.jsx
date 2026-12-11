@@ -120,6 +120,10 @@ function AddNewJob() {
     setInitialData(null);
   };
 
+  // A placement covering exactly one passout batch fills it into the form, so the batch question is skipped.
+  const cycleBatches = [...new Set((cycle?.allowed_programmes ?? []).flatMap((row) => row.batches ?? []).map(String))];
+  const presetBatch = cycleBatches.length === 1 ? cycleBatches[0] : undefined;
+
   const modeHref = (mode) => `/admin/postings/new?company=${mode}${cycleParam ? `&cycle=${cycleParam}` : ""}`;
 
   const detailPath = (id) => `/admin/${formType}s/${id}${cycleParam ? `?cycle=${cycleParam}` : ""}`;
@@ -285,6 +289,7 @@ function AddNewJob() {
             <InfFormPro
               key={`inf-${company.id}-${initialData?.id ?? "new"}`}
               api={adminApi}
+              presetBatch={presetBatch}
               apiPrefix={`/admin/form-builder/${company.id}`}
               initialData={initialData ?? undefined}
               onSaved={(id) => router.push(detailPath(id))}
@@ -294,6 +299,7 @@ function AddNewJob() {
             <JnfFormPro
               key={`jnf-${company.id}-${initialData?.id ?? "new"}`}
               api={adminApi}
+              presetBatch={presetBatch}
               apiPrefix={`/admin/form-builder/${company.id}`}
               initialData={initialData ?? undefined}
               onSaved={(id) => router.push(detailPath(id))}

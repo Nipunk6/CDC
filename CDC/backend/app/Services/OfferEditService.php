@@ -133,7 +133,7 @@ class OfferEditService
     }
 
     /** In-app notice plus a personal mail to the student about a changed or revoked offer. */
-    public function notifyStudent(Offer|array $offer, string $headline, array $lines, string $type = 'info'): void
+    public function notifyStudent(Offer|array $offer, string $headline, array $lines, string $type = 'info', bool $sendEmail = true): void
     {
         $studentId = is_array($offer) ? $offer['student_profile_id'] : $offer->student_profile_id;
         $student = \App\Models\StudentProfile::query()->with('user')->find($studentId);
@@ -142,6 +142,9 @@ class OfferEditService
         }
 
         $this->notifications->createInAppNotification($student->user, $headline, implode(' ', $lines), $type);
+        if (! $sendEmail) {
+            return; // the admin switched "Email students" off: in-app only
+        }
         $mailable = new PortalNoticeMail($headline, "Dear {$student->full_name},", $headline, $lines);
         $this->mail->send($student->user, $mailable, $headline, 'emails.portal-notice', [
             'job_posting_id' => is_array($offer) ? ($offer['job_posting_id'] ?? null) : $offer->job_posting_id,

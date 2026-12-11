@@ -19,8 +19,13 @@ class SendRoundResultMails implements ShouldQueue
     public int $timeout = 1200;
 
     /** @param  list<int>  $rowIds */
-    public function __construct(public int $roundId, public array $rowIds, public bool $withNextRound = true, public string $kind = 'stage_result')
+    /** False when the admin switched "Email students" off: in-app notifications only. Not promoted, so a job queued
+     *  before this field existed still unserialises with the default. */
+    public bool $sendEmail = true;
+
+    public function __construct(public int $roundId, public array $rowIds, public bool $withNextRound = true, public string $kind = 'stage_result', bool $sendEmail = true)
     {
+        $this->sendEmail = $sendEmail;
     }
 
     public function handle(PipelineService $pipeline, MailDispatchService $mail): void
@@ -37,6 +42,6 @@ class SendRoundResultMails implements ShouldQueue
             ->whereIn('id', $this->rowIds)
             ->whereNotNull('published_at')
             ->with(['application.studentProfile.user', 'application.offer'])
-            ->chunkById($mail->batchSize(), fn ($rows) => $pipeline->notifyResults($posting, $round, $rows, $next, $this->kind));
+            ->chunkById($mail->batchSize(), fn ($rows) => $pipeline->notifyResults($posting, $round, $rows, $next, $this->kind, $this->sendEmail));
     }
 }

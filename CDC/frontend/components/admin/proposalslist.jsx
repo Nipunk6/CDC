@@ -23,6 +23,7 @@ import {
 } from "@mui/material";
 
 import { adminApi, adminDownload } from "@/lib/adminapi";
+import EmailStudentsSwitch from "@/components/admin/emailstudentsswitch";
 import { formatDateTime, statusColor, titleCase } from "@/lib/format";
 
 /**
@@ -37,6 +38,8 @@ export default function ProposalsList({ postingId, onDecided }) {
   const [success, setSuccess] = useState(null);
   const [rejecting, setRejecting] = useState(null);
   const [remark, setRemark] = useState("");
+  // On Hold proposals can take students off a published waitlist; those students are mailed unless switched off here.
+  const [noEmail, setNoEmail] = useState({});
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -61,7 +64,7 @@ export default function ProposalsList({ postingId, onDecided }) {
     try {
       const response = await adminApi(`/admin/proposals/${proposal.id}`, {
         method: "PATCH",
-        body: JSON.stringify({ status: decision, admin_remark: adminRemark }),
+        body: JSON.stringify({ status: decision, admin_remark: adminRemark, send_email: !noEmail[proposal.id] }),
       });
       const skipped = (response.errors ?? []).map((e) => `${e.roll_no}: ${e.reason}`).join(" · ");
       setSuccess(skipped ? `${response.message} Skipped — ${skipped}` : response.message);
@@ -148,21 +151,31 @@ export default function ProposalsList({ postingId, onDecided }) {
                 )}
               </Box>
               {p.status === "pending" && (
-                <Stack direction="row" spacing={1} alignItems="flex-start">
-                  <Button variant="contained" color="success" disabled={busy} onClick={() => decide(p, "approved")}>
-                    Approve as draft
-                  </Button>
-                  <Button
-                    variant="outlined"
-                    color="error"
-                    disabled={busy}
-                    onClick={() => {
-                      setRemark("");
-                      setRejecting(p);
-                    }}
-                  >
-                    Reject
-                  </Button>
+                <Stack spacing={1} alignItems="flex-start">
+                  <Stack direction="row" spacing={1} alignItems="flex-start">
+                    <Button variant="contained" color="success" disabled={busy} onClick={() => decide(p, "approved")}>
+                      Approve as draft
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      color="error"
+                      disabled={busy}
+                      onClick={() => {
+                        setRemark("");
+                        setRejecting(p);
+                      }}
+                    >
+                      Reject
+                    </Button>
+                  </Stack>
+                  {p.kind === "waitlist" && (
+                    <EmailStudentsSwitch
+                      label="Email students taken off On Hold"
+                      checked={!noEmail[p.id]}
+                      onChange={(v) => setNoEmail((m) => ({ ...m, [p.id]: !v }))}
+                      disabled={busy}
+                    />
+                  )}
                 </Stack>
               )}
             </Stack>

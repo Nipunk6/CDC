@@ -31,6 +31,7 @@ import EventIcon from "@mui/icons-material/Event";
 import AddIcon from "@mui/icons-material/Add";
 
 import PageHeader from "@/components/shared/pageheader";
+import EmailStudentsSwitch from "@/components/admin/emailstudentsswitch";
 import { RichTextEditor, stripHtml } from "@/components/forms/shared";
 import { adminApi } from "@/lib/adminapi";
 import useCatalogue from "@/lib/usecatalogue";
@@ -150,10 +151,13 @@ export default function AdminEventsPage() {
     }
   };
 
-  const act = async (path, method, confirmText) => {
+  // Publish confirmation with the "Email students" switch (in-app notices are always created).
+  const [publishing, setPublishing] = useState(null); // { event, sendEmail }
+
+  const act = async (path, method, confirmText, body) => {
     if (confirmText && !window.confirm(confirmText)) return;
     try {
-      const response = await adminApi(path, { method });
+      const response = await adminApi(path, body ? { method, body: JSON.stringify(body) } : { method });
       setSuccess(response.message);
       await load();
     } catch (e) {
@@ -227,7 +231,7 @@ export default function AdminEventsPage() {
                     <Button
                       variant="contained"
                       size="small"
-                      onClick={() => act(`/admin/events/${event.id}/publish`, "POST", `Publish and email ${event.audience_count} student(s)?`)}
+                      onClick={() => setPublishing({ event, sendEmail: true })}
                     >
                       Publish
                     </Button>
@@ -331,6 +335,29 @@ export default function AdminEventsPage() {
           </Button>
           <Button variant="contained" onClick={save} disabled={busy}>
             Save
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={Boolean(publishing)} onClose={() => setPublishing(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Publish this event?</DialogTitle>
+        <DialogContent>
+          <Typography gutterBottom>
+            &quot;{publishing?.event.title}&quot; is announced to {publishing?.event.audience_count} student(s) in the portal.
+          </Typography>
+          {publishing && <EmailStudentsSwitch checked={publishing.sendEmail} onChange={(v) => setPublishing((p) => ({ ...p, sendEmail: v }))} />}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setPublishing(null)}>Cancel</Button>
+          <Button
+            variant="contained"
+            onClick={() => {
+              const { event, sendEmail } = publishing;
+              setPublishing(null);
+              void act(`/admin/events/${event.id}/publish`, "POST", null, { send_email: sendEmail });
+            }}
+          >
+            Publish
           </Button>
         </DialogActions>
       </Dialog>

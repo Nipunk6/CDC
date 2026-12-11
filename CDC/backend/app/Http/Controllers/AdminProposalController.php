@@ -174,14 +174,16 @@ class AdminProposalController extends Controller
         $approved = $validated['status'] === 'approved';
 
         // Students taken off a PUBLISHED waitlist are told, and each removal is audited (QA F-003).
+        $sendEmail = \App\Support\EmailChoice::wanted($request);
         foreach ($removed as $row) {
             $this->audit->log($request, 'waitlist.remove', $round, ['application_id' => $row->application_id, 'result' => 'waitlisted'], [
                 'application_id' => $row->application_id,
                 'result' => $row->exists ? 'rejected' : 'removed draft',
                 'via' => 'proposal #'.$shortlistProposal->id,
+                'emailed' => $sendEmail,
             ]);
         }
-        $this->pipeline->dispatchResultMails($round, collect($removed)->filter(fn ($row) => $row->exists && $row->published_at)->pluck('id'), false);
+        $this->pipeline->dispatchResultMails($round, collect($removed)->filter(fn ($row) => $row->exists && $row->published_at)->pluck('id'), false, 'stage_result', $sendEmail);
 
         $this->audit->log($request, 'proposal.'.($approved ? 'approve' : 'reject'), $shortlistProposal, ['status' => 'pending'], [
             'status' => $validated['status'],

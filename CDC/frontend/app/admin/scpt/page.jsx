@@ -33,6 +33,7 @@ import UploadFileIcon from "@mui/icons-material/UploadFile";
 
 import PageHeader from "@/components/shared/pageheader";
 import ConfirmDialog from "@/components/admin/engagement/confirmdialog";
+import EmailStudentsSwitch from "@/components/admin/emailstudentsswitch";
 import { splitIdentifiers } from "@/components/admin/posting/bulkshortlistdialog";
 import { adminApi } from "@/lib/adminapi";
 import { adminUpload } from "@/lib/adminupload";
@@ -53,6 +54,7 @@ export default function ScptPage() {
   const [success, setSuccess] = useState(null);
   const [editing, setEditing] = useState(null); // { id, designation }
   const [removing, setRemoving] = useState(null);
+  const [sendEmail, setSendEmail] = useState(true); // removing a member who is SPOC mails them about each job profile
   const [busy, setBusy] = useState(false);
 
   const reload = useCallback(() => setVersion((v) => v + 1), []);
@@ -97,7 +99,7 @@ export default function ScptPage() {
   const remove = async () => {
     setBusy(true);
     try {
-      const response = await adminApi(`/admin/scpt/${removing.id}`, { method: "DELETE" });
+      const response = await adminApi(`/admin/scpt/${removing.id}`, { method: "DELETE", body: JSON.stringify({ send_email: sendEmail }) });
       setSuccess(response.message);
       setRemoving(null);
       reload();
@@ -287,7 +289,7 @@ export default function ScptPage() {
         title="Remove from SCPT?"
         message={
           removing?.spoc_for.length
-            ? `${removing.student?.full_name} is SPOC for ${removing.spoc_for.length} job profile(s). Removing them ends those assignments, and they are told by mail.`
+            ? `${removing.student?.full_name} is SPOC for ${removing.spoc_for.length} job profile(s). Removing them ends those assignments, and they are told${sendEmail ? " by mail" : " in the portal"}.`
             : `${removing?.student?.full_name ?? ""} will be removed from this placement's SCPT.`
         }
         confirmLabel="Remove"
@@ -295,7 +297,9 @@ export default function ScptPage() {
         busy={busy}
         onConfirm={remove}
         onCancel={() => setRemoving(null)}
-      />
+      >
+        {removing?.spoc_for.length > 0 && <EmailStudentsSwitch checked={sendEmail} onChange={setSendEmail} disabled={busy} label="Email the student" sx={{ mt: 1 }} />}
+      </ConfirmDialog>
     </>
   );
 }

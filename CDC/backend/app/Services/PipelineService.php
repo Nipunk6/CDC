@@ -365,7 +365,7 @@ class PipelineService
      *
      * @param  iterable<int>  $rowIds
      */
-    public function dispatchResultMails(PostingRound $round, iterable $rowIds, bool $withNextRound = true, string $kind = 'stage_result'): void
+    public function dispatchResultMails(PostingRound $round, iterable $rowIds, bool $withNextRound = true, string $kind = 'stage_result', bool $sendEmail = true): void
     {
         $ids = collect($rowIds)->map(fn ($id) => (int) $id)->unique()->values()->all();
         if ($ids === []) {
@@ -373,12 +373,12 @@ class PipelineService
         }
 
         if ($this->mail->mode() === 'sync') {
-            SendRoundResultMails::dispatchSync($round->id, $ids, $withNextRound, $kind);
+            SendRoundResultMails::dispatchSync($round->id, $ids, $withNextRound, $kind, $sendEmail);
 
             return;
         }
 
-        SendRoundResultMails::dispatch($round->id, $ids, $withNextRound, $kind);
+        SendRoundResultMails::dispatch($round->id, $ids, $withNextRound, $kind, $sendEmail);
     }
 
     /**
@@ -413,11 +413,12 @@ class PipelineService
     }
 
     /**
-     * E4: selected / waitlisted mail, regret mail for the rejected, plus in-app notifications.
+     * E4: selected / waitlisted mail, regret mail for the rejected, plus in-app notifications. With `$sendEmail` false
+     * (the admin's "Email students" switch is off) only the in-app notifications are created.
      *
      * @param  Collection<int, ApplicationRoundResult>  $rows
      */
-    public function notifyResults(JobPosting $posting, PostingRound $round, Collection $rows, ?PostingRound $next, string $kind = 'stage_result'): void
+    public function notifyResults(JobPosting $posting, PostingRound $round, Collection $rows, ?PostingRound $next, string $kind = 'stage_result', bool $sendEmail = true): void
     {
         $company = $posting->company()?->name ?? 'the company';
         $title = $posting->title();
@@ -446,6 +447,10 @@ class PipelineService
             );
 
             $batches[$outcome.'|'.(int) $row->is_addendum][] = $user;
+        }
+
+        if (! $sendEmail) {
+            return;
         }
 
         foreach ($batches as $key => $users) {

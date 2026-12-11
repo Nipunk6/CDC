@@ -44,6 +44,7 @@ import CloseIcon from "@mui/icons-material/Close";
 
 import PageHeader from "@/components/shared/pageheader";
 import StudentQuickView from "@/components/admin/studentquickview";
+import EmailStudentsSwitch from "@/components/admin/emailstudentsswitch";
 import BulkShortlistDialog from "@/components/admin/posting/bulkshortlistdialog";
 import AttendanceUploadDialog from "@/components/admin/posting/attendanceuploaddialog";
 import TemplateDownloadButton from "@/components/admin/templatedownloadbutton";
@@ -188,7 +189,7 @@ function StageShortlist({ id, roundId }) {
     setBusy(true);
     setError(null);
     try {
-      const response = await adminApi(`${base}/publish`, { method: "POST", body: JSON.stringify({ reject_remaining: publish.rejectRemaining }) });
+      const response = await adminApi(`${base}/publish`, { method: "POST", body: JSON.stringify({ reject_remaining: publish.rejectRemaining, send_email: publish.sendEmail }) });
       setSuccess(response.message);
       setPublish(null);
       await load();
@@ -333,7 +334,7 @@ function StageShortlist({ id, roundId }) {
                   Announce on Shortlist for Offer
                 </Button>
               ) : (
-                <Button variant="contained" disabled={locked || busy} onClick={() => setPublish({ rejectRemaining: round.status !== "completed" })}>
+                <Button variant="contained" disabled={locked || busy} onClick={() => setPublish({ rejectRemaining: round.status !== "completed", sendEmail: true })}>
                   Publish Shortlist to Students
                 </Button>
               )}
@@ -548,8 +549,9 @@ function StageShortlist({ id, roundId }) {
           <Stack spacing={2} sx={{ pt: 1 }}>
             <Typography>
               Are you sure you want to publish the shortlist for {data.next_label} with {counts.selected} candidate(s) shortlisted? {counts.drafts} draft
-              decision(s) become visible and every affected student is emailed.
+              decision(s) become visible and every affected student is notified.
             </Typography>
+            {publish && <EmailStudentsSwitch checked={publish.sendEmail} onChange={(v) => setPublish((p) => ({ ...p, sendEmail: v }))} />}
             {publish && (
               <FormControlLabel
                 control={<Checkbox checked={publish.rejectRemaining} onChange={(e) => setPublish((p) => ({ ...p, rejectRemaining: e.target.checked }))} />}

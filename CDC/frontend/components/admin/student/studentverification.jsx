@@ -22,6 +22,7 @@ import DoneAllIcon from "@mui/icons-material/DoneAll";
 
 import VerifiedBadge from "@/components/shared/verifiedbadge";
 import { adminApi } from "@/lib/adminapi";
+import EmailStudentsSwitch from "@/components/admin/emailstudentsswitch";
 import { useAccess } from "@/lib/access";
 import { formatDateTime, statusColor, titleCase } from "@/lib/format";
 
@@ -40,6 +41,7 @@ export default function StudentVerification({ student, photoUrl, onChanged, onOp
   const [rejecting, setRejecting] = useState(null);
   const [remark, setRemark] = useState("");
   const [dialogError, setDialogError] = useState(null);
+  const [sendEmail, setSendEmail] = useState(true); // resume decisions only; profile-field checks never mail
   const { can } = useAccess();
   const canVerify = can("profile_verification", "verify");
   const canVerifyResumes = can("resumes", "verify");
@@ -87,7 +89,7 @@ export default function StudentVerification({ student, photoUrl, onChanged, onOp
       if (pendingResumes.length && canVerifyResumes) {
         const response = await adminApi(`/admin/students/${student.id}/resumes/verify-all`, {
           method: "POST",
-          body: JSON.stringify({ resumes: pendingResumes.map((r) => ({ id: r.id, expected_updated_at: r.updated_at })) }),
+          body: JSON.stringify({ resumes: pendingResumes.map((r) => ({ id: r.id, expected_updated_at: r.updated_at })), send_email: sendEmail }),
         });
         messages.push(response.message);
       }
@@ -130,6 +132,9 @@ export default function StudentVerification({ student, photoUrl, onChanged, onOp
           Verify all
         </Button>
       </Stack>
+      {canVerifyResumes && pendingResumes.length > 0 && (
+        <EmailStudentsSwitch checked={sendEmail} onChange={setSendEmail} disabled={busy} label="Email the student when their resumes are verified" />
+      )}
 
       {error && (
         <Alert severity="error" onClose={() => setError(null)}>

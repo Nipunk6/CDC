@@ -151,6 +151,9 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin', 'staff'])->prefix('ad
     Route::get('/placement-cycles/{placementCycle}/enrollments', [AdminPlacementCycleController::class, 'enrollments']);
     Route::patch('/placement-cycles/{placementCycle}/enrollments/{enrollment}', [AdminPlacementCycleController::class, 'updateEnrollment']);
     Route::get('/placement-cycles/{placementCycle}/students/export', [AdminPlacementCycleController::class, 'exportStudents']);
+    // Tracker tab: recruitment stage of every company's job profile in the placement (read-only).
+    Route::get('/placement-cycles/{placementCycle}/tracker', [\App\Http\Controllers\AdminCycleTrackerController::class, 'show']);
+    Route::get('/placement-cycles/{placementCycle}/tracker/export', [\App\Http\Controllers\AdminCycleTrackerController::class, 'export']);
     Route::post('/placement-cycles/{placementCycle}/enroll', [AdminPlacementCycleController::class, 'enroll']);
     Route::delete('/placement-cycles/{placementCycle}/enroll/{studentProfile}', [AdminPlacementCycleController::class, 'unenroll']);
 

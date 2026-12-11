@@ -262,19 +262,22 @@ class AdminPipelineController extends Controller
         $rowIds = $counts['row_ids'];
         unset($counts['row_ids']);
 
+        $sendEmail = \App\Support\EmailChoice::wanted($request);
         $this->audit->log($request, 'round.publish', $postingRound, null, $counts + [
             'posting_id' => $jobPosting->id,
             'reject_remaining' => $rejectRemaining,
+            'emailed' => $sendEmail,
         ]);
 
-        $this->pipeline->dispatchResultMails($postingRound, $rowIds);
+        $this->pipeline->dispatchResultMails($postingRound, $rowIds, true, 'stage_result', $sendEmail);
 
         return response()->json([
             'message' => sprintf(
-                'Published: %d shortlisted, %d on hold, %d not selected. Students have been notified.',
+                'Published: %d shortlisted, %d on hold, %d not selected. %s',
                 $counts['selected'],
                 $counts['waitlisted'],
-                $counts['rejected']
+                $counts['rejected'],
+                $sendEmail ? 'Students have been notified.' : 'Students were notified in the portal only (no email).'
             ),
             'counts' => $counts,
         ]);

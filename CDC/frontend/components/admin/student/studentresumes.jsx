@@ -22,6 +22,7 @@ import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 
 import { adminApi } from "@/lib/adminapi";
+import EmailStudentsSwitch from "@/components/admin/emailstudentsswitch";
 import { useAccess } from "@/lib/access";
 import { formatDateTime, statusColor, titleCase } from "@/lib/format";
 
@@ -40,6 +41,7 @@ export default function StudentResumes({ student, onChanged }) {
   const [rejecting, setRejecting] = useState(null);
   const [remark, setRemark] = useState("");
   const [dialogError, setDialogError] = useState(null);
+  const [sendEmail, setSendEmail] = useState(true);
   const canVerify = useAccess().can("resumes", "verify");
 
   const decide = async (resume, status, adminRemark = null) => {
@@ -49,7 +51,7 @@ export default function StudentResumes({ student, onChanged }) {
     try {
       const response = await adminApi(`/admin/resumes/${resume.id}`, {
         method: "PATCH",
-        body: JSON.stringify({ status, admin_remark: adminRemark, expected_updated_at: resume.updated_at }),
+        body: JSON.stringify({ status, admin_remark: adminRemark, expected_updated_at: resume.updated_at, send_email: sendEmail }),
       });
       setSuccess(`${response.message} (${resume.label})`);
       setRejecting(null);
@@ -72,7 +74,7 @@ export default function StudentResumes({ student, onChanged }) {
     try {
       const response = await adminApi(`/admin/students/${student.id}/resumes/verify-all`, {
         method: "POST",
-        body: JSON.stringify({ resumes: pending.map((r) => ({ id: r.id, expected_updated_at: r.updated_at })) }),
+        body: JSON.stringify({ resumes: pending.map((r) => ({ id: r.id, expected_updated_at: r.updated_at })), send_email: sendEmail }),
       });
       setSuccess(response.message);
       await onChanged?.();
@@ -93,6 +95,7 @@ export default function StudentResumes({ student, onChanged }) {
           Mark all as verified
         </Button>
       </Stack>
+      {canVerify && resumes.length > 0 && <EmailStudentsSwitch checked={sendEmail} onChange={setSendEmail} disabled={busy} label="Email the student about resume decisions" />}
       {error && (
         <Alert severity="error" onClose={() => setError(null)}>
           {error}

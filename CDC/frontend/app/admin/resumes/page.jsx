@@ -31,6 +31,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 
 import PageHeader from "@/components/shared/pageheader";
+import EmailStudentsSwitch from "@/components/admin/emailstudentsswitch";
 import { adminApi } from "@/lib/adminapi";
 import { formatDateTime, statusColor, titleCase } from "@/lib/format";
 
@@ -48,6 +49,8 @@ export default function AdminResumesPage() {
   const [meta, setMeta] = useState({ last_page: 1, total: 0 });
   const [counts, setCounts] = useState({});
   const [selectedId, setSelectedId] = useState(null);
+  // "Email students" switch for verify / reject; it stays as set while the admin works through the queue.
+  const [sendEmail, setSendEmail] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
@@ -103,7 +106,7 @@ export default function AdminResumesPage() {
     try {
       const response = await adminApi(`/admin/resumes/${selected.id}`, {
         method: "PATCH",
-        body: JSON.stringify({ status: decision, admin_remark: adminRemark, expected_updated_at: selected.updated_at }),
+        body: JSON.stringify({ status: decision, admin_remark: adminRemark, expected_updated_at: selected.updated_at, send_email: sendEmail }),
       });
       setSuccess(`${response.message} (${selected.student_profile?.roll_no} · ${selected.label})`);
       setRejectOpen(false);
@@ -220,38 +223,41 @@ export default function AdminResumesPage() {
                     </Typography>
                   )}
                 </Box>
-                <Stack direction="row" spacing={1} alignItems="flex-start">
-                  <Button
-                    variant="contained"
-                    color="success"
-                    startIcon={<CheckIcon />}
-                    disabled={busy || selected.status === "approved"}
-                    onClick={() => decide("approved")}
-                  >
-                    Mark as verified
-                  </Button>
-                  <Button
-                    variant="outlined"
-                    color="error"
-                    startIcon={<CloseIcon />}
-                    disabled={busy}
-                    onClick={() => {
-                      setRemark("");
-                      setDialogError(null);
-                      setRejectOpen(true);
-                    }}
-                  >
-                    Reject
-                  </Button>
-                  <Button
-                    component="a"
-                    href={proxied(selected.preview_url)}
-                    target="_blank"
-                    rel="noopener"
-                    startIcon={<OpenInNewIcon />}
-                  >
-                    Open
-                  </Button>
+                <Stack spacing={0.5}>
+                  <Stack direction="row" spacing={1} alignItems="flex-start">
+                    <Button
+                      variant="contained"
+                      color="success"
+                      startIcon={<CheckIcon />}
+                      disabled={busy || selected.status === "approved"}
+                      onClick={() => decide("approved")}
+                    >
+                      Mark as verified
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      color="error"
+                      startIcon={<CloseIcon />}
+                      disabled={busy}
+                      onClick={() => {
+                        setRemark("");
+                        setDialogError(null);
+                        setRejectOpen(true);
+                      }}
+                    >
+                      Reject
+                    </Button>
+                    <Button
+                      component="a"
+                      href={proxied(selected.preview_url)}
+                      target="_blank"
+                      rel="noopener"
+                      startIcon={<OpenInNewIcon />}
+                    >
+                      Open
+                    </Button>
+                  </Stack>
+                  <EmailStudentsSwitch checked={sendEmail} onChange={setSendEmail} disabled={busy} label="Email the student" />
                 </Stack>
               </Stack>
               <Box

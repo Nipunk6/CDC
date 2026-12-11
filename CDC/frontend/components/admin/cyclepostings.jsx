@@ -10,6 +10,7 @@ import {
   Card,
   CardContent,
   Chip,
+  InputAdornment,
   LinearProgress,
   Stack,
   Table,
@@ -18,11 +19,13 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  TextField,
   Typography,
 } from "@mui/material";
 import WorkOutlineIcon from "@mui/icons-material/WorkOutline";
 import AddIcon from "@mui/icons-material/Add";
 import AddBusinessIcon from "@mui/icons-material/AddBusiness";
+import SearchIcon from "@mui/icons-material/Search";
 
 import { adminApi } from "@/lib/adminapi";
 import { formatDate, formatDateTime, postingStatusLabel, statusColor } from "@/lib/format";
@@ -33,6 +36,7 @@ export default function CyclePostings({ cycleId }) {
   const router = useRouter();
   const [postings, setPostings] = useState(null);
   const [error, setError] = useState(null);
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     adminApi(`/admin/postings?cycle_id=${cycleId}`)
@@ -80,9 +84,33 @@ export default function CyclePostings({ cycleId }) {
     );
   }
 
+  // Company / profile search: the API returns the whole cycle, so filter the loaded list as the admin types.
+  const term = search.trim().toLowerCase();
+  const shown = term
+    ? postings.filter((p) => `${p.company?.name ?? ""} ${p.title ?? ""}`.toLowerCase().includes(term))
+    : postings;
+
   return (
     <Card>
-      <Box sx={{ display: "flex", justifyContent: "flex-end", px: 2, pt: 2 }}>{addNewJob}</Box>
+      <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} justifyContent="space-between" alignItems={{ sm: "center" }} sx={{ px: 2, pt: 2 }}>
+        <TextField
+          size="small"
+          placeholder="Search company or profile"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          sx={{ width: { xs: "100%", sm: 320 } }}
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon fontSize="small" />
+                </InputAdornment>
+              ),
+            },
+          }}
+        />
+        {addNewJob}
+      </Stack>
       <TableContainer>
         <Table size="small">
           <TableHead>
@@ -96,7 +124,14 @@ export default function CyclePostings({ cycleId }) {
             </TableRow>
           </TableHead>
           <TableBody>
-            {postings.map((posting) => (
+            {shown.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={6} align="center" sx={{ py: 4, color: "text.secondary" }}>
+                  No job profile matches &quot;{search.trim()}&quot;.
+                </TableCell>
+              </TableRow>
+            )}
+            {shown.map((posting) => (
               <TableRow key={posting.id} hover onClick={(event) => openPosting(event, posting.id)} sx={{ cursor: "pointer" }}>
                 <TableCell>{posting.company?.name}</TableCell>
                 <TableCell>

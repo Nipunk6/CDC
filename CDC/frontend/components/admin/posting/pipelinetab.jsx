@@ -40,6 +40,7 @@ import { adminApi, adminDownload } from "@/lib/adminapi";
 import BulkShortlistDialog from "@/components/admin/posting/bulkshortlistdialog";
 import AttendanceUploadDialog from "@/components/admin/posting/attendanceuploaddialog";
 import StudentQuickView from "@/components/admin/studentquickview";
+import EmailStudentsSwitch from "@/components/admin/emailstudentsswitch";
 import { statusColor, titleCase } from "@/lib/format";
 
 const splitRolls = (text) =>
@@ -172,7 +173,7 @@ export default function PipelineTab({ posting, onMessage, onChanged }) {
       );
     }
     if (kind === "publish") {
-      return run(() => adminApi(`${base}/${round.id}/publish`, { method: "POST", body: JSON.stringify({ reject_remaining: dialog.rejectRemaining }) }));
+      return run(() => adminApi(`${base}/${round.id}/publish`, { method: "POST", body: JSON.stringify({ reject_remaining: dialog.rejectRemaining, send_email: dialog.sendEmail }) }));
     }
     return undefined;
   };
@@ -383,7 +384,7 @@ export default function PipelineTab({ posting, onMessage, onChanged }) {
         <MenuItem
           disabled={menu?.round?.is_final}
           onClick={() => {
-            setDialog({ kind: "publish", round: menu.round, rejectRemaining: menu.round.status !== "completed" });
+            setDialog({ kind: "publish", round: menu.round, rejectRemaining: menu.round.status !== "completed", sendEmail: true });
             setMenu(null);
           }}
         >
@@ -450,9 +451,10 @@ export default function PipelineTab({ posting, onMessage, onChanged }) {
             {dialog?.kind === "publish" && (
               <>
                 <Typography>
-                  {dialog.round.draft_count} draft result(s) will become visible and every affected student is emailed (shortlisted/on hold: result mail;
+                  {dialog.round.draft_count} draft result(s) will become visible and every affected student is notified (shortlisted/on hold: result mail;
                   rejected: regret mail).
                 </Typography>
+                <EmailStudentsSwitch checked={dialog.sendEmail} onChange={(v) => setDialog((d) => ({ ...d, sendEmail: v }))} />
                 <FormControlLabel
                   control={<Checkbox checked={dialog.rejectRemaining} onChange={(e) => setDialog((d) => ({ ...d, rejectRemaining: e.target.checked }))} />}
                   label={`Mark everyone else in this stage's pool (${dialog.round.pool_count}) as not selected`}

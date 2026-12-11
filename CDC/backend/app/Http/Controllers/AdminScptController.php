@@ -130,10 +130,11 @@ class AdminScptController extends Controller
         $member = $scptMember->replicate();
         $member->setRelation('studentProfile', $scptMember->studentProfile);
         DB::transaction(fn () => $scptMember->delete()); // cascades job_posting_spocs
-        $this->audit->log($request, 'scpt.remove', null, $before, null);
+        $sendEmail = \App\Support\EmailChoice::wanted($request);
+        $this->audit->log($request, 'scpt.remove', null, $before, $postings->isEmpty() ? null : ['emailed' => $sendEmail]);
 
         foreach ($postings as $posting) {
-            $this->spocs->notifyRemoved($member, $posting);
+            $this->spocs->notifyRemoved($member, $posting, $sendEmail);
         }
 
         return response()->json(['message' => $postings->isEmpty()
@@ -202,17 +203,18 @@ class AdminScptController extends Controller
         $created = DB::transaction(fn () => $new->map(fn (ScptMember $m) => JobPostingSpoc::create([
             'job_posting_id' => $jobPosting->id, 'scpt_member_id' => $m->id, 'assigned_by' => $request->user()->id,
         ])));
-        $this->audit->log($request, 'spoc.assign', $jobPosting, null, ['roll_nos' => $new->map(fn ($m) => $m->studentProfile?->roll_no)->all()]);
+        $sendEmail = \App\Support\EmailChoice::wanted($request);
+        $this->audit->log($request, 'spoc.assign', $jobPosting, null, ['roll_nos' => $new->map(fn ($m) => $m->studentProfile?->roll_no)->all(), 'emailed' => $sendEmail]);
 
         $jobPosting->load(['postable.company', 'placementCycle']);
         foreach ($created as $spoc) {
             $spoc->setRelation('jobPosting', $jobPosting);
             $spoc->load('scptMember.studentProfile.user');
-            $this->spocs->notifyAssigned($spoc);
+            $this->spocs->notifyAssigned($spoc, $sendEmail);
         }
 
         return response()->json([
-            'message' => sprintf('%d SPOC(s) assigned. Each has been told by mail with the current HR details.', $created->count()),
+            'message' => sprintf('%d SPOC(s) assigned. %s', $created->count(), $sendEmail ? 'Each has been told by mail with the current HR details.' : 'Each was told in the portal (no email).'),
             'added' => $created->count(),
         ]);
     }
@@ -224,14 +226,15 @@ class AdminScptController extends Controller
         $member = $jobPostingSpoc->scptMember;
 
         $jobPostingSpoc->delete();
-        $this->audit->log($request, 'spoc.remove', $jobPosting, ['roll_no' => $member?->studentProfile?->roll_no], null);
+        $sendEmail = \App\Support\EmailChoice::wanted($request);
+        $this->audit->log($request, 'spoc.remove', $jobPosting, ['roll_no' => $member?->studentProfile?->roll_no], ['emailed' => $sendEmail]);
 
         $jobPosting->load(['postable.company', 'placementCycle']);
         if ($member) {
-            $this->spocs->notifyRemoved($member, $jobPosting);
+            $this->spocs->notifyRemoved($member, $jobPosting, $sendEmail);
         }
 
-        return response()->json(['message' => 'SPOC removed. They have been told by mail.']);
+        return response()->json(['message' => $sendEmail ? 'SPOC removed. They have been told by mail.' : 'SPOC removed. They were told in the portal (no email).']);
     }
 
     /** @return array<string, mixed> */

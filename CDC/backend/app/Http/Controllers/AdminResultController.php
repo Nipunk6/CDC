@@ -317,7 +317,9 @@ class AdminResultController extends Controller
         foreach ($blocks as $block) {
             $this->audit->log($request, 'block.create', $block, null, $block->only(['student_profile_id', 'placement_cycle_id', 'scope', 'reason', 'offer_id']));
         }
+        $sendEmail = \App\Support\EmailChoice::wanted($request);
         $this->audit->log($request, 'result.publish', $jobPosting, null, [
+            'emailed' => $sendEmail,
             'offers' => $offers->count(),
             'blocks' => $blocks->count(),
             'placed_elsewhere_flagged' => $flagged,
@@ -325,12 +327,12 @@ class AdminResultController extends Controller
             'waitlisted' => $published->where('result', 'waitlisted')->count(),
         ]);
 
-        $this->sendOfferMails($jobPosting, $offers, $blockScopes);
-        $this->pipeline->dispatchResultMails($final, $published->pluck('id'), false);
+        $this->sendOfferMails($jobPosting, $offers, $blockScopes, $sendEmail);
+        $this->pipeline->dispatchResultMails($final, $published->pluck('id'), false, 'stage_result', $sendEmail);
 
         return response()->json([
             'message' => sprintf(
-                '%d offer(s) announced · %d block(s) · %d regret mail(s) · %d other application(s) flagged as placed elsewhere.',
+                '%d offer(s) announced · %d block(s) · %d '.($sendEmail ? 'regret mail(s)' : 'not selected (no emails sent)').' · %d other application(s) flagged as placed elsewhere.',
                 $offers->count(),
                 $blocks->count(),
                 $published->where('result', 'rejected')->count(),
@@ -347,7 +349,7 @@ class AdminResultController extends Controller
      * @param  Collection<int, Offer>  $offers
      * @param  array<int, string>  $blockScopes  offer id → chosen block scope
      */
-    private function sendOfferMails(JobPosting $posting, Collection $offers, array $blockScopes): void
+    private function sendOfferMails(JobPosting $posting, Collection $offers, array $blockScopes, bool $sendEmail = true): void
     {
         $company = $posting->company()?->name ?? 'the company';
         $title = $posting->title();
@@ -368,6 +370,9 @@ class AdminResultController extends Controller
                 ['category' => 'offer', 'job_posting_id' => $posting->id, 'link' => '/student/applications']
             );
 
+            if (! $sendEmail) {
+                continue;
+            }
             $mailable = new OfferMail($student->full_name, $company, $title, Offer::LABELS[$offer->offer_type], $compensation, $blockNote);
             $this->mail->send($student->user, $mailable, $mailable->envelope()->subject, 'emails.offer', ['job_posting_id' => $posting->id, 'kind' => 'offer']);
         }

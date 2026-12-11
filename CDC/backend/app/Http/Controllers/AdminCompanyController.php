@@ -96,11 +96,13 @@ class AdminCompanyController extends Controller
         $before = $company->only(array_keys($validated));
         $contactsBefore = CompanyHistoryService::contactValues($company);
         $company->update($validated);
-        $this->audit->log($request, 'company.update', $company, $before, $company->only(array_keys($validated)));
+        $hrChanged = SpocService::hrChanged($before, $company);
+        $sendEmail = \App\Support\EmailChoice::wanted($request);
+        $this->audit->log($request, 'company.update', $company, $before, $company->only(array_keys($validated)) + ($hrChanged ? ['spocs_emailed' => $sendEmail] : []));
         app(CompanyHistoryService::class)->recordChange($company, $contactsBefore, $request->user(), 'admin'); // P3-D55
-        // SPOCs of this company's live job profiles get the new HR contact by mail (P10.2).
-        if (SpocService::hrChanged($before, $company)) {
-            app(SpocService::class)->notifyHrChanged($company);
+        // SPOCs of this company's live job profiles get the new HR contact by mail (P10.2), unless the switch is off.
+        if ($hrChanged) {
+            app(SpocService::class)->notifyHrChanged($company, $sendEmail);
         }
 
         return response()->json([

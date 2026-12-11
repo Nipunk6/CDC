@@ -23,6 +23,7 @@ import {
 import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 
 import PageHeader from "@/components/shared/pageheader";
+import EmailStudentsSwitch from "@/components/admin/emailstudentsswitch";
 import { adminApi } from "@/lib/adminapi";
 import { formatDateTime, statusColor, titleCase } from "@/lib/format";
 
@@ -39,6 +40,7 @@ export default function AdminBranchChangesPage() {
   const [rejecting, setRejecting] = useState(null);
   const [remark, setRemark] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sendEmail, setSendEmail] = useState(true); // applies to every accept / reject on this page
 
   const load = useCallback(async (currentStatus, targetPage) => {
     setLoading(true);
@@ -63,7 +65,7 @@ export default function AdminBranchChangesPage() {
     try {
       const response = await adminApi(`/admin/branch-changes/${item.id}`, {
         method: "PATCH",
-        body: JSON.stringify({ status: decision, admin_remark: adminRemark }),
+        body: JSON.stringify({ status: decision, admin_remark: adminRemark, send_email: sendEmail }),
       });
       setSuccess(response.message);
       setRejecting(null);
@@ -108,6 +110,7 @@ export default function AdminBranchChangesPage() {
           <Tab key={value} value={value} label={titleCase(value)} />
         ))}
       </Tabs>
+      {status === "pending" && <EmailStudentsSwitch checked={sendEmail} onChange={setSendEmail} disabled={busy} label="Email students about the decision" sx={{ mb: 2 }} />}
 
       {loading && <LinearProgress sx={{ mb: 2 }} />}
       {!loading && items.length === 0 && (

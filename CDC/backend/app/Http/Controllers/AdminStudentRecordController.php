@@ -122,7 +122,7 @@ class AdminStudentRecordController extends Controller
                 continue;
             }
 
-            $ok = $resumes->decide($request, $resume, ['status' => 'approved', 'admin_remark' => null, 'expected_updated_at' => $item['expected_updated_at']]);
+            $ok = $resumes->decide($request, $resume, ['status' => 'approved', 'admin_remark' => null, 'expected_updated_at' => $item['expected_updated_at']], \App\Support\EmailChoice::wanted($request));
             $ok ? $verified++ : $skipped++;
         }
 

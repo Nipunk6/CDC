@@ -38,6 +38,7 @@ import BlockingRules from "@/components/shared/blockingrules";
 import { EditOfferDialog, RevokeOfferDialog, UploadCtcsDialog } from "@/components/admin/offerdialogs";
 import PageHeader from "@/components/shared/pageheader";
 import StudentQuickView from "@/components/admin/studentquickview";
+import EmailStudentsSwitch from "@/components/admin/emailstudentsswitch";
 import { adminApi } from "@/lib/adminapi";
 import { formatMoney } from "@/lib/format";
 import { BLOCK_SCOPE_LABEL } from "@/lib/offerpolicy";
@@ -72,6 +73,7 @@ export default function AdminResultsPage({ params }) {
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [sendEmail, setSendEmail] = useState(true);
   const [dialogError, setDialogError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [offerDialog, setOfferDialog] = useState(null); // { kind: "edit" | "revoke", item }
@@ -128,6 +130,7 @@ export default function AdminResultsPage({ params }) {
         method: "POST",
         body: JSON.stringify({
           reject_remaining: true,
+          send_email: sendEmail,
           selections: included.map((r) => ({
             application_id: r.application_id,
             offer_type: r.offer_type,
@@ -421,11 +424,11 @@ export default function AdminResultsPage({ params }) {
           <Box component="ul" sx={{ mt: 0, mb: 2, pl: 3, "& li": { mb: 0.5 } }}>
             {included.length > 0 && (
               <li>
-                <strong>{included.length}</strong> selected student(s) get an offer email.
+                <strong>{included.length}</strong> selected student(s) get an offer{sendEmail ? " email" : " (in-app notification only)"}.
               </li>
             )}
             <li>
-              Everyone else still in the final stage gets their result by email. About <strong>{regrets}</strong> of them will be told they were not selected.
+              Everyone else still in the final stage gets their result{sendEmail ? " by email" : " in the portal"}. About <strong>{regrets}</strong> of them will be told they were not selected.
             </li>
             {blocks > 0 && (
               <li>
@@ -435,6 +438,7 @@ export default function AdminResultsPage({ params }) {
             )}
             <li>This job profile is marked Completed.</li>
           </Box>
+          <EmailStudentsSwitch checked={sendEmail} onChange={setSendEmail} sx={{ mb: 1 }} />
           <Typography variant="body2" color="text.secondary">
             Emails cannot be taken back once sent. You can still revoke an offer or lift a block later.
           </Typography>

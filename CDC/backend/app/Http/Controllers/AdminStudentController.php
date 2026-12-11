@@ -293,14 +293,15 @@ class AdminStudentController extends Controller
         $this->verification->markVerifiedByAdmin($request, $studentProfile, array_keys(array_diff_assoc(array_map('strval', $editableAfter), array_map('strval', $editableBefore))));
 
         if ($changed !== []) {
+            $sendEmail = \App\Support\EmailChoice::wanted($request);
             $this->audit->log(
                 $request,
                 'student.update',
                 $studentProfile,
                 array_intersect_key($before, array_flip($changed)),
-                array_intersect_key($after, array_flip($changed))
+                array_intersect_key($after, array_flip($changed)) + ['emailed' => $sendEmail]
             );
-            $this->notifyProfileChange($studentProfile, $changed, $after);
+            $this->notifyProfileChange($studentProfile, $changed, $after, $sendEmail);
         }
 
         return response()->json([
@@ -624,7 +625,7 @@ class AdminStudentController extends Controller
      * @param  list<string>  $changed
      * @param  array<string, mixed>  $after
      */
-    private function notifyProfileChange(StudentProfile $student, array $changed, array $after): void
+    private function notifyProfileChange(StudentProfile $student, array $changed, array $after, bool $sendEmail = true): void
     {
         $lines = array_map(function (string $field) use ($after): string {
             $value = $after[$field] ?? null;
@@ -639,6 +640,10 @@ class AdminStudentController extends Controller
             'The CDC updated your profile: '.implode(', ', array_map(fn ($f) => self::FIELD_LABELS[$f], $changed)).'.',
             'info'
         );
+
+        if (! $sendEmail) {
+            return; // the "Email students" switch is off: in-app notice only
+        }
 
         $this->mail->send(
             $student->user,

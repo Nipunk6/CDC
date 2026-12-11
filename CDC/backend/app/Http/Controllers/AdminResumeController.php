@@ -91,7 +91,7 @@ class AdminResumeController extends Controller
             'admin_remark.required_if' => 'Add a remark telling the student what to fix.',
         ]);
 
-        if (! $this->decide($request, $resume, $validated)) {
+        if (! $this->decide($request, $resume, $validated, \App\Support\EmailChoice::wanted($request))) {
             return response()->json([
                 'message' => 'The student replaced this resume after you opened it. Review the new file before deciding.',
             ], 409);
@@ -112,7 +112,7 @@ class AdminResumeController extends Controller
      *
      * @param  array{status: string, admin_remark?: ?string, expected_updated_at?: ?string}  $validated
      */
-    public function decide(Request $request, Resume $resume, array $validated): bool
+    public function decide(Request $request, Resume $resume, array $validated, bool $sendEmail = true): bool
     {
         $before = $resume->only(['status', 'admin_remark']);
 
@@ -146,7 +146,7 @@ class AdminResumeController extends Controller
             return false;
         }
 
-        $this->audit->log($request, 'resume.'.($validated['status'] === 'approved' ? 'approve' : 'reject'), $resume, $before, $resume->only(['status', 'admin_remark']));
+        $this->audit->log($request, 'resume.'.($validated['status'] === 'approved' ? 'approve' : 'reject'), $resume, $before, $resume->only(['status', 'admin_remark']) + ['emailed' => $sendEmail]);
 
         $student = $resume->studentProfile;
         $approved = $validated['status'] === 'approved';
@@ -159,6 +159,10 @@ class AdminResumeController extends Controller
                 : sprintf('Your resume "%s" was rejected. Remark: %s', $resume->label, $validated['admin_remark']),
             $approved ? 'success' : 'warning'
         );
+
+        if (! $sendEmail) {
+            return true; // the "Email students" switch is off: in-app notice only
+        }
 
         $subject = $approved ? 'Your resume has been verified' : 'Your resume needs changes';
         $this->mail->send(

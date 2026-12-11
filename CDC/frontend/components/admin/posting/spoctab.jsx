@@ -25,6 +25,7 @@ import PersonRemoveIcon from "@mui/icons-material/PersonRemove";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 
 import ConfirmDialog from "@/components/admin/engagement/confirmdialog";
+import EmailStudentsSwitch from "@/components/admin/emailstudentsswitch";
 import { adminApi } from "@/lib/adminapi";
 import { useAccess } from "@/lib/access";
 
@@ -40,6 +41,7 @@ export default function SpocTab({ posting, onMessage }) {
   const [confirming, setConfirming] = useState(false);
   const [removing, setRemoving] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [sendEmail, setSendEmail] = useState(true);
 
   const load = useCallback(async () => {
     try {
@@ -65,7 +67,7 @@ export default function SpocTab({ posting, onMessage }) {
   const assign = async () => {
     setBusy(true);
     try {
-      const response = await adminApi(`/admin/postings/${posting.id}/spocs`, { method: "POST", body: JSON.stringify({ scpt_member_ids: selected }) });
+      const response = await adminApi(`/admin/postings/${posting.id}/spocs`, { method: "POST", body: JSON.stringify({ scpt_member_ids: selected, send_email: sendEmail }) });
       onMessage(response.message);
       setSelected([]);
       setConfirming(false);
@@ -80,7 +82,7 @@ export default function SpocTab({ posting, onMessage }) {
   const remove = async () => {
     setBusy(true);
     try {
-      const response = await adminApi(`/admin/postings/${posting.id}/spocs/${removing.spoc_id}`, { method: "DELETE" });
+      const response = await adminApi(`/admin/postings/${posting.id}/spocs/${removing.spoc_id}`, { method: "DELETE", body: JSON.stringify({ send_email: sendEmail }) });
       onMessage(response.message);
       setRemoving(null);
       await load();
@@ -150,7 +152,9 @@ export default function SpocTab({ posting, onMessage }) {
         open={confirming}
         title={`Assign ${selected.length} SPOC(s)?`}
         message={[
-          "Each SPOC gets a mail with the company, the role and the current HR details. Students of this job profile will see their name, phone and email.",
+          sendEmail
+            ? "Each SPOC gets a mail with the company, the role and the current HR details. Students of this job profile will see their name, phone and email."
+            : "Each SPOC is told in the portal (no email). Students of this job profile will see their name, phone and email.",
           eligibleChosen.length > 0
             ? `Warning: ${eligibleChosen.map((c) => c.student?.full_name).join(", ")} ${eligibleChosen.length === 1 ? "is" : "are"} also eligible for this job profile.`
             : "",
@@ -158,21 +162,25 @@ export default function SpocTab({ posting, onMessage }) {
             ? `${appliedChosen.map((c) => c.student?.full_name).join(", ")} ${appliedChosen.length === 1 ? "has" : "have"} applied to this job profile.`
             : "",
         ].filter(Boolean).join(" ")}
-        confirmLabel="Assign and mail"
+        confirmLabel={sendEmail ? "Assign and mail" : "Assign"}
         busy={busy}
         onConfirm={assign}
         onCancel={() => setConfirming(false)}
-      />
+      >
+        <EmailStudentsSwitch checked={sendEmail} onChange={setSendEmail} disabled={busy} label="Email the SPOCs" sx={{ mt: 1 }} />
+      </ConfirmDialog>
       <ConfirmDialog
         open={Boolean(removing)}
         title="Remove SPOC?"
-        message={`${removing?.student?.full_name ?? ""} will no longer be SPOC for this job profile and will be told by mail.`}
+        message={`${removing?.student?.full_name ?? ""} will no longer be SPOC for this job profile and will be told${sendEmail ? " by mail" : " in the portal"}.`}
         confirmLabel="Remove"
         color="error"
         busy={busy}
         onConfirm={remove}
         onCancel={() => setRemoving(null)}
-      />
+      >
+        <EmailStudentsSwitch checked={sendEmail} onChange={setSendEmail} disabled={busy} label="Email the SPOC" sx={{ mt: 1 }} />
+      </ConfirmDialog>
     </Stack>
   );
 }

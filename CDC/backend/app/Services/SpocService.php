@@ -69,25 +69,25 @@ class SpocService
         return array_map(fn (array $s) => ['name' => $s['name'], 'phone' => $s['phone'], 'email' => $s['email']], self::studentFacing($posting));
     }
 
-    public function notifyAssigned(JobPostingSpoc $spoc): void
+    public function notifyAssigned(JobPostingSpoc $spoc, bool $sendEmail = true): void
     {
-        $this->notify($spoc->scptMember, $spoc->jobPosting, 'assigned');
+        $this->notify($spoc->scptMember, $spoc->jobPosting, 'assigned', $sendEmail);
     }
 
-    public function notifyRemoved(ScptMember $member, JobPosting $posting): void
+    public function notifyRemoved(ScptMember $member, JobPosting $posting, bool $sendEmail = true): void
     {
-        $this->notify($member, $posting, 'removed');
+        $this->notify($member, $posting, 'removed', $sendEmail);
     }
 
     /**
      * After a company's HR fields changed: tell every SPOC of its open / in-process job profiles. Returns how many
      * SPOCs were told.
      */
-    public function notifyHrChanged(Company $company): int
+    public function notifyHrChanged(Company $company, bool $sendEmail = true): int
     {
         $spocs = $this->activeSpocsOf($company);
         foreach ($spocs as $spoc) {
-            $this->notify($spoc->scptMember, $spoc->jobPosting, 'hr_updated');
+            $this->notify($spoc->scptMember, $spoc->jobPosting, 'hr_updated', $sendEmail);
         }
 
         return $spocs->count();
@@ -116,8 +116,12 @@ class SpocService
             ->get();
     }
 
-    /** @param  'assigned'|'removed'|'hr_updated'  $kind */
-    private function notify(?ScptMember $member, ?JobPosting $posting, string $kind): void
+    /**
+     * In-app notice always; the email only while the admin's "Email students" switch is on.
+     *
+     * @param  'assigned'|'removed'|'hr_updated'  $kind
+     */
+    private function notify(?ScptMember $member, ?JobPosting $posting, string $kind, bool $sendEmail = true): void
     {
         $student = $member?->studentProfile;
         $user = $student?->user;
@@ -139,6 +143,10 @@ class SpocService
             'hr_updated' => "The HR contact of {$companyName} changed. See the current details on your SPOC page.",
             default => "You are no longer SPOC for {$companyName} ({$role}).",
         }, $kind === 'removed' ? 'warning' : 'info', ['category' => 'spoc', 'job_posting_id' => $posting->id, 'link' => '/student/spoc']);
+
+        if (! $sendEmail) {
+            return;
+        }
 
         $deadline = $posting->application_deadline?->timezone('Asia/Kolkata')->format('d M Y, h:i A');
         $this->mail->send(

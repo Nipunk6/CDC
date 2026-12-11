@@ -20,8 +20,13 @@ class SendEventAnnouncements implements ShouldQueue
 
     public const TYPE_LABELS = ['ppt' => 'Pre-Placement Talk', 'workshop' => 'Workshop', 'webinar' => 'Webinar', 'other' => 'Event'];
 
-    public function __construct(public int $eventId)
+    /** False when the admin switched "Email students" off: in-app notifications only. Not promoted, so a job queued
+     *  before this field existed still unserialises with the default. */
+    public bool $sendEmail = true;
+
+    public function __construct(public int $eventId, bool $sendEmail = true)
     {
+        $this->sendEmail = $sendEmail;
     }
 
     public function handle(MailDispatchService $mail, PortalNotificationService $notifications): void
@@ -42,7 +47,9 @@ class SendEventAnnouncements implements ShouldQueue
                 $notifications->createInAppNotification($student->user, "{$label}: {$event->title}", "{$when}".($event->venue ? " · {$event->venue}" : ''), 'info');
             }
 
-            $mail->sendBulk($students->pluck('user'), $mailable, $mailable->envelope()->subject, 'emails.event-announced');
+            if ($this->sendEmail) {
+                $mail->sendBulk($students->pluck('user'), $mailable, $mailable->envelope()->subject, 'emails.event-announced');
+            }
         });
     }
 }

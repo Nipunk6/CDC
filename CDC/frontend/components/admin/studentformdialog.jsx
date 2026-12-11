@@ -21,6 +21,7 @@ import {
 
 import { adminApi } from "@/lib/adminapi";
 import useCatalogue from "@/lib/usecatalogue";
+import EmailStudentsSwitch from "@/components/admin/emailstudentsswitch";
 
 const blank = {
   roll_no: "",
@@ -66,11 +67,13 @@ export default function StudentFormDialog({ open, student, onClose, onSaved }) {
   const [form, setForm] = useState(blank);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const [sendEmail, setSendEmail] = useState(true); // editing only: the student is mailed the changed values
 
   useEffect(() => {
     if (open) {
       setForm(student ? fromStudent(student) : blank);
       setError(null);
+      setSendEmail(true);
     }
   }, [open, student]);
 
@@ -87,7 +90,7 @@ export default function StudentFormDialog({ open, student, onClose, onSaved }) {
     );
     try {
       const response = student
-        ? await adminApi(`/admin/students/${student.id}`, { method: "PATCH", body: JSON.stringify(body) })
+        ? await adminApi(`/admin/students/${student.id}`, { method: "PATCH", body: JSON.stringify({ ...body, send_email: sendEmail }) })
         : await adminApi("/admin/students", { method: "POST", body: JSON.stringify(body) });
       onSaved?.(response);
     } catch (e) {
@@ -220,7 +223,8 @@ export default function StudentFormDialog({ open, student, onClose, onSaved }) {
           </Grid>
         </Grid>
       </DialogContent>
-      <DialogActions>
+      <DialogActions sx={{ flexWrap: "wrap", gap: 1 }}>
+        {student && <EmailStudentsSwitch checked={sendEmail} onChange={setSendEmail} disabled={saving} label="Email the student about the changes" sx={{ mr: "auto", pl: 1 }} />}
         <Button onClick={onClose} disabled={saving}>
           Cancel
         </Button>
