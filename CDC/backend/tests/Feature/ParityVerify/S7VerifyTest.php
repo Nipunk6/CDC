@@ -694,8 +694,9 @@ class S7VerifyTest extends TestCase
         $this->assertSame(6, EmailLog::where('kind', 'survey')->count());
         $this->assertNotNull($survey->fresh()->emailed_at);
 
-        // Nothing chases non-responders: no scheduled survey command exists, and time passing sends nothing more.
-        $commands = array_keys(\Illuminate\Support\Facades\Artisan::all());
+        // Nothing chases non-responders: no scheduled survey command exists, and time passing sends nothing more. The
+        // in-app calendar reminders (owner request 2026-10-19) remind only of items a user set a reminder on.
+        $commands = array_diff(array_keys(\Illuminate\Support\Facades\Artisan::all()), ['calendar:send-reminders']);
         $this->assertSame([], array_values(array_filter($commands, fn ($c) => str_contains(strtolower($c), 'survey') || str_contains(strtolower($c), 'remind'))));
     }
 

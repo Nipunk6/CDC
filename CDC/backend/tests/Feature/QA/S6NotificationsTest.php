@@ -697,11 +697,16 @@ class S6NotificationsTest extends TestCase
             }
         }
         $this->assertSame([], $hits, 'a reminder implementation exists before P5');
-        $this->assertStringNotContainsStringIgnoringCase('remind', (string) file_get_contents(base_path('routes/console.php')));
 
-        // The only scheduled tasks are "Schedule For Later" (S6.2, D112; it sends the normal new-opening mail once) and
-        // the nightly login-log purge (Phase 3 P0.4), which sends nothing. Anything else scheduled is still a failure.
+        // Calendar reminders (owner request 2026-10-19, commit afd9eae) are in-app only and are the one allowed exception.
         $console = (string) file_get_contents(base_path('routes/console.php'));
+        $calendar = "/\\/\\/ Calendar reminders .*?Schedule::command\\('calendar:send-reminders'\\)->everyMinute\\(\\)->withoutOverlapping\\(\\);/s";
+        $this->assertMatchesRegularExpression($calendar, $console);
+        $console = preg_replace($calendar, '', $console);
+        $this->assertStringNotContainsStringIgnoringCase('remind', $console);
+
+        // The only other scheduled tasks are "Schedule For Later" (S6.2, D112; it sends the normal new-opening mail once)
+        // and the nightly login-log purge (Phase 3 P0.4), which sends nothing. Anything else scheduled is still a failure.
         $console = preg_replace("/Schedule::command\\('placement:open-scheduled'\\)->everyMinute\\(\\)->withoutOverlapping\\(\\);/", '', $console);
         $console = preg_replace("/\\\\Illuminate\\\\Support\\\\Facades\\\\Schedule::command\\('login-logs:purge'\\)->dailyAt\\('02:30'\\)->timezone\\('Asia\\/Kolkata'\\)->withoutOverlapping\\(\\);/", '', $console);
         $this->assertDoesNotMatchRegularExpression('/Schedule::|->daily|->hourly|->everyMinute|->cron\(/', $console);
