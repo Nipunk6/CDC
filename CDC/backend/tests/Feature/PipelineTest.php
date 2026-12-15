@@ -215,6 +215,23 @@ class PipelineTest extends TestCase
         $this->assertStringNotContainsString('rank', $this->getJson("/api/admin/postings/{$this->posting->id}/pipeline")->getContent());
     }
 
+    public function test_stage_published_with_email_switched_off_notifies_in_app_only(): void
+    {
+        $this->closeApplications();
+        $r1 = $this->round(0);
+        $url = "/api/admin/postings/{$this->posting->id}/rounds/{$r1->id}";
+        $this->postJson("$url/results", ['entries' => [['roll_no' => '22JE0001', 'result' => 'selected']]])->assertOk();
+
+        $this->postJson("$url/publish", ['reject_remaining' => true, 'send_email' => false])->assertOk();
+
+        Mail::assertNotQueued(RoundResultMail::class);
+        Mail::assertNotSent(RoundResultMail::class);
+        foreach ($this->students as $s) { // 1 shortlisted + 5 not selected, all told in the portal
+            $this->assertTrue(\App\Models\PortalNotification::where('user_id', $s->user_id)->where('category', 'result')->exists());
+        }
+        $this->assertFalse(AuditLog::where('action', 'round.publish')->sole()->after['emailed']);
+    }
+
     public function test_waitlist_is_unranked_and_any_waitlisted_candidate_can_move_on(): void
     {
         $this->closeApplications();

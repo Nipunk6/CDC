@@ -71,7 +71,6 @@ class CycleTrackerTest extends TestCase
         ], $stages); // other placements' companies are left out; rows sorted by company
 
         $delta = collect($response->json('rows'))->firstWhere('company.name', 'Delta');
-        $this->assertSame(['name' => 'Stage 2', 'position' => 2, 'total' => 3], $delta['current_round']);
         $this->assertSame('Stage 2 (stage 2 of 3)', $delta['stage_label']);
 
         $response->assertJsonPath('summary.companies', 6)

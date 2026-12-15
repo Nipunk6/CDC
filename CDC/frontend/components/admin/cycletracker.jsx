@@ -47,6 +47,7 @@ export default function CycleTracker({ cycleId, cycleName }) {
   const router = useRouter();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const [downloadError, setDownloadError] = useState(null); // kept apart so a failed download does not hide the tracker
   const [stage, setStage] = useState("");
   const [search, setSearch] = useState("");
 
@@ -77,6 +78,11 @@ export default function CycleTracker({ cycleId, cycleName }) {
 
   return (
     <Stack spacing={2}>
+      {downloadError && (
+        <Alert severity="error" onClose={() => setDownloadError(null)}>
+          {downloadError}
+        </Alert>
+      )}
       <Typography variant="body2" color="text.secondary">
         {summary.companies} compan{summary.companies === 1 ? "y" : "ies"} · {summary.job_profiles} job profile(s) · {summary.applications} application(s) ·{" "}
         {summary.offers} offer(s). Updated automatically from each job profile.
@@ -130,7 +136,7 @@ export default function CycleTracker({ cycleId, cycleName }) {
             label="Download Excel"
             path={`/admin/placement-cycles/${cycleId}/tracker/export`}
             fileName={`tracker-${(cycleName ?? cycleId).toString().toLowerCase().replace(/[^a-z0-9]+/g, "-")}.xlsx`}
-            onError={setError}
+            onError={setDownloadError}
             variant="outlined"
             size="small"
           />
