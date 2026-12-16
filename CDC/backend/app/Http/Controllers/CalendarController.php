@@ -46,8 +46,7 @@ class CalendarController extends Controller
     public function student(Request $request, EligibilityService $eligibility): JsonResponse
     {
         [$from, $to] = $this->month($request);
-        $student = $request->user()->studentProfile;
-        abort_if(! $student, 404, 'Student profile not found.');
+        $student = $request->user()->studentProfileOrFail();
 
         $events = CampusEvent::query()->with('company:id,name')
             ->whereNotNull('published_at')

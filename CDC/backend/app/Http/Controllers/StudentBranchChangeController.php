@@ -13,8 +13,7 @@ class StudentBranchChangeController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $student = $request->user()->studentProfile;
-        abort_if(! $student, 404, 'Student profile not found.');
+        $student = $request->user()->studentProfileOrFail();
 
         return response()->json([
             'branch_change_requests' => $student->branchChangeRequests()->latest()->get(),
@@ -23,8 +22,7 @@ class StudentBranchChangeController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $student = $request->user()->studentProfile;
-        abort_if(! $student, 404, 'Student profile not found.');
+        $student = $request->user()->studentProfileOrFail();
 
         $validated = $request->validate([
             'requested_programme' => ['nullable', 'string', 'max:255'],

@@ -13,8 +13,7 @@ class EventFeedController extends Controller
 {
     public function student(Request $request): JsonResponse
     {
-        $student = $request->user()->studentProfile;
-        abort_if(! $student, 404, 'Student profile not found.');
+        $student = $request->user()->studentProfileOrFail();
 
         $events = CampusEvent::query()
             ->with('company:id,name,logo_path')

@@ -335,8 +335,7 @@ class StudentApplicationController extends Controller
 
     private function student(Request $request): StudentProfile
     {
-        $student = $request->user()->studentProfile?->load(['user', 'cycleEnrollments']);
-        abort_if(! $student, 404, 'Student profile not found.');
+        $student = $request->user()->studentProfileOrFail(['user', 'cycleEnrollments']);
 
         return $student;
     }

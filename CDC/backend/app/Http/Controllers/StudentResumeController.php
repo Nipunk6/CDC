@@ -155,18 +155,7 @@ class StudentResumeController extends Controller
     {
         $this->authorizeOwner($request, $resume);
 
-        return $this->stream($resume);
-    }
-
-    private function stream(Resume $resume): StreamedResponse|JsonResponse
-    {
-        if (! Storage::disk('local')->exists($resume->file_path)) {
-            return response()->json(['message' => 'The file is missing.'], 404);
-        }
-
-        return Storage::disk('local')->response($resume->file_path, $resume->downloadName(), [
-            'Content-Type' => 'application/pdf',
-        ], 'inline');
+        return $resume->inlineResponse();
     }
 
     private function hasAnyApplication(Resume $resume): bool
@@ -182,8 +171,7 @@ class StudentResumeController extends Controller
 
     private function student(Request $request): StudentProfile
     {
-        $student = $request->user()->studentProfile;
-        abort_if(! $student, 404, 'Student profile not found.');
+        $student = $request->user()->studentProfileOrFail();
 
         return $student;
     }

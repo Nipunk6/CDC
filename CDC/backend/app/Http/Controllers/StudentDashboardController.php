@@ -32,8 +32,7 @@ class StudentDashboardController extends Controller
 
     public function __invoke(Request $request): JsonResponse
     {
-        $student = $request->user()->studentProfile?->load(['user', 'cycleEnrollments']);
-        abort_if(! $student, 404, 'Student profile not found.');
+        $student = $request->user()->studentProfileOrFail(['user', 'cycleEnrollments']);
 
         $resumes = $student->resumes()->get(['id', 'label', 'status']);
         $applications = $student->applications()

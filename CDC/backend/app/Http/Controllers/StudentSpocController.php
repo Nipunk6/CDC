@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\JobPostingSpoc;
 use App\Models\ScptMember;
-use App\Services\SpocService;
+use App\Services\CompanyHistoryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -16,8 +16,7 @@ class StudentSpocController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $student = $request->user()->studentProfile;
-        abort_if(! $student, 404, 'Student profile not found.');
+        $student = $request->user()->studentProfileOrFail();
 
         $memberships = ScptMember::query()
             ->where('student_profile_id', $student->id)
@@ -45,7 +44,7 @@ class StudentSpocController extends Controller
                     'placement_cycle' => $posting->placementCycle?->only(['id', 'name']),
                     'status' => $posting->status,
                     'application_deadline' => $posting->application_deadline,
-                    'hr' => SpocService::hrDetails($company),
+                    'hr' => CompanyHistoryService::contactSnapshot($company),
                     'co_spocs' => $posting->spocs
                         ->map(fn (JobPostingSpoc $o) => $o->scptMember?->studentProfile)
                         ->filter(fn ($p) => $p && $p->id !== $student->id)

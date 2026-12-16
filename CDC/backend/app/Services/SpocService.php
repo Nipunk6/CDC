@@ -32,18 +32,6 @@ class SpocService
     ) {
     }
 
-    /** @return array{name: ?string, designation: ?string, email: ?string, phone: ?string, alt_phone: ?string} */
-    public static function hrDetails(?Company $company): array
-    {
-        return [
-            'name' => $company?->hr_name,
-            'designation' => $company?->hr_designation,
-            'email' => $company?->hr_email,
-            'phone' => $company?->hr_phone,
-            'alt_phone' => $company?->hr_alt_phone,
-        ];
-    }
-
     /**
      * What a student viewing the job profile sees of its SPOCs.
      *
@@ -97,7 +85,7 @@ class SpocService
     /** The HR fields whose change triggers the `hr_updated` mail. */
     public static function hrChanged(array $before, Company $company): bool
     {
-        foreach (array_keys(self::hrDetails(null)) as $key) {
+        foreach (array_keys(CompanyHistoryService::contactSnapshot(null)) as $key) {
             $column = $key === 'alt_phone' ? 'hr_alt_phone' : 'hr_'.$key;
             if (array_key_exists($column, $before) && (string) $before[$column] !== (string) $company->{$column}) {
                 return true;
@@ -159,7 +147,7 @@ class SpocService
                 $role,
                 (string) ($posting->placementCycle?->name ?? ''),
                 $deadline ? "{$deadline} IST" : null,
-                $kind === 'removed' ? [] : self::hrDetails($company),
+                $kind === 'removed' ? [] : CompanyHistoryService::contactSnapshot($company),
                 $subject
             ),
             $subject,

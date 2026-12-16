@@ -99,6 +99,14 @@ class User extends Authenticatable
         return $this->hasOne(StudentProfile::class);
     }
 
+    /** The signed-in student's profile, with $with loaded; 404 when this account has none. */
+    public function studentProfileOrFail(array $with = []): StudentProfile
+    {
+        abort_if(! $this->studentProfile, 404, 'Student profile not found.');
+
+        return $with ? $this->studentProfile->load($with) : $this->studentProfile;
+    }
+
     public function calendarEntries(): HasMany
     {
         return $this->hasMany(CalendarEntry::class);

@@ -6,7 +6,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class Resume extends Model
 {
@@ -102,6 +105,18 @@ class Resume extends Model
     public function previewUrl(int $minutes = 30): string
     {
         return URL::temporarySignedRoute('resumes.signed', now()->addMinutes($minutes), ['resume' => $this->id]);
+    }
+
+    /** The PDF shown inline in the browser, or a 404 message when the file is missing. */
+    public function inlineResponse(): StreamedResponse|JsonResponse
+    {
+        if (! Storage::disk('local')->exists($this->file_path)) {
+            return response()->json(['message' => 'The file is missing.'], 404);
+        }
+
+        return Storage::disk('local')->response($this->file_path, $this->downloadName(), [
+            'Content-Type' => 'application/pdf',
+        ], 'inline');
     }
 
     public function downloadName(): string

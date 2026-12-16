@@ -65,8 +65,7 @@ class StudentNoticeController extends Controller
 
     private function student(Request $request): StudentProfile
     {
-        $student = $request->user()->studentProfile;
-        abort_if(! $student, 404, 'Student profile not found.');
+        $student = $request->user()->studentProfileOrFail();
 
         return $student;
     }

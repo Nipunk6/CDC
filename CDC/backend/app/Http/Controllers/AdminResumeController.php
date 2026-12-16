@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use App\Support\Cdc;
 
@@ -72,13 +71,7 @@ class AdminResumeController extends Controller
 
     public function file(Resume $resume): StreamedResponse|JsonResponse
     {
-        if (! Storage::disk('local')->exists($resume->file_path)) {
-            return response()->json(['message' => 'The file is missing.'], 404);
-        }
-
-        return Storage::disk('local')->response($resume->file_path, $resume->downloadName(), [
-            'Content-Type' => 'application/pdf',
-        ], 'inline');
+        return $resume->inlineResponse();
     }
 
     public function update(Request $request, Resume $resume): JsonResponse
