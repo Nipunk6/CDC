@@ -29,52 +29,51 @@ import {
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 
-export interface BranchEligibility {
-  branch: string;
-  selected: boolean;
-  cgpa: string;
-  backlogsAllowed: boolean;
-  /** Numeric caps (Phase 2). Blank/absent = unlimited; only meaningful while backlogsAllowed is true. */
-  maxOngoingBacklogs?: string;
-  maxTotalBacklogs?: string;
-}
+/**
+ * @typedef {Object} BranchEligibility
+ * @property {string} branch
+ * @property {boolean} selected
+ * @property {string} cgpa
+ * @property {boolean} backlogsAllowed
+ * @property {string} [maxOngoingBacklogs] - Numeric caps (Phase 2). Blank/absent = unlimited; only meaningful while backlogsAllowed is true.
+ * @property {string} [maxTotalBacklogs]
+ */
 
-export interface ProgrammeEligibility {
-  programme: string;
-  branches: BranchEligibility[];
-  expanded: boolean;
-  courseDurationYears?: number;
-  graduatingBatch?: string;
-  graduatingBatches?: string[];
-}
+/**
+ * @typedef {Object} ProgrammeEligibility
+ * @property {string} programme
+ * @property {BranchEligibility[]} branches
+ * @property {boolean} expanded
+ * @property {number} [courseDurationYears]
+ * @property {string} [graduatingBatch]
+ * @property {string[]} [graduatingBatches]
+ */
 
-export interface ProgrammeBranchGroup {
-  programme: string;
-  branches: string[];
-}
+/**
+ * @typedef {Object} ProgrammeBranchGroup
+ * @property {string} programme
+ * @property {string[]} branches
+ */
 
-export interface ProgrammeBranchStateGroup {
-  programme: string;
-  branches: Array<{
-    branch_name: string;
-    is_active: boolean;
-  }>;
-}
+/**
+ * @typedef {Object} ProgrammeBranchStateGroup
+ * @property {string} programme
+ * @property {Array<{ branch_name: string; is_active: boolean; }>} branches
+ */
 
-interface EligibilityGridProps {
-  value: ProgrammeEligibility[];
-  onChange: (data: ProgrammeEligibility[]) => void;
-  globalCgpa: string;
-  onGlobalCgpaChange: (cgpa: string) => void;
-  globalBacklogs: boolean;
-  onGlobalBacklogsChange: (allowed: boolean) => void;
-  /** When set, displays this batch as a read-only chip instead of the multi-select dropdown */
-  graduatingBatch?: string;
-  /** When true, the graduating batch is shown as read-only (not editable) */
-  batchReadOnly?: boolean;
-}
+/**
+ * @typedef {Object} EligibilityGridProps
+ * @property {ProgrammeEligibility[]} value
+ * @property {(data: ProgrammeEligibility[]) => void} onChange
+ * @property {string} globalCgpa
+ * @property {(cgpa: string) => void} onGlobalCgpaChange
+ * @property {boolean} globalBacklogs
+ * @property {(allowed: boolean) => void} onGlobalBacklogsChange
+ * @property {string} [graduatingBatch] - When set, displays this batch as a read-only chip instead of the multi-select dropdown
+ * @property {boolean} [batchReadOnly] - When true, the graduating batch is shown as read-only (not editable)
+ */
 
-const defaultProgrammes: ProgrammeEligibility[] = [
+const defaultProgrammes = [
   {
     programme: "B.Tech (4 Year) / B.Tech Double Major (5 Year) / B.Tech-M.Tech Dual Degree (5 Year)",
     expanded: true,
@@ -179,7 +178,7 @@ const defaultProgrammes: ProgrammeEligibility[] = [
 
 export { defaultProgrammes };
 
-const extractCourseDurationYears = (programme: string) => {
+const extractCourseDurationYears = (programme) => {
   const match = programme.match(/(\d+)\s*Year/i);
   if (!match) {
     return 1;
@@ -187,7 +186,7 @@ const extractCourseDurationYears = (programme: string) => {
   return Math.max(parseInt(match[1], 10), 1);
 };
 
-const normalizeProgrammes = (programmes: ProgrammeEligibility[]) =>
+const normalizeProgrammes = (programmes) =>
   programmes.map((programme) => ({
     ...programme,
     courseDurationYears:
@@ -198,7 +197,7 @@ const normalizeProgrammes = (programmes: ProgrammeEligibility[]) =>
       (programme.graduatingBatch ? [programme.graduatingBatch] : []),
   }));
 
-const createDefaultBranch = (branch: string): BranchEligibility => ({
+const createDefaultBranch = (branch) => ({
   branch,
   selected: false,
   cgpa: "7.0",
@@ -206,10 +205,10 @@ const createDefaultBranch = (branch: string): BranchEligibility => ({
 });
 
 export const mergeCustomBranchesIntoProgrammes = (
-  programmes: ProgrammeEligibility[],
-  customGroups: ProgrammeBranchGroup[],
-  branchStateGroups: ProgrammeBranchStateGroup[] = []
-): ProgrammeEligibility[] => {
+  programmes,
+  customGroups,
+  branchStateGroups = []
+) => {
   const mergedProgrammes = normalizeProgrammes(
     programmes.map((programme) => ({
       ...programme,
@@ -217,7 +216,7 @@ export const mergeCustomBranchesIntoProgrammes = (
     }))
   );
 
-  const branchStateMap = new Map<string, boolean>();
+  const branchStateMap = new Map();
 
   branchStateGroups.forEach((group) => {
     group.branches.forEach((branch) => {
@@ -277,17 +276,17 @@ export const mergeCustomBranchesIntoProgrammes = (
 };
 
 /** Blank = no cap; otherwise a whole number ≥ 0. */
-export const isValidBacklogCap = (value?: string) => !value || /^\d{1,3}$/.test(value.trim());
+export const isValidBacklogCap = (value) => !value || /^\d{1,3}$/.test(value.trim());
 
 /** Blank = no cutoff; otherwise 0–100 with at most two decimals. */
-export const isValidPercent = (value?: string) =>
+export const isValidPercent = (value) =>
   !value || (/^\d{1,3}(\.\d{1,2})?$/.test(value.trim()) && Number(value) >= 0 && Number(value) <= 100);
 
 /** True when every Phase 2 numeric eligibility input on a form is in range (M4). */
 export const eligibilityNumbersValid = (
-  eligibility: ProgrammeEligibility[],
-  minTenthPercent?: string,
-  minTwelfthPercent?: string
+  eligibility,
+  minTenthPercent,
+  minTwelfthPercent
 ) =>
   isValidPercent(minTenthPercent) &&
   isValidPercent(minTwelfthPercent) &&
@@ -295,7 +294,7 @@ export const eligibilityNumbersValid = (
     p.branches.every((b) => !b.selected || (isValidBacklogCap(b.maxOngoingBacklogs) && isValidBacklogCap(b.maxTotalBacklogs)))
   );
 
-const requiresGraduatingBatch = (programmeName: string) => !/ph\.?d/i.test(programmeName);
+const requiresGraduatingBatch = (programmeName) => !/ph\.?d/i.test(programmeName);
 
 export default function EligibilityGrid({
   value,
@@ -306,7 +305,7 @@ export default function EligibilityGrid({
   onGlobalBacklogsChange,
   graduatingBatch,
   batchReadOnly = false,
-}: EligibilityGridProps) {
+}) {
   const programmes = normalizeProgrammes(value.length > 0 ? value : defaultProgrammes);
   // Global numeric caps are a convenience for "Apply to All Selected"; the stored values live per branch.
   const [globalMaxOngoing, setGlobalMaxOngoing] = useState("");
@@ -315,7 +314,7 @@ export default function EligibilityGrid({
     ? { maxOngoingBacklogs: globalMaxOngoing, maxTotalBacklogs: globalMaxTotal }
     : { maxOngoingBacklogs: "", maxTotalBacklogs: "" };
 
-  const getGraduatingBatchOptions = (courseDurationYears: number) => {
+  const getGraduatingBatchOptions = (courseDurationYears) => {
     const currentYear = new Date().getFullYear();
     return Array.from(
       { length: Math.max(courseDurationYears, 1) },
@@ -323,13 +322,13 @@ export default function EligibilityGrid({
     );
   };
 
-  const toggleProgramme = (index: number) => {
+  const toggleProgramme = (index) => {
     const updated = [...programmes];
     updated[index] = { ...updated[index], expanded: !updated[index].expanded };
     onChange(updated);
   };
 
-  const selectAllInProgramme = (progIndex: number, selected: boolean) => {
+  const selectAllInProgramme = (progIndex, selected) => {
     const updated = [...programmes];
     updated[progIndex] = {
       ...updated[progIndex],
@@ -344,7 +343,7 @@ export default function EligibilityGrid({
     onChange(updated);
   };
 
-  const toggleBranch = (progIndex: number, branchIndex: number) => {
+  const toggleBranch = (progIndex, branchIndex) => {
     const updated = [...programmes];
     const branch = updated[progIndex].branches[branchIndex];
     updated[progIndex].branches[branchIndex] = {
@@ -357,7 +356,7 @@ export default function EligibilityGrid({
     onChange(updated);
   };
 
-  const updateBranchCgpa = (progIndex: number, branchIndex: number, cgpa: string) => {
+  const updateBranchCgpa = (progIndex, branchIndex, cgpa) => {
     const updated = [...programmes];
     updated[progIndex].branches[branchIndex] = {
       ...updated[progIndex].branches[branchIndex],
@@ -366,7 +365,7 @@ export default function EligibilityGrid({
     onChange(updated);
   };
 
-  const updateBranchBacklogs = (progIndex: number, branchIndex: number, allowed: boolean) => {
+  const updateBranchBacklogs = (progIndex, branchIndex, allowed) => {
     const updated = [...programmes];
     updated[progIndex].branches[branchIndex] = {
       ...updated[progIndex].branches[branchIndex],
@@ -378,10 +377,10 @@ export default function EligibilityGrid({
   };
 
   const updateBranchCap = (
-    progIndex: number,
-    branchIndex: number,
-    field: "maxOngoingBacklogs" | "maxTotalBacklogs",
-    cap: string
+    progIndex,
+    branchIndex,
+    field,
+    cap
   ) => {
     const updated = [...programmes];
     updated[progIndex].branches[branchIndex] = {
@@ -401,7 +400,7 @@ export default function EligibilityGrid({
     onChange(updated);
   };
 
-  const updateProgrammeBatches = (progIndex: number, graduatingBatches: string[]) => {
+  const updateProgrammeBatches = (progIndex, graduatingBatches) => {
     const updated = [...programmes];
     updated[progIndex] = {
       ...updated[progIndex],
@@ -565,7 +564,7 @@ export default function EligibilityGrid({
                           }}
                           renderValue={(selected) => (
                             <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
-                              {(selected as string[]).map((year) => (
+                              {(selected).map((year) => (
                                 <Chip
                                   key={`${prog.programme}-chip-${year}`}
                                   label={year}
@@ -662,7 +661,7 @@ export default function EligibilityGrid({
                               }}
                             />
                           </TableCell>
-                          {(["maxOngoingBacklogs", "maxTotalBacklogs"] as const).map((field) => (
+                          {(["maxOngoingBacklogs", "maxTotalBacklogs"]).map((field) => (
                             <TableCell key={field}>
                               <TextField
                                 size="small"

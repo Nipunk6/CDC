@@ -21,23 +21,7 @@ import { useForm } from "react-hook-form";
 import * as yup from "yup";
 import { companyApi, companyFileUpload } from "@/lib/companyapi";
 
-type JnfFormProps = {
-  initialData?: Partial<JnfFormValues> & { id?: number };
-  onSaved?: (id: number) => void;
-};
-
-type JnfFormValues = {
-  job_title: string;
-  job_description: string;
-  job_location: string;
-  ctc_min: number | null;
-  ctc_max: number | null;
-  vacancies: number | null;
-  application_deadline: string;
-  admin_remarks: string;
-};
-
-const schema: yup.ObjectSchema<JnfFormValues> = yup
+const schema = yup
   .object({
     job_title: yup
       .string()
@@ -71,7 +55,7 @@ const schema: yup.ObjectSchema<JnfFormValues> = yup
       .integer("CTC max must be a whole number")
       .min(0)
       .when("ctc_min", {
-        is: (v: number | null | undefined) => v !== null && v !== undefined,
+        is: (v) => v !== null && v !== undefined,
         then: (rule) =>
           rule.min(yup.ref("ctc_min"), "CTC max must be >= CTC min"),
       })
@@ -107,17 +91,15 @@ const steps = [
   "Part 3: Attach & Submit",
 ];
 
-export default function JnfForm({ initialData, onSaved }: JnfFormProps) {
+export default function JnfForm({ initialData, onSaved }) {
   const [activeStep, setActiveStep] = useState(0);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
   const [savingDraft, setSavingDraft] = useState(false);
-  const [draftId, setDraftId] = useState<number | undefined>(initialData?.id);
-  const [uploadedFiles, setUploadedFiles] = useState<
-    Array<{ name: string; url: string }>
-  >([]);
+  const [draftId, setDraftId] = useState(initialData?.id);
+  const [uploadedFiles, setUploadedFiles] = useState([]);
 
-  const defaultValues = useMemo<JnfFormValues>(
+  const defaultValues = useMemo(
     () => ({
       job_title: initialData?.job_title ?? "",
       job_description: initialData?.job_description ?? "",
@@ -138,7 +120,7 @@ export default function JnfForm({ initialData, onSaved }: JnfFormProps) {
     handleSubmit,
     formState: { errors, isSubmitting, isDirty },
     watch,
-  } = useForm<JnfFormValues>({ resolver: yupResolver(schema), defaultValues });
+  } = useForm({ resolver: yupResolver(schema), defaultValues });
 
   const watched = watch();
 
@@ -157,7 +139,7 @@ export default function JnfForm({ initialData, onSaved }: JnfFormProps) {
 
       try {
         const payload = { ...watched, id: draftId };
-        const response = await companyApi<{ jnf: { id: number } }>(
+        const response = await companyApi(
           "/company/jnfs/autosave",
           {
             method: "POST",
@@ -176,7 +158,7 @@ export default function JnfForm({ initialData, onSaved }: JnfFormProps) {
     return () => clearTimeout(timer);
   }, [watched, isDirty, draftId]);
 
-  const onUpload = async (file: File) => {
+  const onUpload = async (file) => {
     try {
       const response = await companyFileUpload(file);
       setUploadedFiles((prev) => [
@@ -189,7 +171,7 @@ export default function JnfForm({ initialData, onSaved }: JnfFormProps) {
     }
   };
 
-  const onSubmit = async (values: JnfFormValues) => {
+  const onSubmit = async (values) => {
     setError(null);
     setSuccess(null);
 
@@ -198,7 +180,7 @@ export default function JnfForm({ initialData, onSaved }: JnfFormProps) {
     const method = draftId ? "PUT" : "POST";
 
     try {
-      const response = await companyApi<{ jnf: { id: number } }>(path, {
+      const response = await companyApi(path, {
         method,
         body: JSON.stringify(payload),
       });

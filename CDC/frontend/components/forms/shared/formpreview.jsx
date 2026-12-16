@@ -19,23 +19,12 @@ import {
   Avatar,
   TextField,
 } from "@mui/material";
-import BusinessIcon from "@mui/icons-material/Business";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import EditIcon from "@mui/icons-material/Edit";
-import { Currency, getCurrencySymbol } from "./currencyselector";
-import { ProgrammeEligibility } from "./eligibilitygrid";
-import { ProgrammeSalary, SalaryComponents, getDisplayName } from "./salarygrid";
-import { ProgrammeStipend } from "./stipendgrid";
-import { SelectionRound } from "./selectionprocessbuilder";
+import { getCurrencySymbol } from "./currencyselector";
+import { getDisplayName } from "./salarygrid";
 
-interface PreviewSectionProps {
-  title: string;
-  children: React.ReactNode;
-  onEdit?: () => void;
-  complete?: boolean;
-}
-
-function PreviewSection({ title, children, onEdit, complete = true }: PreviewSectionProps) {
+function PreviewSection({ title, children, onEdit, complete = true }) {
   return (
     <Card sx={{ mb: 2 }}>
       <Box
@@ -71,73 +60,7 @@ function PreviewSection({ title, children, onEdit, complete = true }: PreviewSec
   );
 }
 
-interface JnfPreviewProps {
-  companyProfile: {
-    name: string;
-    website: string;
-    about?: string;
-    industry?: string;
-    sector?: string;
-    employeeCount?: string;
-    postalAddress?: string;
-    categoryOrgType?: string;
-    dateOfEstablishment?: string;
-    annualTurnover?: string;
-    linkedinUrl?: string;
-    industrySectorTags?: string;
-    mncHqCountryCity?: string;
-    natureOfBusiness?: string;
-    companyDescription?: string;
-  };
-  jobDetails: {
-    title: string;
-    designation: string;
-    location: string;
-    workMode: string;
-    expectedHires: string;
-    minimumHires: string;
-    joiningMonth: string;
-    skills: string[];
-    description: string;
-    registrationLink: string;
-    additionalInfo?: string;
-  };
-  eligibility: ProgrammeEligibility[];
-  globalCgpa: string;
-  globalBacklogs: boolean;
-  genderFilter: string;
-  slpRequirement: string;
-  minTenthPercent?: string;
-  minTwelfthPercent?: string;
-  graduatingBatch: string;
-  salary: {
-    currency: Currency;
-    programmeSalaries: ProgrammeSalary[];
-    components: SalaryComponents;
-  };
-  selectionProcess: {
-    rounds: SelectionRound[];
-  };
-  declarations: {
-    aipc: boolean;
-    shortlistCriteria: boolean;
-    infoVerified: boolean;
-    consentLogo: boolean;
-    confirmAccuracy: boolean;
-    resultsViaCdc: boolean;
-  };
-  signatory: {
-    name: string;
-    designation: string;
-    date: string;
-  };
-  onSignatoryChange?: (signatory: JnfPreviewProps["signatory"]) => void;
-  onNavigateToTab?: (tab: number) => void;
-  companyLogoUrl?: string | null;
-  readOnly?: boolean;
-}
-
-export const stripHtml = (html: string | undefined | null): string => {
+export const stripHtml = (html) => {
   if (!html) return "";
   let cleaned = html
     .replace(/<br\s*\/?>/gi, "\n")
@@ -161,12 +84,12 @@ export const stripHtml = (html: string | undefined | null): string => {
 };
 
 // "1500000" → "15,00,000"; anything that is not a plain number is shown as typed.
-const formatCount = (value?: string) => (value && /^\d+$/.test(value.trim()) ? Number(value).toLocaleString("en-IN") : value);
+const formatCount = (value) => (value && /^\d+$/.test(value.trim()) ? Number(value).toLocaleString("en-IN") : value);
 
-const externalUrl = (value: string) => (/^https?:\/\//i.test(value) ? value : `https://${value}`);
+const externalUrl = (value) => (/^https?:\/\//i.test(value) ? value : `https://${value}`);
 
 // A website / LinkedIn value as a link that opens in a new tab.
-function UrlValue({ value }: { value?: string }) {
+function UrlValue({ value }) {
   if (!value) return <Typography variant="body2">-</Typography>;
   return (
     <Typography variant="body2">
@@ -178,7 +101,7 @@ function UrlValue({ value }: { value?: string }) {
 }
 
 // Phase 2 numeric backlog caps, shown on the branch chip when set (M4).
-const backlogCapLabel = (b: { backlogsAllowed: boolean; maxOngoingBacklogs?: string; maxTotalBacklogs?: string }) => {
+const backlogCapLabel = (b) => {
   if (!b.backlogsAllowed || (!b.maxOngoingBacklogs && !b.maxTotalBacklogs)) return "";
   const parts = [
     b.maxOngoingBacklogs ? `≤${b.maxOngoingBacklogs} ongoing` : "",
@@ -206,16 +129,16 @@ export function JnfPreview({
   onNavigateToTab,
   companyLogoUrl,
   readOnly = false,
-}: JnfPreviewProps) {
+}) {
   const symbol = getCurrencySymbol(salary.currency);
-  const formatCurrency = (val: string | undefined | null) => {
+  const formatCurrency = (val) => {
     if (!val) return "-";
     if (/^\d+$/.test(val.trim())) {
       return `${symbol}${parseInt(val.trim(), 10).toLocaleString()}`;
     }
     return val;
   };
-  const formatCompensationField = (value: string | undefined | null, showSymbol: boolean = true) => {
+  const formatCompensationField = (value, showSymbol = true) => {
     if (!value) return null;
     if (/^\d+$/.test(value.trim())) {
       const num = parseInt(value.trim(), 10);
@@ -685,73 +608,6 @@ export function JnfPreview({
   );
 }
 
-interface InfPreviewProps {
-  companyProfile: {
-    name: string;
-    website: string;
-    about?: string;
-    industry?: string;
-    sector?: string;
-    employeeCount?: string;
-    postalAddress?: string;
-    categoryOrgType?: string;
-    dateOfEstablishment?: string;
-    annualTurnover?: string;
-    linkedinUrl?: string;
-    industrySectorTags?: string;
-    mncHqCountryCity?: string;
-    natureOfBusiness?: string;
-    companyDescription?: string;
-  };
-  internshipDetails: {
-    title: string;
-    designation: string;
-    location: string;
-    workMode: string;
-    expectedHires: string;
-    duration: string;
-    joiningMonth: string;
-    skills: string[];
-    description: string;
-    registrationLink: string;
-    additionalInfo?: string;
-  };
-  eligibility: ProgrammeEligibility[];
-  globalCgpa: string;
-  globalBacklogs: boolean;
-  genderFilter: string;
-  slpRequirement: string;
-  minTenthPercent?: string;
-  minTwelfthPercent?: string;
-  graduatingBatch: string;
-  stipend: {
-    currency: Currency;
-    programmeStipends: ProgrammeStipend[];
-    ppoProvision: boolean;
-    ppoCtc: string;
-  };
-  selectionProcess: {
-    rounds: SelectionRound[];
-  };
-  declarations: {
-    aipc: boolean;
-    shortlistCriteria: boolean;
-    infoVerified: boolean;
-    consentLogo: boolean;
-    confirmAccuracy: boolean;
-    resultsViaCdc: boolean;
-  };
-  signatory: {
-    name: string;
-    designation: string;
-    date: string;
-  };
-  onSignatoryChange?: (signatory: InfPreviewProps["signatory"]) => void;
-  onNavigateToTab?: (tab: number) => void;
-  companyLogoUrl?: string | null;
-  readOnly?: boolean;
-}
-
 export function InfPreview({
   companyProfile,
   internshipDetails,
@@ -771,9 +627,9 @@ export function InfPreview({
   onNavigateToTab,
   companyLogoUrl,
   readOnly = false,
-}: InfPreviewProps) {
+}) {
   const symbol = getCurrencySymbol(stipend.currency);
-  const formatCurrency = (val: string | undefined | null) => {
+  const formatCurrency = (val) => {
     if (!val) return "-";
     if (/^\d+$/.test(val.trim())) {
       return `${symbol}${parseInt(val.trim(), 10).toLocaleString()}`;

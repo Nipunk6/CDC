@@ -14,39 +14,24 @@ import {
   TableRow,
   TextField,
   Typography,
-  Checkbox,
   FormControlLabel,
   Switch,
   alpha,
 } from "@mui/material";
-import CurrencySelector, { Currency, getCurrencySymbol } from "./currencyselector";
-import type { ProgrammeEligibility } from "./eligibilitygrid";
+import CurrencySelector, { getCurrencySymbol } from "./currencyselector";
 import { getDisplayName } from "./salarygrid";
 
-export interface ProgrammeStipend {
-  programme: string;
-  baseStipend: string;
-  hra: string;
-  otherPerks: string;
-  total: string;
-  enabled: boolean;
-}
+/**
+ * @typedef {Object} ProgrammeStipend
+ * @property {string} programme
+ * @property {string} baseStipend
+ * @property {string} hra
+ * @property {string} otherPerks
+ * @property {string} total
+ * @property {boolean} enabled
+ */
 
-interface StipendGridProps {
-  currency: Currency;
-  onCurrencyChange: (currency: Currency) => void;
-  sameForAll: boolean;
-  onSameForAllChange: (same: boolean) => void;
-  programmeStipends: ProgrammeStipend[];
-  onProgrammeStipendsChange: (stipends: ProgrammeStipend[]) => void;
-  ppoProvision: boolean;
-  onPpoProvisionChange: (provision: boolean) => void;
-  ppoCtc: string;
-  onPpoCtcChange: (ctc: string) => void;
-  eligibleProgrammes?: ProgrammeEligibility[];
-}
-
-const defaultProgrammeStipends: ProgrammeStipend[] = [
+const defaultProgrammeStipends = [
   { programme: "B.Tech (4 Year) / B.Tech Double Major (5 Year) / B.Tech-M.Tech Dual Degree (5 Year)", baseStipend: "", hra: "", otherPerks: "", total: "", enabled: true },
   { programme: "Integrated M.Tech (5 Year) - JEE Advanced", baseStipend: "", hra: "", otherPerks: "", total: "", enabled: false },
   { programme: "M.Tech (2 Year) - GATE", baseStipend: "", hra: "", otherPerks: "", total: "", enabled: false },
@@ -59,21 +44,21 @@ const defaultProgrammeStipends: ProgrammeStipend[] = [
 
 export { defaultProgrammeStipends };
 
-const normalizeProgrammeStipends = (loaded: ProgrammeStipend[]): ProgrammeStipend[] => {
+const normalizeProgrammeStipends = (loaded) => {
   if (!loaded || loaded.length === 0) return defaultProgrammeStipends;
 
   const defaultNames = defaultProgrammeStipends.map(d => d.programme);
   const loadedNames = loaded.map(l => l.programme);
   const isUpToDate = defaultNames.every(name => loadedNames.includes(name));
   if (isUpToDate) {
-    return defaultNames.map(name => loaded.find(l => l.programme === name)!);
+    return defaultNames.map(name => loaded.find(l => l.programme === name));
   }
 
   return defaultProgrammeStipends.map(def => {
     const exact = loaded.find(l => l.programme === def.programme);
     if (exact) return exact;
 
-    let oldMatch: ProgrammeStipend | undefined;
+    let oldMatch;
     const dp = def.programme.toLowerCase();
     
     if (dp.includes("b.tech") || dp.includes("integrated m.tech")) {
@@ -117,12 +102,12 @@ export default function StipendGrid({
   ppoCtc,
   onPpoCtcChange,
   eligibleProgrammes,
-}: StipendGridProps) {
+}) {
   const stipends = normalizeProgrammeStipends(programmeStipends);
   const symbol = getCurrencySymbol(currency);
 
   const activeStipendCategories = useMemo(() => {
-    const categories = new Set<string>();
+    const categories = new Set();
     if (eligibleProgrammes && eligibleProgrammes.length > 0) {
       eligibleProgrammes.forEach(ep => {
         const hasSelectedBranches = ep.branches.some(b => b.selected);
@@ -164,7 +149,7 @@ export default function StipendGrid({
     }
   }
 
-  const updateStipend = (index: number, field: keyof ProgrammeStipend, value: string | boolean) => {
+  const updateStipend = (index, field, value) => {
     const updated = [...stipends];
     updated[index] = { ...updated[index], [field]: value };
 

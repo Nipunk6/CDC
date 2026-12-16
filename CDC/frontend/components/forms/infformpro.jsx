@@ -47,97 +47,76 @@ import {
   eligibilityNumbersValid,
   isValidPercent,
   SelectionProcessBuilder,
-  SalaryGrid,
+  StipendGrid,
   DeclarationChecklist,
-  JnfPreview,
+  InfPreview,
   defaultProgrammes,
   defaultRounds,
-  defaultProgrammeSalaries,
-  defaultSalaryComponents,
+  defaultProgrammeStipends,
   mergeCustomBranchesIntoProgrammes,
   RichTextEditor,
-} from "./shared";
-import type {
-  Currency,
-  ProgrammeEligibility,
-  ProgrammeBranchGroup,
-  ProgrammeBranchStateGroup,
-  SelectionRound,
-  ProgrammeSalary,
-  SalaryComponents,
 } from "./shared";
 import { companyApi } from "@/lib/companyapi";
 import SectorAutocomplete from "./shared/sectorautocomplete";
 import GraduatingBatchDialog from "./shared/graduatingbatchdialog";
 
-interface JnfFormData {
-  // Company Profile
-  companyProfile: {
-    name: string;
-    website: string;
-    sector: string;
-    employeeCount: string;
-    postalAddress: string;
-    categoryOrgType: string;
-    dateOfEstablishment: string;
-    annualTurnover: string;
-    linkedinUrl: string;
-    industrySectorTags: string;
-    mncHqCountryCity: string;
-    natureOfBusiness: string;
-    companyDescription: string;
-    logoUrl?: string | null;
-  };
+/**
+ * @typedef {Object} InfFormData
+ * @property {Object} companyProfile - Company Profile
+ * @property {string} companyProfile.name
+ * @property {string} companyProfile.website
+ * @property {string} companyProfile.sector
+ * @property {string} companyProfile.employeeCount
+ * @property {string} companyProfile.postalAddress
+ * @property {string} companyProfile.categoryOrgType
+ * @property {string} companyProfile.dateOfEstablishment
+ * @property {string} companyProfile.annualTurnover
+ * @property {string} companyProfile.linkedinUrl
+ * @property {string} companyProfile.industrySectorTags
+ * @property {string} companyProfile.mncHqCountryCity
+ * @property {string} companyProfile.natureOfBusiness
+ * @property {string} companyProfile.companyDescription
+ * @property {string | null} [companyProfile.logoUrl]
+ * @property {string} internshipTitle - Internship Details
+ * @property {string} internshipDesignation
+ * @property {string} internshipLocation
+ * @property {"onsite" | "remote" | "hybrid"} workMode
+ * @property {string} expectedHires
+ * @property {string} minimumHires
+ * @property {string} duration
+ * @property {string} joiningMonth
+ * @property {string[]} skills
+ * @property {string} internshipDescription
+ * @property {string} additionalInfo
+ * @property {string} registrationLink
+ * @property {ProgrammeEligibility[]} eligibility - Eligibility
+ * @property {string} globalCgpa
+ * @property {boolean} globalBacklogs
+ * @property {"all" | "male" | "female"} genderFilter
+ * @property {string} slpRequirement
+ * @property {string} minTenthPercent
+ * @property {string} minTwelfthPercent
+ * @property {string} graduatingBatch
+ * @property {Currency} currency - Stipend
+ * @property {boolean} stipendSameForAll
+ * @property {ProgrammeStipend[]} programmeStipends
+ * @property {boolean} ppoProvision
+ * @property {string} ppoCtc
+ * @property {SelectionRound[]} selectionRounds - Selection Process
+ * @property {Object} declarations - Declaration
+ * @property {boolean} declarations.aipc
+ * @property {boolean} declarations.shortlistCriteria
+ * @property {boolean} declarations.infoVerified
+ * @property {boolean} declarations.consentLogo
+ * @property {boolean} declarations.confirmAccuracy
+ * @property {boolean} declarations.resultsViaCdc
+ * @property {Object} signatory
+ * @property {string} signatory.name
+ * @property {string} signatory.designation
+ * @property {string} signatory.date
+ */
 
-  // Job Details
-  jobTitle: string;
-  jobDesignation: string;
-  jobLocation: string;
-  workMode: "onsite" | "remote" | "hybrid";
-  expectedHires: string;
-  minimumHires: string;
-  joiningMonth: string;
-  skills: string[];
-  jobDescription: string;
-  additionalInfo: string;
-  registrationLink: string;
-
-  // Eligibility
-  eligibility: ProgrammeEligibility[];
-  globalCgpa: string;
-  globalBacklogs: boolean;
-  genderFilter: "all" | "male" | "female";
-  slpRequirement: string;
-  minTenthPercent: string;
-  minTwelfthPercent: string;
-  graduatingBatch: string;
-
-  // Salary
-  currency: Currency;
-  salarySameForAll: boolean;
-  programmeSalaries: ProgrammeSalary[];
-  salaryComponents: SalaryComponents;
-
-  // Selection Process
-  selectionRounds: SelectionRound[];
-
-  // Declaration
-  declarations: {
-    aipc: boolean;
-    shortlistCriteria: boolean;
-    infoVerified: boolean;
-    consentLogo: boolean;
-    confirmAccuracy: boolean;
-    resultsViaCdc: boolean;
-  };
-  signatory: {
-    name: string;
-    designation: string;
-    date: string;
-  };
-}
-
-const initialFormData: JnfFormData = {
+const initialFormData = {
   companyProfile: {
     name: "",
     website: "",
@@ -154,15 +133,16 @@ const initialFormData: JnfFormData = {
     companyDescription: "",
     logoUrl: null,
   },
-  jobTitle: "",
-  jobDesignation: "",
-  jobLocation: "",
+  internshipTitle: "",
+  internshipDesignation: "",
+  internshipLocation: "",
   workMode: "onsite",
   expectedHires: "",
   minimumHires: "",
+  duration: "",
   joiningMonth: "",
   skills: [],
-  jobDescription: "",
+  internshipDescription: "",
   additionalInfo: "",
   registrationLink: "",
   eligibility: defaultProgrammes,
@@ -174,9 +154,10 @@ const initialFormData: JnfFormData = {
   minTwelfthPercent: "",
   graduatingBatch: "",
   currency: "INR",
-  salarySameForAll: false,
-  programmeSalaries: defaultProgrammeSalaries,
-  salaryComponents: defaultSalaryComponents,
+  stipendSameForAll: false,
+  programmeStipends: defaultProgrammeStipends,
+  ppoProvision: false,
+  ppoCtc: "",
   selectionRounds: defaultRounds,
   declarations: {
     aipc: false,
@@ -195,56 +176,42 @@ const initialFormData: JnfFormData = {
 
 const tabs = [
   { label: "Company Profile", icon: <BusinessIcon /> },
-  { label: "Job Details", icon: <WorkIcon /> },
+  { label: "Internship Details", icon: <WorkIcon /> },
   { label: "Eligibility", icon: <SchoolIcon /> },
-  { label: "Compensation", icon: <PaidIcon /> },
+  { label: "Stipend", icon: <PaidIcon /> },
   { label: "Selection", icon: <AssignmentIcon /> },
   { label: "Declaration", icon: <DescriptionIcon /> },
   { label: "Preview & Submit", icon: <CheckCircleIcon /> },
 ];
 
-const toSafeString = (value: unknown): string => {
-  if (typeof value === "string") {
-    return value;
-  }
-
-  if (typeof value === "number" || typeof value === "boolean") {
-    return String(value);
-  }
-
-  return "";
-};
-
-const hasContent = (html: string | undefined | null): boolean => {
+const hasContent = (html) => {
   if (!html) return false;
   return html.replace(/<[^>]*>/g, '').trim().length > 0;
 };
 
-type JnfFormProProps = {
-  initialData?: Partial<JnfFormData> & { id?: number };
-  onSaved?: (id: number) => void;
-  onCancel?: () => void;
-  // Admin "Add New Job" (S6.1) reuses the wizard with adminApi and /admin/form-builder/{company}.
-  api?: <T>(path: string, init?: RequestInit) => Promise<T>;
-  apiPrefix?: string;
-  // Admin "Add New Job" from inside a placement that covers a single passout batch: that batch is filled in and the
-  // batch question is skipped. Ignored when the form already has a batch.
-  presetBatch?: string;
-};
+/**
+ * @typedef {Object} InfFormProProps
+ * @property {Partial<InfFormData> & { id?: number }} [initialData]
+ * @property {(id: number) => void} [onSaved]
+ * @property {() => void} [onCancel]
+ * @property {<T>(path: string, init?: RequestInit) => Promise<T>} [api] - Admin "Add New Job" (S6.1) reuses the wizard with adminApi and /admin/form-builder/{company}.
+ * @property {string} [apiPrefix]
+ * @property {string} [presetBatch] - Admin "Add New Job" from inside a placement that covers a single passout batch: that batch is filled in and the batch question is skipped. Ignored when the form already has a batch.
+ */
 
-export default function JnfFormPro({ initialData, onSaved, onCancel, api = companyApi, apiPrefix = "/company", presetBatch }: JnfFormProProps) {
+export default function InfFormPro({ initialData, onSaved, onCancel, api = companyApi, apiPrefix = "/company", presetBatch }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState(0);
-  const [formData, setFormData] = useState<JnfFormData>(() => {
+  const [formData, setFormData] = useState(() => {
     const data = {
       ...initialFormData,
       ...initialData,
     };
-    if (data.jobTitle === "Untitled JNF Draft") {
-      data.jobTitle = "";
+    if (data.internshipTitle === "Untitled INF Draft") {
+      data.internshipTitle = "";
     }
-    if (data.jobDescription === "Draft in progress." || !hasContent(data.jobDescription)) {
-      data.jobDescription = "";
+    if (data.internshipDescription === "Draft in progress." || !hasContent(data.internshipDescription)) {
+      data.internshipDescription = "";
     }
     data.signatory.date = new Date().toLocaleDateString('en-CA');
     if (presetBatch && !data.graduatingBatch) {
@@ -253,12 +220,12 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
     }
     return data;
   });
-  const [draftId, setDraftId] = useState<number | undefined>(initialData?.id);
+  const [draftId, setDraftId] = useState(initialData?.id);
   const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: "success" | "error" | "info" }>({
+  const [error, setError] = useState(null);
+  const [snackbar, setSnackbar] = useState({
     open: false,
     message: "",
     severity: "info",
@@ -274,26 +241,26 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
     }
   };
 
-  const saveDraftInstantly = async (updatedFormData: JnfFormData) => {
+  const saveDraftInstantly = async (updatedFormData) => {
     setSaving(true);
     try {
-      const normalizedTitle = updatedFormData.jobTitle.trim();
-      const normalizedDescription = hasContent(updatedFormData.jobDescription) ? updatedFormData.jobDescription.trim() : "";
+      const normalizedTitle = updatedFormData.internshipTitle.trim();
+      const normalizedDescription = hasContent(updatedFormData.internshipDescription) ? updatedFormData.internshipDescription.trim() : "";
 
       const payload = {
         id: draftId,
-        job_title: normalizedTitle || "Untitled JNF Draft",
-        job_description: normalizedDescription || "Draft in progress.",
-        job_location: toSafeString(updatedFormData.jobLocation),
+        internship_title: normalizedTitle || "Untitled INF Draft",
+        internship_description: normalizedDescription || "Draft in progress.",
+        internship_location: updatedFormData.internshipLocation,
         form_data: JSON.stringify(updatedFormData),
         status: "draft",
       };
 
-      const response = await api<{ jnf: { id: number } }>(
-        `${apiPrefix}/jnfs/autosave`,
+      const response = await api(
+        `${apiPrefix}/infs/autosave`,
         { method: "POST", body: JSON.stringify(payload) }
       );
-      setDraftId(response.jnf.id);
+      setDraftId(response.inf.id);
       setSnackbar({ open: true, message: "Draft saved", severity: "info" });
     } catch (e) {
       console.error("Auto-save failed:", e);
@@ -308,7 +275,7 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
     }
   };
 
-  const handleBatchConfirm = (batch: string) => {
+  const handleBatchConfirm = (batch) => {
     const updatedEligibility = formData.eligibility.map((prog) => ({
       ...prog,
       graduatingBatch: batch,
@@ -323,29 +290,11 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
     setShowBatchDialog(false);
     void saveDraftInstantly(newFormData);
   };
+
   useEffect(() => {
     const fetchCompanyProfile = async () => {
       try {
-        const response = await api<{
-          company: {
-            name: string;
-            website: string | null;
-            sector: string | null;
-            employee_count: number | null;
-            postal_address: string | null;
-            category_org_type: string | null;
-            date_of_establishment: string | null;
-            annual_turnover: string | null;
-            linkedin_url: string | null;
-            industry_sector_tags: string[] | null;
-            mnc_hq_country_city: string | null;
-            nature_of_business: string | null;
-            company_description: string | null;
-            logo_url?: string | null;
-            hr_name?: string | null;
-            hr_designation?: string | null;
-          };
-        }>(`${apiPrefix}/profile`);
+        const response = await api(`${apiPrefix}/profile`);
 
         setFormData((prev) => {
           return {
@@ -385,7 +334,7 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
           };
         });
       } catch (e) {
-        console.error("Failed to load company profile for JNF:", e);
+        console.error("Failed to load company profile for INF:", e);
       }
     };
 
@@ -400,23 +349,23 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
 
     setSaving(true);
     try {
-      const normalizedTitle = formData.jobTitle.trim();
-      const normalizedDescription = hasContent(formData.jobDescription) ? formData.jobDescription.trim() : "";
+      const normalizedTitle = formData.internshipTitle.trim();
+      const normalizedDescription = hasContent(formData.internshipDescription) ? formData.internshipDescription.trim() : "";
 
       const payload = {
         id: draftId,
-        job_title: normalizedTitle || "Untitled JNF Draft",
-        job_description: normalizedDescription || "Draft in progress.",
-        job_location: toSafeString(formData.jobLocation),
+        internship_title: normalizedTitle || "Untitled INF Draft",
+        internship_description: normalizedDescription || "Draft in progress.",
+        internship_location: formData.internshipLocation,
         form_data: JSON.stringify(formData),
         status: "draft",
       };
 
-      const response = await api<{ jnf: { id: number } }>(
-        `${apiPrefix}/jnfs/autosave`,
+      const response = await api(
+        `${apiPrefix}/infs/autosave`,
         { method: "POST", body: JSON.stringify(payload) }
       );
-      setDraftId(response.jnf.id);
+      setDraftId(response.inf.id);
       setSnackbar({ open: true, message: "Draft saved", severity: "info" });
     } catch (e) {
       console.error("Auto-save failed:", e);
@@ -444,10 +393,7 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
   useEffect(() => {
     const fetchCustomBranches = async () => {
       try {
-        const response = await api<{
-          programme_branches: ProgrammeBranchGroup[];
-          branch_states: ProgrammeBranchStateGroup[];
-        }>("/programme-branches");
+        const response = await api("/programme-branches");
 
         setFormData((prev) => ({
           ...prev,
@@ -465,13 +411,13 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
     fetchCustomBranches();
   }, [api]);
 
-  const updateFormData = <K extends keyof JnfFormData>(field: K, value: JnfFormData[K]) => {
+  const updateFormData = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const updateCompanyProfile = <K extends keyof JnfFormData["companyProfile"]>(
-    field: K,
-    value: JnfFormData["companyProfile"][K]
+  const updateCompanyProfile = (
+    field,
+    value
   ) => {
     setFormData((prev) => ({
       ...prev,
@@ -484,7 +430,7 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
 
   const handleSubmit = async () => {
     // Validate required fields
-    if (!formData.jobTitle || !formData.jobDescription) {
+    if (!formData.internshipTitle || !formData.internshipDescription) {
       setError("Please fill in all required fields");
       setActiveTab(1);
       return;
@@ -508,28 +454,30 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
 
     try {
       const payload = {
-        job_title: formData.jobTitle,
-        job_description: formData.jobDescription,
-        job_location: toSafeString(formData.jobLocation),
-        ctc_min: formData.programmeSalaries.find((s) => s.ctcAnnual)?.ctcAnnual || null,
-        ctc_max: formData.programmeSalaries.find((s) => s.ctcAnnual)?.ctcAnnual || null,
+        internship_title: formData.internshipTitle,
+        internship_description: formData.internshipDescription,
+        internship_location: formData.internshipLocation,
+        stipend: formData.programmeStipends.find((s) => s.baseStipend)?.baseStipend
+          ? parseInt(formData.programmeStipends.find((s) => s.baseStipend).baseStipend)
+          : null,
+        internship_duration_weeks: formData.duration ? parseInt(formData.duration) : null,
         vacancies: formData.expectedHires ? parseInt(formData.expectedHires) : null,
         form_data: JSON.stringify(formData),
         status: "submitted",
       };
 
-      const path = draftId ? `${apiPrefix}/jnfs/${draftId}` : `${apiPrefix}/jnfs`;
+      const path = draftId ? `${apiPrefix}/infs/${draftId}` : `${apiPrefix}/infs`;
       const method = draftId ? "PUT" : "POST";
 
-      const response = await api<{ jnf: { id: number } }>(path, {
+      const response = await api(path, {
         method,
         body: JSON.stringify(payload),
       });
 
-      setDraftId(response.jnf.id);
+      setDraftId(response.inf.id);
       setSubmitted(true);
-      setSnackbar({ open: true, message: "JNF submitted successfully!", severity: "success" });
-      onSaved?.(response.jnf.id);
+      setSnackbar({ open: true, message: "INF submitted successfully!", severity: "success" });
+      onSaved?.(response.inf.id);
     } catch (e) {
       const message = e instanceof Error ? e.message : "Submission failed";
       setError(message);
@@ -543,7 +491,7 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
       case 0:
         return true;
       case 1:
-        return !!formData.jobTitle && hasContent(formData.jobDescription);
+        return !!formData.internshipTitle && hasContent(formData.internshipDescription);
       case 2:
         return (
           formData.eligibility.some((p) => p.branches.some((b) => b.selected)) &&
@@ -551,7 +499,7 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
           eligibilityNumbersValid(formData.eligibility, formData.minTenthPercent, formData.minTwelfthPercent)
         );
       case 3:
-        return formData.programmeSalaries.some((s) => s.ctcAnnual);
+        return formData.programmeStipends.some((s) => s.baseStipend);
       case 4: {
         const todayStr = new Date().toLocaleDateString('en-CA');
         return (
@@ -574,10 +522,10 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
         onConfirm={handleBatchConfirm}
         onBack={handleCancel}
         initialBatch={formData.graduatingBatch || initialData?.graduatingBatch || ""}
-        formType="JNF"
+        formType="INF"
       />
 
-      {/* Lock warning dialog for existing JNF */}
+      {/* Lock warning dialog for existing INF */}
       <Dialog
         open={showLockWarning}
         onClose={() => setShowLockWarning(false)}
@@ -590,7 +538,7 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
           <DialogContentText>
             You have selected passout batch <strong>{formData.graduatingBatch}</strong>.
             <br /><br />
-            The passout batch for this JNF is locked and cannot be modified. If you need to hire for a different batch, you will need to create a new JNF.
+            The passout batch for this INF is locked and cannot be modified. If you need to hire for a different batch, you will need to create a new INF.
           </DialogContentText>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
@@ -611,13 +559,13 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
       >
         <Stack direction="row" justifyContent="space-between" alignItems="center">
           <Box>
-            {formData.jobTitle && (
+            {formData.internshipTitle && (
               <Typography variant="h6" fontWeight={700} sx={{ textTransform: "uppercase", fontSize: "1.1rem", mb: 0.5 }}>
-                💼 {formData.jobTitle}
+                🎓 {formData.internshipTitle}
               </Typography>
             )}
             <Typography variant="h5" fontWeight={600}>
-              Job Notification Form (JNF)
+              Internship Notification Form (INF)
             </Typography>
             <Typography variant="body2" color="text.secondary">
               IIT (ISM) Dhanbad — Career Development Centre
@@ -665,7 +613,7 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
             borderColor: "info.light",
           }}
         >
-          You are currently Hiring for Passout Batch <strong>{formData.graduatingBatch}</strong>. This choice is locked for this JNF. If you need to hire for a different batch, you will need to create a new JNF.
+          You are currently Hiring for Passout Batch <strong>{formData.graduatingBatch}</strong>. This choice is locked for this INF. If you need to hire for a different batch, you will need to create a new INF.
         </Alert>
       )}
 
@@ -691,7 +639,7 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
               label={tab.label}
               iconPosition="start"
               sx={{
-                "&.Mui-selected": { bgcolor: alpha("#1976d2", 0.08) },
+                "&.Mui-selected": { bgcolor: alpha("#ff6f00", 0.08) },
               }}
             />
           ))}
@@ -823,32 +771,31 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
           </Stack>
         )}
 
-        {/* Tab 1: Job Details */}
+        {/* Tab 1: Internship Details */}
         {activeTab === 1 && (
           <Stack spacing={3}>
-            <FormSection title="Basic Job Information" icon={<WorkIcon />} required>
+            <FormSection title="Basic Internship Information" icon={<WorkIcon />} required>
               <Stack spacing={3}>
                 <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
                   <TextField
                     fullWidth
-                    label="Job Title / Profile Name"
-                    value={formData.jobTitle}
+                    label="Internship Title / Profile Name"
+                    value={formData.internshipTitle}
                     onChange={(e) => {
-                      updateFormData("jobTitle", e.target.value);
+                      updateFormData("internshipTitle", e.target.value);
                     }}
                     required
-                    placeholder="e.g., Software Development Engineer"
+                    placeholder="e.g., Software Development Intern"
                     helperText="This will be displayed to students"
                   />
                   <TextField
                     fullWidth
-                    label="Job Designation (Formal)"
-                    value={formData.jobDesignation}
+                    label="Designation (Formal)"
+                    value={formData.internshipDesignation}
                     onChange={(e) => {
-                      updateFormData("jobDesignation", e.target.value);
+                      updateFormData("internshipDesignation", e.target.value);
                     }}
-                    placeholder="e.g., SDE-1, Associate Engineer"
-                    helperText="Official designation in offer letter"
+                    placeholder="e.g., Summer Intern, Research Intern"
                   />
                 </Stack>
 
@@ -856,18 +803,18 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
                   <TextField
                     fullWidth
                     label="Place of Posting"
-                    value={formData.jobLocation}
+                    value={formData.internshipLocation}
                     onChange={(e) => {
-                      updateFormData("jobLocation", e.target.value);
+                      updateFormData("internshipLocation", e.target.value);
                     }}
-                    placeholder="e.g., Bangalore, Mumbai, Hybrid"
+                    placeholder="e.g., Bangalore, Mumbai, Remote"
                   />
                   <FormControl fullWidth>
                     <InputLabel>Work Mode</InputLabel>
                     <Select
                       value={formData.workMode}
                       label="Work Mode"
-                      onChange={(e) => updateFormData("workMode", e.target.value as "onsite" | "remote" | "hybrid")}
+                      onChange={(e) => updateFormData("workMode", e.target.value)}
                     >
                       <MenuItem value="onsite">On-site / Office</MenuItem>
                       <MenuItem value="remote">Remote / Work from Home</MenuItem>
@@ -880,29 +827,28 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
                   <TextField
                     fullWidth
                     type="number"
-                    label="Expected Hires"
+                    label="Expected Interns"
                     value={formData.expectedHires}
                     onChange={(e) => {
                       updateFormData("expectedHires", e.target.value);
                     }}
                     placeholder="e.g., 10"
-                    helperText="Estimated number of hires"
                   />
                   <TextField
                     fullWidth
                     type="number"
-                    label="Minimum Hires"
-                    value={formData.minimumHires}
+                    label="Internship Duration (weeks)"
+                    value={formData.duration}
                     onChange={(e) => {
-                      updateFormData("minimumHires", e.target.value);
+                      updateFormData("duration", e.target.value);
                     }}
-                    placeholder="e.g., 5"
-                    helperText="Guaranteed minimum hires"
+                    placeholder="e.g., 8"
+                    helperText="Duration in weeks"
                   />
                   <TextField
                     fullWidth
                     type="month"
-                    label="Tentative Joining Month"
+                    label="Tentative Start Month"
                     value={formData.joiningMonth}
                     onChange={(e) => {
                       updateFormData("joiningMonth", e.target.value);
@@ -922,14 +868,14 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
               </Stack>
             </FormSection>
 
-            <FormSection title="Job Description & Requirements" icon={<DescriptionIcon />} required>
+            <FormSection title="Internship Description & Requirements" icon={<DescriptionIcon />} required>
               <Stack spacing={3}>
                 <RichTextEditor
-                  label="Job Description"
-                  value={formData.jobDescription}
-                  onChange={(val) => updateFormData("jobDescription", val)}
-                  placeholder="Describe the role, responsibilities, and expectations..."
-                  helperText={`${formData.jobDescription.replace(/<[^>]*>?/gm, '').length}/5000 characters`}
+                  label="Internship Description"
+                  value={formData.internshipDescription}
+                  onChange={(val) => updateFormData("internshipDescription", val)}
+                  placeholder="Describe the internship role, projects, learning opportunities..."
+                  helperText={`${formData.internshipDescription.replace(/<[^>]*>?/gm, '').length}/5000 characters`}
                 />
 
                 <SkillsTagInput
@@ -945,8 +891,7 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
                   label="Additional Information"
                   value={formData.additionalInfo}
                   onChange={(e) => updateFormData("additionalInfo", e.target.value)}
-                  placeholder="Any other relevant details about the role..."
-                  helperText="Optional - Max 1000 characters"
+                  placeholder="Any other relevant details about the internship..."
                 />
 
                 <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
@@ -956,7 +901,6 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
                     value={formData.registrationLink}
                     onChange={(e) => updateFormData("registrationLink", e.target.value)}
                     placeholder="https://..."
-                    helperText="If students need to register on your portal"
                   />
                 </Stack>
               </Stack>
@@ -982,7 +926,7 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
                   <RadioGroup
                     row
                     value={formData.genderFilter}
-                    onChange={(e) => updateFormData("genderFilter", e.target.value as "all" | "male" | "female")}
+                    onChange={(e) => updateFormData("genderFilter", e.target.value)}
                   >
                     <FormControlLabel value="all" control={<Radio />} label="All Genders" />
                     <FormControlLabel value="male" control={<Radio />} label="Male Only" />
@@ -1039,23 +983,25 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
           </FormSection>
         )}
 
-        {/* Tab 3: Compensation */}
+        {/* Tab 3: Stipend */}
         {activeTab === 3 && (
           <FormSection
-            title="Compensation & Salary Details"
-            subtitle="Provide CTC breakdown for each programme level"
+            title="Stipend Details"
+            subtitle="Provide stipend breakdown and PPO information"
             icon={<PaidIcon />}
             required
           >
-            <SalaryGrid
+            <StipendGrid
               currency={formData.currency}
               onCurrencyChange={(v) => updateFormData("currency", v)}
-              sameForAll={formData.salarySameForAll}
-              onSameForAllChange={(v) => updateFormData("salarySameForAll", v)}
-              programmeSalaries={formData.programmeSalaries}
-              onProgrammeSalariesChange={(v) => updateFormData("programmeSalaries", v)}
-              salaryComponents={formData.salaryComponents}
-              onSalaryComponentsChange={(v) => updateFormData("salaryComponents", v)}
+              sameForAll={formData.stipendSameForAll}
+              onSameForAllChange={(v) => updateFormData("stipendSameForAll", v)}
+              programmeStipends={formData.programmeStipends}
+              onProgrammeStipendsChange={(v) => updateFormData("programmeStipends", v)}
+              ppoProvision={formData.ppoProvision}
+              onPpoProvisionChange={(v) => updateFormData("ppoProvision", v)}
+              ppoCtc={formData.ppoCtc}
+              onPpoCtcChange={(v) => updateFormData("ppoCtc", v)}
               eligibleProgrammes={formData.eligibility}
             />
           </FormSection>
@@ -1066,7 +1012,7 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
           <Stack spacing={3}>
             <FormSection
               title="Selection Process"
-              subtitle="Configure your hiring process - tests, interviews, and stages"
+              subtitle="Configure your selection process - tests, interviews, and stages"
               icon={<AssignmentIcon />}
               required
             >
@@ -1087,7 +1033,7 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
             required
           >
             <DeclarationChecklist
-              formType="jnf"
+              formType="inf"
               draftId={draftId}
               api={api}
               apiPrefix={apiPrefix}
@@ -1099,18 +1045,18 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
 
         {/* Tab 6: Preview & Submit */}
         {activeTab === 6 && (
-          <JnfPreview
+          <InfPreview
             companyProfile={formData.companyProfile}
-            jobDetails={{
-              title: formData.jobTitle,
-              designation: formData.jobDesignation,
-              location: formData.jobLocation,
+            internshipDetails={{
+              title: formData.internshipTitle,
+              designation: formData.internshipDesignation,
+              location: formData.internshipLocation,
               workMode: formData.workMode,
               expectedHires: formData.expectedHires,
-              minimumHires: formData.minimumHires,
+              duration: formData.duration,
               joiningMonth: formData.joiningMonth,
               skills: formData.skills,
-              description: formData.jobDescription,
+              description: formData.internshipDescription,
               registrationLink: formData.registrationLink,
               additionalInfo: formData.additionalInfo,
             }}
@@ -1122,10 +1068,11 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
             minTenthPercent={formData.minTenthPercent}
             minTwelfthPercent={formData.minTwelfthPercent}
             graduatingBatch={formData.graduatingBatch}
-            salary={{
+            stipend={{
               currency: formData.currency,
-              programmeSalaries: formData.programmeSalaries,
-              components: formData.salaryComponents,
+              programmeStipends: formData.programmeStipends,
+              ppoProvision: formData.ppoProvision,
+              ppoCtc: formData.ppoCtc,
             }}
             selectionProcess={{
               rounds: formData.selectionRounds,
@@ -1163,6 +1110,7 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
             {activeTab < 6 ? (
               <Button
                 variant="contained"
+                color="secondary"
                 onClick={() => setActiveTab((t) => t + 1)}
                 disabled={!canProceed}
               >
@@ -1176,7 +1124,7 @@ export default function JnfFormPro({ initialData, onSaved, onCancel, api = compa
                 onClick={handleSubmit}
                 disabled={submitting}
               >
-                {submitting ? "Submitting..." : "Submit JNF"}
+                {submitting ? "Submitting..." : "Submit INF"}
               </Button>
             )}
           </Stack>

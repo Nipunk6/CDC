@@ -1,7 +1,7 @@
 "use client";
 
-import { Autocomplete, Box, Stack, TextField, Typography, createFilterOptions } from "@mui/material";
-import { SyntheticEvent, useState } from "react";
+import { Autocomplete, Box, TextField, createFilterOptions } from "@mui/material";
+import { useState } from "react";
 
 const SECTOR_OPTIONS = [
   "Information Technology",
@@ -39,18 +39,7 @@ const SECTOR_OPTIONS = [
   "Other",
 ];
 
-const filter = createFilterOptions<string>();
-
-interface SectorAutocompleteProps {
-  value: string;
-  onChange: (value: string) => void;
-  label?: string;
-  disabled?: boolean;
-  error?: boolean;
-  helperText?: string;
-  fullWidth?: boolean;
-  InputProps?: Record<string, unknown>;
-}
+const filter = createFilterOptions();
 
 export default function SectorAutocomplete({
   value,
@@ -61,7 +50,7 @@ export default function SectorAutocomplete({
   helperText,
   fullWidth = true,
   InputProps,
-}: SectorAutocompleteProps) {
+}) {
   // Track whether user chose "Other" from dropdown to show custom input
   const isOtherSelected = value === "Other" || (value !== "" && !SECTOR_OPTIONS.slice(0, -1).some(
     (opt) => opt.toLowerCase() === value.toLowerCase()
@@ -92,7 +81,7 @@ export default function SectorAutocomplete({
     <Box sx={{ width: fullWidth ? "100%" : "auto" }}>
       <Autocomplete
         value={autocompleteValue}
-        onChange={(_event: SyntheticEvent, newValue: string | null) => {
+        onChange={(_event, newValue) => {
           if (newValue === "Other") {
             // When "Other" is selected, clear the value but show custom input
             setCustomSector("");
@@ -123,7 +112,7 @@ export default function SectorAutocomplete({
             placeholder="Select a sector"
             InputProps={{
               ...params.InputProps,
-              sx: { borderRadius: 2, ...((InputProps?.sx as object) ?? {}) },
+              sx: { borderRadius: 2, ...((InputProps?.sx) ?? {}) },
             }}
           />
         )}

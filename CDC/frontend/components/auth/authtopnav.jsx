@@ -13,11 +13,7 @@ import {
   alpha,
 } from "@mui/material";
 
-type AuthTopNavProps = {
-  current: "login" | "register";
-};
-
-export default function AuthTopNav({ current }: AuthTopNavProps) {
+export default function AuthTopNav({ current }) {
   return (
     <AppBar
       position="static"

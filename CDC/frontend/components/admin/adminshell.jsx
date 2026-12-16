@@ -27,8 +27,6 @@ const handleSignOut = async () => {
 // guards every page (profile completion first, then the page's permission).
 export default function AdminShell({
   children,
-}: {
-  children: React.ReactNode;
 }) {
   return (
     <AccessProvider>
@@ -39,8 +37,6 @@ export default function AdminShell({
 
 function AdminShellInner({
   children,
-}: {
-  children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const { data: session } = useSession();
@@ -56,7 +52,7 @@ function AdminShellInner({
   useEffect(() => {
     const run = async () => {
       try {
-        const response = await adminApi<{ unread_count: number }>(`/auth/notifications?ts=${Date.now()}`);
+        const response = await adminApi(`/auth/notifications?ts=${Date.now()}`);
         setUnreadNotifications(response.unread_count ?? 0);
       } catch {
         // Keep navigation resilient even if notification fetch fails.
@@ -64,8 +60,8 @@ function AdminShellInner({
       }
     };
 
-    const handleNotificationsUpdated = (event: Event) => {
-      const customEvent = event as CustomEvent<number>;
+    const handleNotificationsUpdated = (event) => {
+      const customEvent = event;
       if (typeof customEvent.detail === "number") {
         setUnreadNotifications(customEvent.detail);
         return;

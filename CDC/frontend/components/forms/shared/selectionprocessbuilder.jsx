@@ -21,30 +21,25 @@ import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import DragIndicatorIcon from "@mui/icons-material/DragIndicator";
 import CloseIcon from "@mui/icons-material/Close";
-import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
+import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import { createPortal } from "react-dom";
 
-export interface SelectionRound {
-  id: string;
-  type: "ppt" | "resume" | "written_test" | "aptitude_test" | "technical_test" | "group_discussion" | "hr_interview" | "technical_interview" | "psychometric" | "medical" | "other";
-  mode: "online" | "offline" | "hybrid" | "not_applicable";
-  duration?: number;
-  description?: string;
-  enabled: boolean;
-  infraRequirement?: string;
-  date?: string;
-  details?: string;
-  showDuration?: boolean;
-  showDate?: boolean;
-  showInfra?: boolean;
-  showDetails?: boolean;
-}
-
-interface SelectionProcessBuilderProps {
-  value: SelectionRound[];
-  onChange: (rounds: SelectionRound[]) => void;
-}
+/**
+ * @typedef {Object} SelectionRound
+ * @property {string} id
+ * @property {"ppt" | "resume" | "written_test" | "aptitude_test" | "technical_test" | "group_discussion" | "hr_interview" | "technical_interview" | "psychometric" | "medical" | "other"} type
+ * @property {"online" | "offline" | "hybrid" | "not_applicable"} mode
+ * @property {number} [duration]
+ * @property {string} [description]
+ * @property {boolean} enabled
+ * @property {string} [infraRequirement]
+ * @property {string} [date]
+ * @property {string} [details]
+ * @property {boolean} [showDuration]
+ * @property {boolean} [showDate]
+ * @property {boolean} [showInfra]
+ * @property {boolean} [showDetails]
+ */
 
 const roundTypes = [
   { value: "ppt", label: "Pre-Placement Talk", icon: "🎤" },
@@ -67,7 +62,7 @@ const modeOptions = [
   { value: "not_applicable", label: "Not Applicable", color: "default" },
 ];
 
-const defaultRounds: SelectionRound[] = [
+const defaultRounds = [
   { id: "1", type: "ppt", mode: "offline", enabled: false, showDate: true, showDuration: true, showDetails: true, showInfra: true },
   { id: "2", type: "resume", mode: "not_applicable", enabled: false, showDate: true, showDuration: true, showDetails: true, showInfra: false },
   { id: "3", type: "aptitude_test", mode: "online", enabled: false, showDate: true, showDuration: true, showDetails: true, showInfra: true },
@@ -84,7 +79,7 @@ import { useState, useEffect } from "react";
 export default function SelectionProcessBuilder({
   value,
   onChange,
-}: SelectionProcessBuilderProps) {
+}) {
   const [isMounted, setIsMounted] = useState(false);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- works correctly; refactor deferred, see D33
@@ -99,14 +94,14 @@ export default function SelectionProcessBuilder({
     showInfra: r.showInfra ?? true,
   }));
 
-  const toggleRound = (id: string) => {
+  const toggleRound = (id) => {
     const updated = rounds.map((r) =>
       r.id === id ? { ...r, enabled: !r.enabled } : r
     );
     onChange(updated);
   };
 
-  const updateRound = (id: string, fieldOrUpdates: keyof SelectionRound | Partial<SelectionRound>, val?: unknown) => {
+  const updateRound = (id, fieldOrUpdates, val) => {
     const updated = rounds.map((r) => {
       if (r.id !== id) return r;
       if (typeof fieldOrUpdates === "string") {
@@ -126,7 +121,7 @@ export default function SelectionProcessBuilder({
       suffix += 1;
     }
 
-    const newRound: SelectionRound = {
+    const newRound = {
       id: `custom-${suffix}`,
       type: "other",
       mode: "offline",
@@ -141,11 +136,11 @@ export default function SelectionProcessBuilder({
     onChange([...rounds, newRound]);
   };
 
-  const removeRound = (id: string) => {
+  const removeRound = (id) => {
     onChange(rounds.filter((r) => r.id !== id));
   };
 
-  const onDragEnd = (result: DropResult) => {
+  const onDragEnd = (result) => {
     if (!result.destination) return;
 
     const enabledRounds = rounds.filter((r) => r.enabled);

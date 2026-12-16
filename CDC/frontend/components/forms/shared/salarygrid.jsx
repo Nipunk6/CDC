@@ -14,51 +14,39 @@ import {
   TableRow,
   TextField,
   Typography,
-  Checkbox,
   FormControlLabel,
   Switch,
   Divider,
   alpha,
 } from "@mui/material";
-import CurrencySelector, { Currency, getCurrencySymbol } from "./currencyselector";
-import type { ProgrammeEligibility } from "./eligibilitygrid";
+import CurrencySelector, { getCurrencySymbol } from "./currencyselector";
 
-export interface ProgrammeSalary {
-  programme: string;
-  ctcAnnual: string;
-  baseSalary: string;
-  takeHome: string;
-  enabled: boolean;
-}
+/**
+ * @typedef {Object} ProgrammeSalary
+ * @property {string} programme
+ * @property {string} ctcAnnual
+ * @property {string} baseSalary
+ * @property {string} takeHome
+ * @property {boolean} enabled
+ */
 
-export interface SalaryComponents {
-  joiningBonus: string;
-  retentionBonus: string;
-  performanceBonus: string;
-  esops: string;
-  vestPeriod: string;
-  relocationAllowance: string;
-  medicalAllowance: string;
-  deductions: string;
-  bondAmount: string;
-  bondDuration: string;
-  stocks: string;
-  ctcBreakup: string;
-}
+/**
+ * @typedef {Object} SalaryComponents
+ * @property {string} joiningBonus
+ * @property {string} retentionBonus
+ * @property {string} performanceBonus
+ * @property {string} esops
+ * @property {string} vestPeriod
+ * @property {string} relocationAllowance
+ * @property {string} medicalAllowance
+ * @property {string} deductions
+ * @property {string} bondAmount
+ * @property {string} bondDuration
+ * @property {string} stocks
+ * @property {string} ctcBreakup
+ */
 
-interface SalaryGridProps {
-  currency: Currency;
-  onCurrencyChange: (currency: Currency) => void;
-  sameForAll: boolean;
-  onSameForAllChange: (same: boolean) => void;
-  programmeSalaries: ProgrammeSalary[];
-  onProgrammeSalariesChange: (salaries: ProgrammeSalary[]) => void;
-  salaryComponents: SalaryComponents;
-  onSalaryComponentsChange: (components: SalaryComponents) => void;
-  eligibleProgrammes?: ProgrammeEligibility[];
-}
-
-const defaultProgrammeSalaries: ProgrammeSalary[] = [
+const defaultProgrammeSalaries = [
   { programme: "B.Tech (4 Year) / B.Tech Double Major (5 Year) / B.Tech-M.Tech Dual Degree (5 Year)", ctcAnnual: "", baseSalary: "", takeHome: "", enabled: true },
   { programme: "Integrated M.Tech (5 Year) - JEE Advanced", ctcAnnual: "", baseSalary: "", takeHome: "", enabled: false },
   { programme: "M.Tech (2 Year) - GATE", ctcAnnual: "", baseSalary: "", takeHome: "", enabled: false },
@@ -69,7 +57,7 @@ const defaultProgrammeSalaries: ProgrammeSalary[] = [
   { programme: "Ph.D - GATE/NET", ctcAnnual: "", baseSalary: "", takeHome: "", enabled: false },
 ];
 
-const defaultSalaryComponents: SalaryComponents = {
+const defaultSalaryComponents = {
   joiningBonus: "",
   retentionBonus: "",
   performanceBonus: "",
@@ -86,7 +74,7 @@ const defaultSalaryComponents: SalaryComponents = {
 
 export { defaultProgrammeSalaries, defaultSalaryComponents };
 
-export const getDisplayName = (programme: string): string => {
+export const getDisplayName = (programme) => {
   // Remove year part: e.g. " (4 Year)", " (5 Year)"
   let name = programme.replace(/\s*\(\d+\s*Year\)/gi, "");
   // Remove exam part: e.g. " - JEE Advanced", " - GATE", " - JAM", " - CAT", " - GATE/NET"
@@ -98,21 +86,21 @@ export const getDisplayName = (programme: string): string => {
   return name;
 };
 
-const normalizeProgrammeSalaries = (loaded: ProgrammeSalary[]): ProgrammeSalary[] => {
+const normalizeProgrammeSalaries = (loaded) => {
   if (!loaded || loaded.length === 0) return defaultProgrammeSalaries;
   
   const defaultNames = defaultProgrammeSalaries.map(d => d.programme);
   const loadedNames = loaded.map(l => l.programme);
   const isUpToDate = defaultNames.every(name => loadedNames.includes(name));
   if (isUpToDate) {
-    return defaultNames.map(name => loaded.find(l => l.programme === name)!);
+    return defaultNames.map(name => loaded.find(l => l.programme === name));
   }
 
   return defaultProgrammeSalaries.map(def => {
     const exact = loaded.find(l => l.programme === def.programme);
     if (exact) return exact;
 
-    let oldMatch: ProgrammeSalary | undefined;
+    let oldMatch;
     const dp = def.programme.toLowerCase();
     
     if (dp.includes("b.tech") || dp.includes("integrated m.tech")) {
@@ -153,13 +141,13 @@ export default function SalaryGrid({
   salaryComponents,
   onSalaryComponentsChange,
   eligibleProgrammes,
-}: SalaryGridProps) {
+}) {
   const salaries = normalizeProgrammeSalaries(programmeSalaries);
   const components = { ...defaultSalaryComponents, ...salaryComponents };
   const symbol = getCurrencySymbol(currency);
 
   const activeSalaryCategories = useMemo(() => {
-    const categories = new Set<string>();
+    const categories = new Set();
     if (eligibleProgrammes && eligibleProgrammes.length > 0) {
       eligibleProgrammes.forEach(ep => {
         const hasSelectedBranches = ep.branches.some(b => b.selected);
@@ -201,7 +189,7 @@ export default function SalaryGrid({
     }
   }
 
-  const updateSalary = (index: number, field: keyof ProgrammeSalary, value: string | boolean) => {
+  const updateSalary = (index, field, value) => {
     const updated = [...salaries];
     updated[index] = { ...updated[index], [field]: value };
     
@@ -220,7 +208,7 @@ export default function SalaryGrid({
     onProgrammeSalariesChange(updated);
   };
 
-  const updateComponent = (field: keyof SalaryComponents, value: string) => {
+  const updateComponent = (field, value) => {
     onSalaryComponentsChange({ ...components, [field]: value });
   };
 

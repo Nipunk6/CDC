@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import dynamic from "next/dynamic";
 import { Box, Typography } from "@mui/material";
 import "react-quill-new/dist/quill.snow.css";
@@ -9,17 +9,6 @@ const ReactQuill = dynamic(() => import("react-quill-new"), {
   ssr: false,
   loading: () => <Box sx={{ minHeight: 242, bgcolor: "action.hover", borderRadius: 1, animation: "pulse 1.5s infinite" }} />
 });
-
-interface RichTextEditorProps {
-  value: string;
-  onChange: (value: string) => void;
-  label?: string;
-  placeholder?: string;
-  error?: boolean;
-  helperText?: React.ReactNode;
-  disabled?: boolean;
-  required?: boolean;
-}
 
 export default function RichTextEditor({
   value,
@@ -30,7 +19,7 @@ export default function RichTextEditor({
   helperText,
   disabled,
   required = false,
-}: RichTextEditorProps) {
+}) {
   const modules = useMemo(
     () => ({
       toolbar: [

@@ -4,13 +4,10 @@ import {
   Box,
   Checkbox,
   FormControlLabel,
-  Link,
   Paper,
   Stack,
-  TextField,
   Typography,
   alpha,
-  Divider,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -30,29 +27,6 @@ const PdfViewer = dynamic(() => import("./pdfviewer"), {
   loading: () => <CircularProgress />,
 });
 
-interface PolicyDocument {
-  id: number;
-  title: string;
-  type: "pdf" | "link";
-  url: string;
-}
-
-interface DeclarationChecklistProps {
-  formType: "jnf" | "inf";
-  draftId?: number;
-  declarations: {
-    aipc: boolean;
-    shortlistCriteria: boolean;
-    infoVerified: boolean;
-    consentLogo: boolean;
-    confirmAccuracy: boolean;
-    resultsViaCdc: boolean;
-  };
-  onDeclarationsChange: (declarations: DeclarationChecklistProps["declarations"]) => void;
-  api?: <T>(path: string, init?: RequestInit) => Promise<T>;
-  apiPrefix?: string;
-}
-
 const declarationTexts = {
   aipc: "I have thoroughly read the guidelines and agree to abide by them during the entire placement/internship process.",
   shortlistCriteria: "Shortlisting criteria will be provided and final shortlist will be shared within 24–48 hours after the written test.",
@@ -64,14 +38,14 @@ const declarationTexts = {
 
 // SEC-019: a policy document's address is used only if it is a web link (http/https, PDFs go through the proxy) or a
 // path on this site; javascript:, data: and any other scheme never reach a link, a download or the viewer.
-function safeDocumentUrl(raw: string): string | null {
+function safeDocumentUrl(raw) {
   const value = (raw ?? "").trim();
   if (/^https?:\/\//i.test(value)) return value;
   if (value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\")) return value;
   return null;
 }
 
-function viewerUrl(raw: string): string | null {
+function viewerUrl(raw) {
   const value = safeDocumentUrl(raw);
   if (value === null) return null;
   return /^https?:\/\//i.test(value) ? `/api/proxy-pdf?url=${encodeURIComponent(value)}` : value;
@@ -84,11 +58,11 @@ export default function DeclarationChecklist({
   onDeclarationsChange,
   api = companyApi,
   apiPrefix = "/company",
-}: DeclarationChecklistProps) {
-  const [documents, setDocuments] = useState<PolicyDocument[]>([]);
+}) {
+  const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [pdfUrl, setPdfUrl] = useState<{url: string; title: string; docId: number} | null>(null);
-  const [readDocs, setReadDocs] = useState<Record<number, boolean>>({});
+  const [pdfUrl, setPdfUrl] = useState(null);
+  const [readDocs, setReadDocs] = useState({});
 
   const storageKey = draftId ? `cdc_read_guidelines_${formType}_${draftId}` : `cdc_read_guidelines_${formType}_temp`;
 
@@ -107,7 +81,7 @@ export default function DeclarationChecklist({
     }
   }, [storageKey]);
 
-  const handleReadDoc = (docId: number) => {
+  const handleReadDoc = (docId) => {
     setReadDocs((prev) => {
       const updated = { ...prev, [docId]: true };
       if (typeof window !== "undefined") {
@@ -124,7 +98,7 @@ export default function DeclarationChecklist({
   useEffect(() => {
     const fetchDocs = async () => {
       try {
-        const data = await api<PolicyDocument[]>(`${apiPrefix}/policy-documents?form_type=${formType}`);
+        const data = await api(`${apiPrefix}/policy-documents?form_type=${formType}`);
         setDocuments(data);
       } catch (err) {
         console.error("Failed to load policy documents:", err);
@@ -135,18 +109,18 @@ export default function DeclarationChecklist({
     void fetchDocs();
   }, [formType, api, apiPrefix]);
 
-  const toggleDeclaration = (key: keyof typeof declarations) => {
+  const toggleDeclaration = (key) => {
     onDeclarationsChange({ ...declarations, [key]: !declarations[key] });
   };
 
 
-  const handleOpenPdf = (e: React.MouseEvent, doc: PolicyDocument) => {
+  const handleOpenPdf = (e, doc) => {
     e.preventDefault();
     setPdfUrl({ url: doc.url, title: doc.title, docId: doc.id });
     handleReadDoc(doc.id);
   };
 
-  const handleLinkClick = (doc: PolicyDocument) => {
+  const handleLinkClick = (doc) => {
     handleReadDoc(doc.id);
   };
 
@@ -245,8 +219,8 @@ export default function DeclarationChecklist({
               key={key}
               control={
                 <Checkbox
-                  checked={declarations[key as keyof typeof declarations]}
-                  onChange={() => toggleDeclaration(key as keyof typeof declarations)}
+                  checked={declarations[key]}
+                  onChange={() => toggleDeclaration(key)}
                   disabled={!canCheck}
                   color="primary"
                 />
@@ -258,14 +232,14 @@ export default function DeclarationChecklist({
               }
               sx={{
                 alignItems: "flex-start",
-                bgcolor: declarations[key as keyof typeof declarations]
+                bgcolor: declarations[key]
                   ? alpha("#1976d2", 0.05)
                   : "transparent",
                 borderRadius: 1,
                 p: 1,
                 m: 0,
                 border: "1px solid",
-                borderColor: declarations[key as keyof typeof declarations]
+                borderColor: declarations[key]
                   ? "primary.light"
                   : "divider",
               }}
@@ -321,7 +295,7 @@ export default function DeclarationChecklist({
         <DialogContent dividers sx={{ p: 0, bgcolor: "#f5f5f5" }}>
           {pdfUrl && viewerUrl(pdfUrl.url) && (
             <PdfViewer
-              url={viewerUrl(pdfUrl.url) as string}
+              url={viewerUrl(pdfUrl.url)}
               onReachBottom={handleReachBottom}
             />
           )}

@@ -24,8 +24,6 @@ const navSections = companyNav();
 // PU.3: a thin wrapper. Layout and navigation are the shared AppShell; the recruiter's pages are in lib/nav/company.js.
 export default function CompanyShell({
   children,
-}: {
-  children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const { data: session } = useSession();

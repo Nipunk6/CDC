@@ -1,23 +1,13 @@
 "use client";
 
-import { ReactNode } from "react";
 import {
   Box,
   Card,
   CardContent,
-  Divider,
   Stack,
   Typography,
   alpha,
 } from "@mui/material";
-
-interface FormSectionProps {
-  title: string;
-  subtitle?: string;
-  icon?: ReactNode;
-  children: ReactNode;
-  required?: boolean;
-}
 
 export default function FormSection({
   title,
@@ -25,7 +15,7 @@ export default function FormSection({
   icon,
   children,
   required,
-}: FormSectionProps) {
+}) {
   return (
     <Card
       sx={{

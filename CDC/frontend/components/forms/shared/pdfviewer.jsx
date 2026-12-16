@@ -1,6 +1,6 @@
 "use client";
 import "@/lib/polyfill";
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 import { Box, Button, CircularProgress, IconButton, Typography, Tooltip } from "@mui/material";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
@@ -16,18 +16,13 @@ const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 2.0;
 const ZOOM_STEP = 0.15;
 
-interface PdfViewerProps {
-  url: string;
-  onReachBottom: () => void;
-}
-
-export default function PdfViewer({ url, onReachBottom }: PdfViewerProps) {
-  const [numPages, setNumPages] = useState<number>(0);
-  const [renderedPages, setRenderedPages] = useState<Record<number, boolean>>({});
+export default function PdfViewer({ url, onReachBottom }) {
+  const [numPages, setNumPages] = useState(0);
+  const [renderedPages, setRenderedPages] = useState({});
   const [hasReachedEnd, setHasReachedEnd] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [zoom, setZoom] = useState(1.0);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef(null);
 
   // Reset state when document URL changes
   useEffect(() => {
@@ -39,7 +34,7 @@ export default function PdfViewer({ url, onReachBottom }: PdfViewerProps) {
     setZoom(1.0);
   }, [url]);
 
-  function onDocumentLoadSuccess({ numPages }: { numPages: number }) {
+  function onDocumentLoadSuccess({ numPages }) {
     setNumPages(numPages);
   }
 

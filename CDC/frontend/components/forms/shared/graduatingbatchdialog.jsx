@@ -10,7 +10,6 @@ import {
   DialogContent,
   DialogTitle,
   FormControl,
-  IconButton,
   InputLabel,
   MenuItem,
   Select,
@@ -22,22 +21,14 @@ import SchoolIcon from "@mui/icons-material/School";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 
-interface GraduatingBatchDialogProps {
-  open: boolean;
-  onConfirm: (batch: string) => void;
-  onBack?: () => void;
-  initialBatch?: string;
-  formType?: "JNF" | "INF";
-}
-
 export default function GraduatingBatchDialog({
   open,
   onConfirm,
   onBack,
   initialBatch = "",
   formType = "JNF",
-}: GraduatingBatchDialogProps) {
-  const [selectedBatch, setSelectedBatch] = useState<string>(initialBatch);
+}) {
+  const [selectedBatch, setSelectedBatch] = useState(initialBatch);
 
   const currentYear = new Date().getFullYear();
   const yearOptions = Array.from({ length: 4 }, (_, i) =>

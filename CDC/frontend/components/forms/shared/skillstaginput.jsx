@@ -1,7 +1,6 @@
 "use client";
 
-import { ReactNode } from "react";
-import { useState, KeyboardEvent } from "react";
+import { useState } from "react";
 import {
   Autocomplete,
   Chip,
@@ -10,17 +9,6 @@ import {
   Typography,
   Stack,
 } from "@mui/material";
-
-interface SkillsTagInputProps {
-  value: string[];
-  onChange: (skills: string[]) => void;
-  suggestions?: string[];
-  label?: ReactNode;
-  placeholder?: string;
-  maxTags?: number;
-  error?: boolean;
-  helperText?: string;
-}
 
 const defaultSuggestions = [
   "Python",
@@ -74,14 +62,14 @@ export default function SkillsTagInput({
   maxTags = 15,
   error,
   helperText,
-}: SkillsTagInputProps) {
+}) {
   const [inputValue, setInputValue] = useState("");
 
-  const handleDelete = (skillToDelete: string) => {
+  const handleDelete = (skillToDelete) => {
     onChange(value.filter((skill) => skill !== skillToDelete));
   };
 
-  const handleAddSkill = (skill: string) => {
+  const handleAddSkill = (skill) => {
     const trimmed = skill.trim();
     if (trimmed && !value.includes(trimmed) && value.length < maxTags) {
       onChange([...value, trimmed]);
@@ -104,7 +92,7 @@ export default function SkillsTagInput({
         onInputChange={(_, newInputValue) => setInputValue(newInputValue)}
         onChange={(_, newValue) => {
           if (newValue.length <= maxTags) {
-            onChange(newValue as string[]);
+            onChange(newValue);
           }
         }}
         renderTags={(tagValue, getTagProps) =>
@@ -131,7 +119,7 @@ export default function SkillsTagInput({
             placeholder={value.length === 0 ? placeholder : ""}
             error={error}
             helperText={helperText}
-            onKeyDown={(e: KeyboardEvent<HTMLDivElement>) => {
+            onKeyDown={(e) => {
               if (e.key === "Enter" && inputValue.trim()) {
                 e.preventDefault();
                 handleAddSkill(inputValue);

@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect } from "react";
 import {
   TextField,
   MenuItem,
@@ -8,24 +8,12 @@ import {
 import {
   getCountries,
   getCountryCallingCode,
-  CountryCode,
   parsePhoneNumberFromString,
   AsYouType,
   validatePhoneNumberLength,
   isValidPhoneNumber,
 } from "libphonenumber-js";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-
-interface PhoneInputProProps {
-  value: string;
-  onChange: (value: string) => void;
-  defaultCountry?: CountryCode;
-  error?: boolean;
-  helperText?: React.ReactNode;
-  label?: string;
-  required?: boolean;
-  disabled?: boolean;
-}
 
 export default function PhoneInputPro({
   value,
@@ -36,9 +24,9 @@ export default function PhoneInputPro({
   label = "Mobile Number",
   required = false,
   disabled = false,
-}: PhoneInputProProps) {
+}) {
   const countries = useMemo(() => getCountries(), []);
-  const [localCountry, setLocalCountry] = useState<CountryCode>(defaultCountry);
+  const [localCountry, setLocalCountry] = useState(defaultCountry);
 
   const parsed = useMemo(() => parsePhoneNumberFromString(value || ""), [value]);
   
@@ -63,8 +51,8 @@ export default function PhoneInputPro({
     return f.input(cleanNational);
   }, [value, currentCountry]);
 
-  const handleCountryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newCountry = e.target.value as CountryCode;
+  const handleCountryChange = (e) => {
+    const newCountry = e.target.value;
     setLocalCountry(newCountry);
     const callingCode = getCountryCallingCode(newCountry);
 
@@ -79,7 +67,7 @@ export default function PhoneInputPro({
     onChange(cleanNational ? `+${callingCode} ${cleanNational}` : `+${callingCode} `);
   };
 
-  const handleNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleNumberChange = (e) => {
     const rawVal = e.target.value;
     const cleanNational = rawVal.replace(/\D/g, "");
     
@@ -148,8 +136,8 @@ export default function PhoneInputPro({
           MenuProps: {
             sx: { maxHeight: 400 },
           },
-          renderValue: (val: unknown) => {
-            const code = val as CountryCode;
+          renderValue: (val) => {
+            const code = val;
             return `${code} (+${getCountryCallingCode(code)})`;
           }
         }}

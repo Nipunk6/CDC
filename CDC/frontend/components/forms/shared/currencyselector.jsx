@@ -6,7 +6,6 @@ import {
   InputLabel,
   MenuItem,
   Select,
-  SelectChangeEvent,
   Stack,
   Typography,
   Dialog,
@@ -21,16 +20,11 @@ import {
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 
-export type Currency = string;
+/**
+ * @typedef {string} Currency
+ */
 
-interface CurrencySelectorProps {
-  value: Currency;
-  onChange: (currency: Currency) => void;
-  label?: string;
-  size?: "small" | "medium";
-}
-
-export const currencies: { code: string; symbol: string; name: string }[] = [
+export const currencies = [
   { code: "INR", symbol: "₹", name: "Indian Rupee" },
   { code: "USD", symbol: "$", name: "US Dollar" },
   { code: "EUR", symbol: "€", name: "Euro" },
@@ -55,7 +49,7 @@ export const currencies: { code: string; symbol: string; name: string }[] = [
   { code: "SAR", symbol: "﷼", name: "Saudi Riyal" },
 ];
 
-export function getCurrencySymbol(currency: Currency): string {
+export function getCurrencySymbol(currency) {
   return currencies.find((c) => c.code === currency)?.symbol ?? currency;
 }
 
@@ -64,7 +58,7 @@ export default function CurrencySelector({
   onChange,
   label = "Currency",
   size = "small",
-}: CurrencySelectorProps) {
+}) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [search, setSearch] = useState("");
 
@@ -72,7 +66,7 @@ export default function CurrencySelector({
   const isCustomValue = value && !topCurrencies.find((c) => c.code === value);
   const customCurrency = isCustomValue ? currencies.find((c) => c.code === value) : null;
 
-  const handleChange = (event: SelectChangeEvent) => {
+  const handleChange = (event) => {
     if (event.target.value === "SEE_MORE") {
       setDialogOpen(true);
       setSearch("");
@@ -81,7 +75,7 @@ export default function CurrencySelector({
     }
   };
 
-  const handleSelectFromDialog = (code: string) => {
+  const handleSelectFromDialog = (code) => {
     onChange(code);
     setDialogOpen(false);
   };
