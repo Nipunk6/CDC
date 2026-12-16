@@ -119,6 +119,9 @@ for (const k of KINDS) {
     test("admin sends it back for edits", async ({ page }) => {
       test.skip(!formId, "no form from the first step");
       await signIn(page, "admin", admin);
+      await page.goto(`/admin/${k.plural}`);
+      await expect(page.getByRole("heading", { name: `${k.upper} Review Queue` })).toBeVisible();
+      await expect(page.getByRole("row", { name: new RegExp(title) })).toBeVisible();
       await page.goto(`/admin/${k.plural}/${formId}`);
       await expect(page.getByRole("heading", { name: title })).toBeVisible();
       await page.getByRole("textbox", { name: "Admin Remarks" }).fill("E2E: please add the job location.");
@@ -153,9 +156,13 @@ for (const k of KINDS) {
       await expect(page.getByRole("button", { name: `Accept ${k.upper}` })).toBeDisabled();
     });
 
-    test("admin rejects another submitted form", async ({ page, request }) => {
-      await signIn(page, "recruiter", company);
-      companyToken = await tokenOf(page);
+    test("admin rejects another submitted form", async ({ page, browser, request }) => {
+      // The company signs in on its own context, so the admin signs in on a fresh page.
+      const companyContext = await browser.newContext({ baseURL: test.info().project.use.baseURL });
+      const companyPage = await companyContext.newPage();
+      await signIn(companyPage, "recruiter", company);
+      companyToken = await tokenOf(companyPage);
+      await companyContext.close();
       const body = {
         [k.titleKey]: `${title} reject`,
         [k.kind === "jnf" ? "job_description" : "internship_description"]: "<p>E2E</p>",
@@ -166,7 +173,6 @@ for (const k of KINDS) {
       expect(res.status()).toBe(201);
       rejectId = (await res.json())[k.kind].id;
 
-      await page.context().clearCookies();
       await signIn(page, "admin", admin);
       await page.goto(`/admin/${k.plural}/${rejectId}`);
       await page.getByRole("button", { name: `Reject ${k.upper}` }).click();
