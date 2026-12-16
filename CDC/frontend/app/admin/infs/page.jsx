@@ -33,24 +33,12 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import SchoolIcon from "@mui/icons-material/School";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import PendingIcon from "@mui/icons-material/Pending";
-import CancelIcon from "@mui/icons-material/Cancel";
-import HourglassEmptyIcon from "@mui/icons-material/HourglassEmpty";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import DownloadIcon from "@mui/icons-material/Download";
 import { adminApi, adminDownload } from "@/lib/adminapi";
 import { statusColor } from "@/lib/statuscolors";
-
-const getStatusIcon = (status) => {
-  switch (status) {
-    case "accepted": return <CheckCircleIcon fontSize="small" />;
-    case "submitted": return <HourglassEmptyIcon fontSize="small" />;
-    case "under_review": return <PendingIcon fontSize="small" />;
-    case "rejected": return <CancelIcon fontSize="small" />;
-    default: return null;
-  }
-};
+import { statusIcon } from "@/lib/statusicon";
+import { formatDate } from "@/lib/format";
 
 function InfQueueContent() {
   const searchParams = useSearchParams();
@@ -248,7 +236,7 @@ function InfQueueContent() {
                           <TableCell>
                             <Stack direction="row" spacing={0.5} alignItems="center" flexWrap="nowrap">
                               <Chip
-                                icon={getStatusIcon(inf.status) || undefined}
+                                icon={statusIcon(inf.status, "small")}
                                 label={inf.status.replace("_", " ")}
                                 size="small"
                                 color={statusColor(inf.status)}
@@ -264,12 +252,12 @@ function InfQueueContent() {
                           </TableCell>
                           <TableCell>
                             <Typography variant="caption" color="text.secondary">
-                              {inf.created_at ? new Date(inf.created_at).toLocaleDateString() : "-"}
+                              {formatDate(inf.created_at)}
                             </Typography>
                           </TableCell>
                           <TableCell>
                             <Typography variant="caption" color="text.secondary">
-                              {new Date(inf.updated_at).toLocaleDateString()}
+                              {formatDate(inf.updated_at)}
                             </Typography>
                           </TableCell>
                           <TableCell align="right">

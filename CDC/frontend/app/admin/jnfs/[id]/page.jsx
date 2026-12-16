@@ -28,9 +28,7 @@ import SchoolIcon from "@mui/icons-material/School";
 import PaidIcon from "@mui/icons-material/Paid";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import PendingIcon from "@mui/icons-material/Pending";
 import CancelIcon from "@mui/icons-material/Cancel";
-import HourglassEmptyIcon from "@mui/icons-material/HourglassEmpty";
 import DownloadIcon from "@mui/icons-material/Download";
 import EditIcon from "@mui/icons-material/Edit";
 import { adminApi, adminDownload } from "@/lib/adminapi";
@@ -38,18 +36,10 @@ import { JnfPreview, stripHtml } from "@/components/forms/shared/formpreview";
 import SelectionProcessBuilder from "@/components/forms/shared/selectionprocessbuilder";
 import FloatDialog from "@/components/admin/floatdialog";
 import { statusColor } from "@/lib/statuscolors";
+import { statusIcon } from "@/lib/statusicon";
+import { formatDate, formatDateTime } from "@/lib/format";
 
 const getHistoryDisplayEmail = (entry) => entry.author_email || "";
-
-const getStatusIcon = (status) => {
-  switch (status) {
-    case "accepted": return <CheckCircleIcon />;
-    case "submitted": return <HourglassEmptyIcon />;
-    case "under_review": return <PendingIcon />;
-    case "rejected": return <CancelIcon />;
-    default: return null;
-  }
-};
 
 function SectionCard({ title, icon, children }) {
   return (
@@ -347,13 +337,13 @@ export default function AdminJnfDetailPage() {
                 {formData.jobTitle || jnf?.job_title || "JNF Review"}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                {jnf?.company?.name ?? "Unknown Company"} • Submitted {jnf?.created_at ? new Date(jnf.created_at).toLocaleDateString() : "-"}
+                {jnf?.company?.name ?? "Unknown Company"} • Submitted {formatDate(jnf?.created_at)}
               </Typography>
             </Box>
           </Stack>
           <Stack direction="row" spacing={1} alignItems="center" flexWrap="nowrap">
             <Chip
-              icon={getStatusIcon(jnf?.status ?? "") || undefined}
+              icon={statusIcon(jnf?.status ?? "")}
               label={(jnf?.status ?? "").replace("_", " ").toUpperCase()}
               color={statusColor(jnf?.status ?? "")}
               sx={{ fontWeight: 600 }}
@@ -780,7 +770,7 @@ export default function AdminJnfDetailPage() {
                 <Box>
                   <Typography variant="caption" color="text.secondary">Current Status</Typography>
                   <Chip
-                    icon={getStatusIcon(jnf?.status ?? "") || undefined}
+                    icon={statusIcon(jnf?.status ?? "")}
                     label={(jnf?.status ?? "").replace("_", " ").toUpperCase()}
                     color={statusColor(jnf?.status ?? "")}
                     sx={{ mt: 0.5, width: "100%" }}
@@ -913,7 +903,7 @@ export default function AdminJnfDetailPage() {
                         {draftNotes.map((entry) => (
                           <Paper key={entry.id} variant="outlined" sx={{ p: 1 }}>
                             <Typography variant="caption" color="text.secondary" display="block">
-                              {getHistoryDisplayEmail(entry)} • {new Date(entry.created_at).toLocaleString()}
+                              {getHistoryDisplayEmail(entry)} • {formatDateTime(entry.created_at)}
                             </Typography>
                             <Typography variant="body2">{(entry.remarks || "").replace(/^NOTE:\s*/, "")}</Typography>
                           </Paper>
@@ -938,7 +928,7 @@ export default function AdminJnfDetailPage() {
                             <Paper key={entry.id} variant="outlined" sx={{ p: 1 }}>
                               <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
                                 <Typography variant="caption" color="text.secondary" display="block">
-                                  {getHistoryDisplayEmail(entry)} • {new Date(entry.created_at).toLocaleString()}
+                                  {getHistoryDisplayEmail(entry)} • {formatDateTime(entry.created_at)}
                                 </Typography>
                                 {index === 0 && canEditLatestRemark && latestEditableRemarkId === entry.id && (
                                   <Button

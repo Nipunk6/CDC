@@ -11,6 +11,7 @@ import {
   Typography,
 } from "@mui/material";
 import { companyApi } from "@/lib/companyapi";
+import { formatDateTime } from "@/lib/format";
 
 export default function CompanyNotificationsPage() {
   const [notifications, setNotifications] = useState([]);
@@ -129,7 +130,7 @@ export default function CompanyNotificationsPage() {
                     alignItems="center"
                   >
                     <Typography variant="caption" color="text.secondary">
-                      {new Date(item.created_at).toLocaleString()}
+                      {formatDateTime(item.created_at)}
                     </Typography>
                     {!item.read_at && (
                       <Button

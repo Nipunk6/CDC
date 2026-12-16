@@ -44,6 +44,7 @@ import DraftsIcon from "@mui/icons-material/Drafts";
 import BusinessIcon from "@mui/icons-material/Business";
 import { companyApi } from "@/lib/companyapi";
 import { statusColor } from "@/lib/statuscolors";
+import { formatDate } from "@/lib/format";
 
 const getStatusIcon = (status) => {
   switch (status) {
@@ -332,7 +333,7 @@ export default function CompanyDashboard() {
                       </TableCell>
                       <TableCell>
                         <Typography variant="caption" color="text.secondary">
-                          {new Date(jnf.updated_at).toLocaleDateString()}
+                          {formatDate(jnf.updated_at)}
                         </Typography>
                       </TableCell>
                       <TableCell align="right">
@@ -464,7 +465,7 @@ export default function CompanyDashboard() {
                       </TableCell>
                       <TableCell>
                         <Typography variant="caption" color="text.secondary">
-                          {new Date(inf.updated_at).toLocaleDateString()}
+                          {formatDate(inf.updated_at)}
                         </Typography>
                       </TableCell>
                       <TableCell align="right">

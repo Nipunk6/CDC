@@ -28,28 +28,15 @@ import {
 import BusinessIcon from "@mui/icons-material/Business";
 import WorkIcon from "@mui/icons-material/Work";
 import SchoolIcon from "@mui/icons-material/School";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import PendingIcon from "@mui/icons-material/Pending";
-import CancelIcon from "@mui/icons-material/Cancel";
-import HourglassEmptyIcon from "@mui/icons-material/HourglassEmpty";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import { adminApi } from "@/lib/adminapi";
 import PendingRequestsBanner from "@/components/admin/pendingrequestsbanner";
 import { statusColor } from "@/lib/statuscolors";
+import { statusIcon } from "@/lib/statusicon";
 import { greeting, todayLabel } from "@/lib/greeting";
 import PageHeader from "@/components/shared/pageheader";
 import StatTile from "@/components/shared/stattile";
-
-const getStatusIcon = (status) => {
-  switch (status) {
-    case "accepted": return <CheckCircleIcon fontSize="small" />;
-    case "submitted": return <HourglassEmptyIcon fontSize="small" />;
-    case "under_review": return <PendingIcon fontSize="small" />;
-    case "rejected": return <CancelIcon fontSize="small" />;
-    default: return null;
-  }
-};
 
 export default function AdminPage() {
   const [data, setData] = useState(null);
@@ -224,7 +211,7 @@ export default function AdminPage() {
                           <TableCell>
                           <Stack direction="row" spacing={0.5} alignItems="center" flexWrap="nowrap">
                               <Chip
-                                icon={getStatusIcon(jnf.status) || undefined}
+                                icon={statusIcon(jnf.status, "small")}
                                 label={jnf.status.replace("_", " ")}
                                 size="small"
                                 color={statusColor(jnf.status)}
@@ -311,7 +298,7 @@ export default function AdminPage() {
                           <TableCell>
                           <Stack direction="row" spacing={0.5} alignItems="center" flexWrap="nowrap">
                               <Chip
-                                icon={getStatusIcon(inf.status) || undefined}
+                                icon={statusIcon(inf.status, "small")}
                                 label={inf.status.replace("_", " ")}
                                 size="small"
                                 color={statusColor(inf.status)}

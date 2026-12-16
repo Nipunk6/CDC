@@ -20,6 +20,7 @@ import {
 } from "@mui/material";
 import GroupsIcon from "@mui/icons-material/Groups";
 import { adminApi } from "@/lib/adminapi";
+import { formatDateTime } from "@/lib/format";
 
 export default function AdminAlumniOutreachPage() {
   const [submissions, setSubmissions] = useState([]);
@@ -162,7 +163,7 @@ export default function AdminAlumniOutreachPage() {
                     </TableCell>
                     <TableCell>
                       <Typography variant="body2">
-                        {new Date(submission.created_at).toLocaleString()}
+                        {formatDateTime(submission.created_at)}
                       </Typography>
                     </TableCell>
                   </TableRow>

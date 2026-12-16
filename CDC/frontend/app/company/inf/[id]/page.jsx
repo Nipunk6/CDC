@@ -18,6 +18,7 @@ import SchoolIcon from "@mui/icons-material/School";
 import { companyApi } from "@/lib/companyapi";
 import { InfPreview } from "@/components/forms/shared/formpreview";
 import { statusColor } from "@/lib/statuscolors";
+import { formatDate, formatDateTime } from "@/lib/format";
 
 export default function ViewInfPage({ params }) {
   const { id } = use(params);
@@ -125,7 +126,7 @@ export default function ViewInfPage({ params }) {
                 {formData.internshipTitle || inf?.internship_title || "INF Details"}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Submitted {inf?.created_at ? new Date(inf.created_at).toLocaleDateString() : "-"}
+                Submitted {formatDate(inf?.created_at)}
               </Typography>
             </Box>
           </Stack>
@@ -156,7 +157,7 @@ export default function ViewInfPage({ params }) {
         {inf?.status === "submitted" && (
           inf.edit_access_requested_at ? (
             <Alert severity="info" sx={{ flex: 1 }}>
-              Edit access request submitted on {new Date(inf.edit_access_requested_at).toLocaleString()}.
+              Edit access request submitted on {formatDateTime(inf.edit_access_requested_at)}.
               {inf.edit_access_requested_reason ? ` Reason: ${inf.edit_access_requested_reason}` : ""}
             </Alert>
           ) : (

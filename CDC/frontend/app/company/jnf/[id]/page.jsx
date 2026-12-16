@@ -18,6 +18,7 @@ import WorkIcon from "@mui/icons-material/Work";
 import { companyApi } from "@/lib/companyapi";
 import { JnfPreview } from "@/components/forms/shared/formpreview";
 import { statusColor } from "@/lib/statuscolors";
+import { formatDate, formatDateTime } from "@/lib/format";
 
 export default function ViewJnfPage({ params }) {
   const { id } = use(params);
@@ -125,7 +126,7 @@ export default function ViewJnfPage({ params }) {
                 {formData.jobTitle || jnf?.job_title || "JNF Details"}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Submitted {jnf?.created_at ? new Date(jnf.created_at).toLocaleDateString() : "-"}
+                Submitted {formatDate(jnf?.created_at)}
               </Typography>
             </Box>
           </Stack>
@@ -156,7 +157,7 @@ export default function ViewJnfPage({ params }) {
         {jnf?.status === "submitted" && (
           jnf.edit_access_requested_at ? (
             <Alert severity="info" sx={{ flex: 1 }}>
-              Edit access request submitted on {new Date(jnf.edit_access_requested_at).toLocaleString()}.
+              Edit access request submitted on {formatDateTime(jnf.edit_access_requested_at)}.
               {jnf.edit_access_requested_reason ? ` Reason: ${jnf.edit_access_requested_reason}` : ""}
             </Alert>
           ) : (

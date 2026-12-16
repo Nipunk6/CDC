@@ -59,17 +59,8 @@ import CycleRulesCard from "@/components/admin/cyclerulescard";
 import useCatalogue from "@/lib/usecatalogue";
 import { filtersFromParams, filtersToQuery, hasFilters } from "@/lib/studentfilters";
 import { API_BASE, UPLOADS } from "@/lib/constants";
+import { formatDate, dash } from "@/lib/format";
 
-
-const formatDate = (value) => {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-};
-
-const dash = (value) => (value === null || value === undefined || value === "" ? "—" : value);
 
 // The tabs, in order, as they appear in the URL.
 const TABS = ["overview", "students", "job-profiles", "tracker", "blocks"];

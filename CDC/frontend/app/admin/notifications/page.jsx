@@ -13,6 +13,7 @@ import {
   Typography,
 } from "@mui/material";
 import { adminApi } from "@/lib/adminapi";
+import { formatDateTime } from "@/lib/format";
 
 const COMPANY_NOTIFICATION_TITLES = new Set([
   "New Company Registration",
@@ -206,7 +207,7 @@ export default function AdminNotificationsPage() {
                     alignItems="center"
                   >
                     <Typography variant="caption" color="text.secondary">
-                      {new Date(item.created_at).toLocaleString()}
+                      {formatDateTime(item.created_at)}
                     </Typography>
                     {!item.read_at && (
                       <Button

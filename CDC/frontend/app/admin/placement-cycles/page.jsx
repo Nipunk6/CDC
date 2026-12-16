@@ -48,6 +48,7 @@ import { adminApi } from "@/lib/adminapi";
 import { useRecentPlacementIds } from "@/lib/recentplacements";
 import { defaultProgrammes } from "@/components/forms/shared";
 import { IST } from "@/lib/constants";
+import { formatDate } from "@/lib/format";
 
 const programmeOptions = defaultProgrammes.map((programme) => programme.programme);
 
@@ -64,14 +65,6 @@ const blankForm = () => ({
   description: "",
   allowed_programmes: [emptyProgrammeRow()],
 });
-
-const formatDate = (value) => {
-  if (!value) return "—";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
-};
 
 // Previous Placements (S8.3): closed, or its end date has passed (IST calendar day).
 const todayIst = () => new Date().toLocaleDateString("en-CA", { timeZone: IST });
