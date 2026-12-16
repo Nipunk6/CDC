@@ -3,7 +3,7 @@ import { signOutOnUnauthorized } from "@/lib/signoutonunauthorized";
 
 const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
-export async function companyApi<T>(path: string, init?: RequestInit): Promise<T> {
+export async function companyApi(path, init) {
   const session = await getSession();
   const token = session?.accessToken;
 
@@ -23,14 +23,14 @@ export async function companyApi<T>(path: string, init?: RequestInit): Promise<T
 
   if (!response.ok) {
     signOutOnUnauthorized(response.status, "/auth/login/recruiter");
-    const payload = (await response.json().catch(() => ({}))) as { message?: string };
+    const payload = (await response.json().catch(() => ({})));
     throw new Error(payload.message ?? "Request failed.");
   }
 
-  return (await response.json()) as T;
+  return (await response.json());
 }
 
-export async function companyFileUpload(file: File): Promise<{ file: { path: string; url: string; name: string; size: number; mime: string } }> {
+export async function companyFileUpload(file) {
   const session = await getSession();
   const token = session?.accessToken;
 
@@ -52,16 +52,16 @@ export async function companyFileUpload(file: File): Promise<{ file: { path: str
 
   if (!response.ok) {
     signOutOnUnauthorized(response.status, "/auth/login/recruiter");
-    const payload = (await response.json().catch(() => ({}))) as { message?: string };
+    const payload = (await response.json().catch(() => ({})));
     throw new Error(payload.message ?? "Upload failed.");
   }
 
-  return (await response.json()) as { file: { path: string; url: string; name: string; size: number; mime: string } };
+  return (await response.json());
 }
 
 export async function companyLogoUpload(
-  file: File
-): Promise<{ message: string; company: { logo_url?: string | null } }> {
+  file
+) {
   const session = await getSession();
   const token = session?.accessToken;
 
@@ -83,9 +83,9 @@ export async function companyLogoUpload(
 
   if (!response.ok) {
     signOutOnUnauthorized(response.status, "/auth/login/recruiter");
-    const payload = (await response.json().catch(() => ({}))) as { message?: string };
+    const payload = (await response.json().catch(() => ({})));
     throw new Error(payload.message ?? "Logo upload failed.");
   }
 
-  return (await response.json()) as { message: string; company: { logo_url?: string | null } };
+  return (await response.json());
 }

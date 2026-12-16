@@ -3,7 +3,7 @@ import { signOutOnUnauthorized } from "@/lib/signoutonunauthorized";
 
 const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
-export async function adminApi<T>(path: string, init?: RequestInit): Promise<T> {
+export async function adminApi(path, init) {
   const session = await getSession();
   const token = session?.accessToken;
 
@@ -23,14 +23,14 @@ export async function adminApi<T>(path: string, init?: RequestInit): Promise<T> 
 
   if (!response.ok) {
     signOutOnUnauthorized(response.status, "/auth/login/admin");
-    const payload = (await response.json().catch(() => ({}))) as { message?: string };
+    const payload = (await response.json().catch(() => ({})));
     throw new Error(payload.message ?? "Request failed.");
   }
 
-  return (await response.json()) as T;
+  return (await response.json());
 }
 
-export async function adminDownload(path: string, fallbackFileName: string): Promise<void> {
+export async function adminDownload(path, fallbackFileName) {
   const session = await getSession();
   const token = session?.accessToken;
 
@@ -48,7 +48,7 @@ export async function adminDownload(path: string, fallbackFileName: string): Pro
 
   if (!response.ok) {
     signOutOnUnauthorized(response.status, "/auth/login/admin");
-    const payload = (await response.json().catch(() => ({}))) as { message?: string };
+    const payload = (await response.json().catch(() => ({})));
     throw new Error(payload.message ?? "Download failed.");
   }
 
