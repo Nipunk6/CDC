@@ -7,13 +7,13 @@ import { Box, Button, Paper, Typography } from "@mui/material";
 import BlockIcon from "@mui/icons-material/Block";
 
 import { SESSION_EXPIRED_EVENT, SUSPENDED_EVENT, studentApi } from "@/lib/studentapi";
-import { studentNav } from "@/lib/nav/student";
+import { useMenu } from "@/lib/usemenu";
+import MenuGate from "@/components/shared/menugate";
 import { initials } from "@/lib/initials";
 import { useBranding } from "@/lib/branding";
 import AppShell from "@/components/shared/appshell";
 import ShellFooter from "@/components/shared/shellfooter";
 
-const navSections = studentNav();
 
 const handleSignOut = async () => {
   try {
@@ -24,13 +24,14 @@ const handleSignOut = async () => {
   await signOut({ callbackUrl: "/auth/login/student" });
 };
 
-// PU.3: a thin wrapper. Layout and navigation are the shared AppShell; the student's pages are in lib/nav/student.js.
+// PU.3: a thin wrapper. Layout and navigation are the shared AppShell; the menu comes from GET /api/menu (upgrade 3.9).
 export default function StudentShell({ children }) {
   const pathname = usePathname();
   const { data: session } = useSession();
   const [unread, setUnread] = useState(0);
   const [suspended, setSuspended] = useState(false);
   const branding = useBranding();
+  const menu = useMenu(studentApi);
 
   // Any student API call that meets a suspended account or a dead token lands here (QA F-020).
   useEffect(() => {
@@ -91,7 +92,7 @@ export default function StudentShell({ children }) {
   return (
     <AppShell
       portal="student"
-      navSections={navSections}
+      navSections={menu.sections}
       brand={{ title: "CDC Placement Portal", subtitle: branding?.display_name ?? "IIT (ISM) Dhanbad", homeHref: "/student", branding }}
       user={{ name, detail: session?.user?.rollNo ?? "", initials: initials(name, "S"), profileHref: "/student/profile" }}
       onSignOut={handleSignOut}
@@ -99,7 +100,7 @@ export default function StudentShell({ children }) {
       notificationsHref="/student/notifications"
       footer={<ShellFooter />}
     >
-      {children}
+      <MenuGate menu={menu}>{children}</MenuGate>
     </AppShell>
   );
 }

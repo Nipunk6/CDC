@@ -1,8 +1,8 @@
 import { getSession } from "next-auth/react";
 import { signOutOnUnauthorized } from "@/lib/signoutonunauthorized";
 import { apiError } from "@/lib/apierror";
+import { API_BASE } from "@/lib/constants";
 
-const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
 // Company twin of adminDownload (lib/adminapi.js): bearer fetch + Content-Disposition filename parsing.
 export async function companyDownload(path, fallbackFileName) {
@@ -13,7 +13,7 @@ export async function companyDownload(path, fallbackFileName) {
     throw new Error("Not authenticated.");
   }
 
-  const response = await fetch(`${apiBase}${path}`, {
+  const response = await fetch(`${API_BASE}${path}`, {
     method: "GET",
     headers: {
       Accept: "application/octet-stream,*/*",

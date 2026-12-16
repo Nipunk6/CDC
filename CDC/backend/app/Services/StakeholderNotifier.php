@@ -6,6 +6,7 @@ use App\Mail\PortalNoticeMail;
 use App\Models\JobPosting;
 use App\Models\User;
 use App\Support\StaffPermissions;
+use App\Support\FrontendUrl;
 
 /**
  * In-app + email notices to a posting's company users (E9, E10 decisions) and to the admins who can act on a company
@@ -31,7 +32,7 @@ class StakeholderNotifier
         }
 
         $users = User::query()->where('role', 'company')->where('company_id', $company->id)->where('is_active', true)->get();
-        $url = rtrim((string) config('app.frontend_url'), '/')."/company/postings/{$posting->id}";
+        $url = FrontendUrl::base()."/company/postings/{$posting->id}";
 
         foreach ($users as $user) {
             $this->notifications->createInAppNotification($user, $subject, $headline, $type);
@@ -54,7 +55,7 @@ class StakeholderNotifier
      */
     public function notifyAdmins(string $subject, string $headline, array $lines = [], ?string $path = null, array $context = [], string|array $permission = StaffPermissions::ANY, string $level = 'read'): void
     {
-        $url = $path ? rtrim((string) config('app.frontend_url'), '/').$path : null;
+        $url = $path ? FrontendUrl::base().$path : null;
 
         foreach ($this->access->recipients($permission, $level) as $admin) {
             $this->notifications->createInAppNotification($admin, $subject, $headline, 'info');

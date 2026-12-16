@@ -61,6 +61,25 @@ class FileUploadService
         ]);
     }
 
+    /**
+     * Laravel validation rules for an upload type, from the same config store() checks (upgrade 3.8: one place for
+     * every upload limit). Callers add `required` / `nullable` and any extra rule.
+     *
+     * @return list<string>
+     */
+    public static function rules(string $type): array
+    {
+        $config = config("cdc.uploads.types.{$type}") ?? throw new InvalidArgumentException("Unknown upload type [{$type}].");
+
+        return ['file', 'mimes:'.implode(',', $config['extensions']), 'max:'.$config['max_kb']];
+    }
+
+    /** Size limit of an upload type in KB. */
+    public static function maxKb(string $type): int
+    {
+        return (int) config("cdc.uploads.types.{$type}.max_kb");
+    }
+
     /** A spreadsheet import: only the original is kept (and logged); the caller reads the uploaded file itself. */
     public function keep(UploadedFile $file, ?Model $for, string $purpose): FileUpload
     {

@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Support\Ist;
 
 /**
  * Upgrade 2.5: the Mail Log, every email the portal sent or tried to send (MailDispatchService writes each row).
@@ -41,10 +42,10 @@ class AdminMailLogController extends Controller
         }
         // Dates picked by admins are Indian dates.
         if ($validated['from'] ?? null) {
-            $query->where('created_at', '>=', Carbon::parse($validated['from'], 'Asia/Kolkata')->startOfDay()->utc());
+            $query->where('created_at', '>=', Carbon::parse($validated['from'], Ist::TZ)->startOfDay()->utc());
         }
         if ($validated['to'] ?? null) {
-            $query->where('created_at', '<=', Carbon::parse($validated['to'], 'Asia/Kolkata')->endOfDay()->utc());
+            $query->where('created_at', '<=', Carbon::parse($validated['to'], Ist::TZ)->endOfDay()->utc());
         }
 
         $page = $query->paginate(self::PER_PAGE);

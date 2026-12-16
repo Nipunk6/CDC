@@ -19,6 +19,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use App\Support\CsvSafe;
+use App\Support\Ist;
+use App\Support\Cdc;
 
 class AdminFormReviewController extends Controller
 {
@@ -34,7 +36,7 @@ class AdminFormReviewController extends Controller
     public function jnfQueue(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'status' => ['nullable', 'in:submitted,under_review,accepted,rejected,draft,all'],
+            'status' => ['nullable', Cdc::in([...Cdc::FORM_STATUSES, 'all'])],
         ]);
 
         $query = Jnf::with('company:id,name,hr_name,hr_email,logo_path')->latest();
@@ -109,7 +111,7 @@ class AdminFormReviewController extends Controller
     public function infQueue(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'status' => ['nullable', 'in:submitted,under_review,accepted,rejected,draft,all'],
+            'status' => ['nullable', Cdc::in([...Cdc::FORM_STATUSES, 'all'])],
         ]);
 
         $query = Inf::with('company:id,name,hr_name,hr_email,logo_path')->latest();
@@ -725,7 +727,7 @@ class AdminFormReviewController extends Controller
     public function updateJnfStatus(Request $request, Jnf $jnf): JsonResponse
     {
         $validated = $request->validate([
-            'status' => ['required', 'in:draft,under_review,accepted,rejected'],
+            'status' => ['required', Cdc::in(Cdc::FORM_SETTABLE_STATUSES)],
             'admin_remarks' => ['nullable', 'string'],
         ]);
 
@@ -781,7 +783,7 @@ class AdminFormReviewController extends Controller
     public function updateInfStatus(Request $request, Inf $inf): JsonResponse
     {
         $validated = $request->validate([
-            'status' => ['required', 'in:draft,under_review,accepted,rejected'],
+            'status' => ['required', Cdc::in(Cdc::FORM_SETTABLE_STATUSES)],
             'admin_remarks' => ['nullable', 'string'],
         ]);
 
@@ -1775,6 +1777,6 @@ class AdminFormReviewController extends Controller
         if (!$date instanceof \Carbon\Carbon) {
             $date = \Carbon\Carbon::parse($date);
         }
-        return $date->setTimezone('Asia/Kolkata')->format('Y-m-d H:i:s') . ' IST';
+        return $date->setTimezone(Ist::TZ)->format('Y-m-d H:i:s') . ' IST';
     }
 }

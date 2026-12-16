@@ -10,7 +10,6 @@ use App\Models\JobPosting;
 use App\Models\PostingRound;
 use App\Models\ShortlistProposal;
 use App\Services\PipelineService;
-use App\Services\SpreadsheetImportService;
 use App\Services\CompanyProposalUploadService;
 use App\Services\SpocService;
 use App\Services\StakeholderNotifier;
@@ -19,6 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Throwable;
+use App\Services\FileUploadService;
 
 /**
  * Company view of its OWN floated forms (spec M6.4 / Q10.x). Only PUBLISHED round outcomes are ever shown,
@@ -237,7 +237,7 @@ class CompanyPipelineController extends Controller
     {
         $this->authorizePosting($request, $jobPosting);
         abort_if($postingRound->job_posting_id !== $jobPosting->id, 404, 'Stage not found.');
-        $request->validate(['file' => array_merge(['required'], SpreadsheetImportService::UPLOAD_RULES), 'dry_run' => ['nullable', 'boolean']]);
+        $request->validate(['file' => array_merge(['required'], FileUploadService::rules('spreadsheet_import')), 'dry_run' => ['nullable', 'boolean']]);
 
         if ($refused = $this->proposalRefusal($jobPosting, 'shortlist')) {
             return $refused;
@@ -286,7 +286,7 @@ class CompanyPipelineController extends Controller
         abort_if($postingRound->job_posting_id !== $jobPosting->id, 404, 'Stage not found.');
         $validated = $request->validate([
             'kind' => ['required', 'in:shortlist,waitlist,addendum,replacement_request'],
-            'file' => array_merge(['required'], SpreadsheetImportService::UPLOAD_RULES),
+            'file' => array_merge(['required'], FileUploadService::rules('spreadsheet_import')),
             'dry_run' => ['nullable', 'boolean'],
         ]);
 

@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use App\Support\Cdc;
 
 class AdminResumeController extends Controller
 {
@@ -28,7 +29,7 @@ class AdminResumeController extends Controller
     public function index(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'status' => ['nullable', 'in:pending,approved,rejected'],
+            'status' => ['nullable', Cdc::in(Cdc::REVIEW_STATUSES)],
             'search' => ['nullable', 'string', 'max:100'],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
@@ -83,7 +84,7 @@ class AdminResumeController extends Controller
     public function update(Request $request, Resume $resume): JsonResponse
     {
         $validated = $request->validate([
-            'status' => ['required', 'in:approved,rejected'],
+            'status' => ['required', Cdc::in(Cdc::REVIEW_DECISIONS)],
             'admin_remark' => ['required_if:status,rejected', 'nullable', 'string', 'max:2000'],
             // The version the admin actually previewed; a newer upload must be reviewed again (D60).
             'expected_updated_at' => ['nullable', 'date'],

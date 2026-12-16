@@ -47,6 +47,7 @@ import HistoryIcon from "@mui/icons-material/History";
 import { adminApi } from "@/lib/adminapi";
 import { useRecentPlacementIds } from "@/lib/recentplacements";
 import { defaultProgrammes } from "@/components/forms/shared";
+import { IST } from "@/lib/constants";
 
 const programmeOptions = defaultProgrammes.map((programme) => programme.programme);
 
@@ -73,7 +74,7 @@ const formatDate = (value) => {
 };
 
 // Previous Placements (S8.3): closed, or its end date has passed (IST calendar day).
-const todayIst = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+const todayIst = () => new Date().toLocaleDateString("en-CA", { timeZone: IST });
 const isPrevious = (cycle) => cycle.status !== "open" || (cycle.ends_on && cycle.ends_on < todayIst());
 
 export default function AdminPlacementCyclesPage() {

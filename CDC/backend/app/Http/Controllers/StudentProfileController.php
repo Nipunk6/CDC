@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use App\Services\FileUploadService;
 
 class StudentProfileController extends Controller
 {
@@ -61,7 +62,7 @@ class StudentProfileController extends Controller
         $student = $this->student($request);
 
         $request->validate([
-            'photo' => ['required', 'file', 'mimes:jpg,jpeg,png', 'max:1024'],
+            'photo' => array_merge(['required'], FileUploadService::rules('student_photo')),
         ], [
             'photo.max' => 'The photo must be 1 MB or smaller.',
             'photo.uploaded' => 'The photo must be 1 MB or smaller.',

@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use App\Support\FrontendUrl;
+use App\Services\FileUploadService;
 
 /**
  * Notice board (Superset parity S7.1): draft → publish, optional email in BCC batches, optional PDF attachment on the
@@ -153,7 +155,7 @@ class AdminNoticeController extends Controller
     {
         // The content must really be a PDF, not just the name (L24).
         $request->validate(
-            ['file' => ['required', 'file', 'mimes:pdf', 'max:5120', UploadType::rule(['pdf'], 'The attachment must be a PDF.')]],
+            ['file' => [...array_merge(['required'], FileUploadService::rules('notice_attachment')), UploadType::rule(['pdf'], 'The attachment must be a PDF.')]],
             ['file.max' => 'The attachment must be at most 5 MB.', 'file.mimes' => 'The attachment must be a PDF.']
         );
 
@@ -226,7 +228,7 @@ class AdminNoticeController extends Controller
             "Notice: {$notice->title}",
             $notice->title,
             BroadcastMail::paragraphs($notice->body),
-            rtrim((string) config('app.frontend_url'), '/').'/student/notices',
+            FrontendUrl::base().'/student/notices',
             'Open Notices',
             $copy,
             $copy ? $notice->attachment_name : null

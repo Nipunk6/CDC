@@ -21,11 +21,11 @@ import {
 import SchoolIcon from "@mui/icons-material/School";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 
-const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
 import PhoneInputPro from "@/components/forms/shared/phoneinputpro";
 import RichTextEditor from "@/components/forms/shared/richtexteditor";
 import { isValidPhoneNumber } from "libphonenumber-js";
+import { API_BASE } from "@/lib/constants";
 
 const degreeOptions = [
   "BE / BTech / BArch",
@@ -119,7 +119,7 @@ export default function AlumniPage() {
         graduation_year: form.graduation_year ? Number(form.graduation_year) : null,
       };
 
-      const response = await fetch(`${apiBase}/alumni-outreach`, {
+      const response = await fetch(`${API_BASE}/alumni-outreach`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

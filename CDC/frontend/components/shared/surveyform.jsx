@@ -27,8 +27,9 @@ import UploadFileIcon from "@mui/icons-material/UploadFile";
 
 import { RichTextEditor } from "@/components/forms/shared";
 import { plainText } from "@/lib/plaintext";
+import { UPLOADS } from "@/lib/constants";
 
-export const FILE_MAX_BYTES = 5 * 1024 * 1024;
+export const FILE_MAX_BYTES = UPLOADS.survey_answer.maxBytes;
 
 // Starting answers: a Sequence starts in the listed order, so the student only reorders what they want to move.
 export const initialAnswers = (questions, previous = {}) => {
@@ -138,13 +139,13 @@ function Answer({ question, value, onChange, file, onFile, existingFile, onOpenF
             <input
               hidden
               type="file"
-              accept="application/pdf,.pdf,image/jpeg,image/png"
+              accept={UPLOADS.survey_answer.accept}
               onChange={(e) => {
                 const picked = e.target.files?.[0] ?? null;
                 e.target.value = "";
                 if (!picked) return;
                 if (!/\.(pdf|jpe?g|png)$/i.test(picked.name)) return onError("Upload a PDF or an image (JPG/PNG).");
-                if (picked.size > FILE_MAX_BYTES) return onError("The file must be at most 5 MB.");
+                if (picked.size > FILE_MAX_BYTES) return onError(`The file must be at most ${UPLOADS.survey_answer.maxMb} MB.`);
                 onError(null);
                 onFile(picked);
               }}
@@ -153,7 +154,7 @@ function Answer({ question, value, onChange, file, onFile, existingFile, onOpenF
           {file && <Chip label={file.name} onDelete={() => onFile(null)} />}
           {!file && existingFile && <Chip label={existingFile.name} onClick={onOpenFile} variant="outlined" />}
           <Typography variant="caption" color="text.secondary">
-            PDF or image, at most 5 MB
+            PDF or image, at most {UPLOADS.survey_answer.maxMb} MB
           </Typography>
         </Stack>
       );

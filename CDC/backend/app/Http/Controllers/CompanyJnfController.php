@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use App\Support\FrontendUrl;
 
 class CompanyJnfController extends Controller
 {
@@ -415,7 +416,7 @@ class CompanyJnfController extends Controller
     {
         // Only the admins who review forms (super admins and staff with JNF & INF reviews: verify).
         $admins = app(\App\Services\StaffAccessService::class)->recipients('form_reviews', 'verify');
-        $reviewUrl = rtrim((string) config('app.frontend_url'), '/') . '/admin/jnfs/' . $jnf->id;
+        $reviewUrl = FrontendUrl::base() . '/admin/jnfs/' . $jnf->id;
 
         foreach ($admins as $admin) {
             app(\App\Services\MailDispatchService::class)->send($admin, new EditAccessRequestedMail(
@@ -448,7 +449,7 @@ class CompanyJnfController extends Controller
         // Only the admins who review forms (super admins and staff with JNF & INF reviews: verify).
         $admins = app(\App\Services\StaffAccessService::class)->recipients('form_reviews', 'verify');
         $summary = $this->buildSubmissionSummary($jnf);
-        $reviewUrl = rtrim((string) config('app.frontend_url'), '/') . '/admin/jnfs/' . $jnf->id;
+        $reviewUrl = FrontendUrl::base() . '/admin/jnfs/' . $jnf->id;
 
         foreach ($admins as $admin) {
             app(\App\Services\MailDispatchService::class)->send($admin, new FormSubmittedMail(
@@ -472,7 +473,7 @@ class CompanyJnfController extends Controller
             ]);
         }
 
-        $companyFormUrl = rtrim((string) config('app.frontend_url'), '/') . '/company/jnf/' . $jnf->id;
+        $companyFormUrl = FrontendUrl::base() . '/company/jnf/' . $jnf->id;
         $this->sendCompanySubmissionConfirmation(
             request: $request,
             formType: 'JNF',

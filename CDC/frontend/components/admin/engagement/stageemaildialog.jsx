@@ -23,8 +23,9 @@ import ConfirmDialog from "@/components/admin/engagement/confirmdialog";
 import { RichTextEditor, stripHtml } from "@/components/forms/shared";
 import { adminApi } from "@/lib/adminapi";
 import { adminUpload } from "@/lib/adminupload";
+import { UPLOADS } from "@/lib/constants";
 
-const MAX_BYTES = 5 * 1024 * 1024;
+const { maxBytes: MAX_BYTES, maxMb: MAX_MB } = UPLOADS.stage_email_attachment;
 
 /**
  * "Send Email to Shortlisted / On Hold" (Superset parity S7.2): a free-text mail to the stage's PUBLISHED shortlisted
@@ -64,7 +65,7 @@ export default function StageEmailDialog({ open, postingId, round, onClose, onDo
       return;
     }
     if (picked.size > MAX_BYTES) {
-      setError("The attachment must be at most 5 MB.");
+      setError(`The attachment must be at most ${MAX_MB} MB.`);
       return;
     }
     setError(null);
@@ -122,11 +123,11 @@ export default function StageEmailDialog({ open, postingId, round, onClose, onDo
           <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
             <Button component="label" variant="outlined" size="small" startIcon={<AttachFileIcon />} disabled={busy}>
               Add Attachment
-              <input hidden type="file" accept="application/pdf,.pdf,image/jpeg,image/png" onChange={pickFile} />
+              <input hidden type="file" accept={UPLOADS.stage_email_attachment.accept} onChange={pickFile} />
             </Button>
             {file && <Chip label={file.name} onDelete={() => setFile(null)} />}
             <Typography variant="caption" color="text.secondary">
-              PDF or image, at most 5 MB
+              PDF or image, at most {MAX_MB} MB
             </Typography>
           </Stack>
         </Stack>

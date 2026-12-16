@@ -15,6 +15,8 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Support\Ist;
+use App\Support\FrontendUrl;
 
 class StudentApplicationController extends Controller
 {
@@ -268,7 +270,7 @@ class StudentApplicationController extends Controller
     {
         $company = $posting->company()?->name ?? 'the company';
         $title = $posting->title();
-        $deadline = $posting->application_deadline->timezone('Asia/Kolkata')->format('d M Y, h:i A').' IST';
+        $deadline = $posting->application_deadline->timezone(Ist::TZ)->format('d M Y, h:i A').' IST';
 
         $this->notifications->createInAppNotification(
             $student->user,
@@ -285,7 +287,7 @@ class StudentApplicationController extends Controller
             $resume->label,
             $application->used_unverified_resume,
             $deadline,
-            rtrim((string) config('app.frontend_url'), '/').'/student/applications'
+            FrontendUrl::base().'/student/applications'
         );
 
         $this->mail->send($student->user, $mailable, $mailable->envelope()->subject, 'emails.application-submitted', ['job_posting_id' => $application->job_posting_id, 'kind' => 'application_receipt']);

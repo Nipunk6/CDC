@@ -51,6 +51,7 @@ import HowToRegIcon from "@mui/icons-material/HowToReg";
 import PhoneInputPro from "@/components/forms/shared/phoneinputpro";
 import SectorAutocomplete from "@/components/forms/shared/sectorautocomplete";
 import { isValidPhoneNumber } from "libphonenumber-js";
+import { API_BASE, UPLOADS } from "@/lib/constants";
 
 const schema = yup.object({
   company_name: yup.string().required("Company name is required"),
@@ -119,11 +120,11 @@ const schema = yup.object({
     .test("file-required", "Company logo is required", (value) => {
       return value instanceof FileList && value.length > 0;
     })
-    .test("file-size", "Logo must be less than 2MB", (value) => {
+    .test("file-size", `Logo must be ${UPLOADS.company_logo.maxMb} MB or smaller`, (value) => {
       if (!(value instanceof FileList) || value.length === 0) {
         return true;
       }
-      return value[0].size <= 2 * 1024 * 1024;
+      return value[0].size <= UPLOADS.company_logo.maxBytes;
     }),
 
   password: yup
@@ -379,11 +380,10 @@ function RegisterForm() {
       return;
     }
 
-    const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
     try {
       const response = await fetch(
-        `${apiBase}/auth/company/recruiter-email/verification-status?email=${encodeURIComponent(email)}&status_token=${encodeURIComponent(statusToken)}`,
+        `${API_BASE}/auth/company/recruiter-email/verification-status?email=${encodeURIComponent(email)}&status_token=${encodeURIComponent(statusToken)}`,
         {
           method: "GET",
           headers: {
@@ -504,11 +504,10 @@ function RegisterForm() {
       return;
     }
 
-    const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
     setSendingVerificationLink(true);
 
     try {
-      const response = await fetch(`${apiBase}/auth/company/recruiter-email/verification-link`, {
+      const response = await fetch(`${API_BASE}/auth/company/recruiter-email/verification-link`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -630,7 +629,6 @@ function RegisterForm() {
       return;
     }
 
-    const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
     const formData = new FormData();
 
     formData.append("recruiter_name", values.recruiter_name);
@@ -674,7 +672,7 @@ function RegisterForm() {
       formData.append("company_logo", values.company_logo[0]);
     }
 
-    const response = await fetch(`${apiBase}/auth/company/register`, {
+    const response = await fetch(`${API_BASE}/auth/company/register`, {
       method: "POST",
       headers: {
         Accept: "application/json",
@@ -1151,7 +1149,7 @@ function RegisterForm() {
                     <input
                       hidden
                       type="file"
-                      accept=".jpg,.jpeg,.png,.webp"
+                      accept={UPLOADS.company_logo.accept}
                       {...register("company_logo")}
                     />
                   </Button>

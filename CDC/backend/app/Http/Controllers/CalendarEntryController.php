@@ -7,6 +7,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use App\Support\Ist;
 
 /**
  * Personal calendar entries for every role. Each user reads and changes only their own; the calendar shows them
@@ -18,7 +19,7 @@ class CalendarEntryController extends Controller
     {
         $validated = $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
         // Same IST month window as CalendarController.
-        $start = CarbonImmutable::createFromFormat('Y-m-d', ($validated['month'] ?? now('Asia/Kolkata')->format('Y-m')).'-01', 'Asia/Kolkata')->startOfDay();
+        $start = CarbonImmutable::createFromFormat('Y-m-d', ($validated['month'] ?? now(Ist::TZ)->format('Y-m')).'-01', Ist::TZ)->startOfDay();
 
         $entries = CalendarEntry::query()
             ->where('user_id', $request->user()->id)

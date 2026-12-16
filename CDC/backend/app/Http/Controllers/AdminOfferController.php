@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Throwable;
+use App\Services\FileUploadService;
 
 /**
  * Shortlist for Offer, after publishing (Superset parity S2, B2-8): edit an announced offer (CTC Offered, CTC Interval,
@@ -123,7 +124,7 @@ class AdminOfferController extends Controller
     public function uploadCtcs(Request $request, JobPosting $jobPosting): JsonResponse
     {
         $request->validate([
-            'file' => array_merge(['required'], SpreadsheetImportService::UPLOAD_RULES),
+            'file' => array_merge(['required'], FileUploadService::rules('spreadsheet_import')),
             'dry_run' => ['nullable', 'boolean'],
         ]);
         $dryRun = $request->boolean('dry_run');

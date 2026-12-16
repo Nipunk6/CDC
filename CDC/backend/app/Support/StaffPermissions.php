@@ -191,6 +191,7 @@ final class StaffPermissions
         // Upgrades 2.5 / 2.7: the Mail Log and the Upload Log are for super admins only.
         ['*', 'mail-logs*', self::SUPER, 'read'],
         ['*', 'uploads*', self::SUPER, 'read'],
+        ['*', 'menus*', self::SUPER, 'write'], // upgrade 3.9: Settings > Menus
         ['GET', 'login-logs/export', self::SUPER, 'read'],
         ['GET', 'login-logs*', 'login_log', 'read'],
     ];

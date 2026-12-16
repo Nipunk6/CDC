@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\JobPosting;
 use App\Models\Notice;
 use Illuminate\Support\Facades\DB;
+use App\Support\Ist;
 
 /**
  * Owner decisions 2026-10-18 / 2026-10-19: a job profile opened for applications gets one automatic notice on the student
@@ -140,7 +141,7 @@ class JobProfileNoticeService
             'courses' => $courses,
             'eligibility' => $eligibility,
             'stages' => $posting->rounds->sortBy('sort_order')->pluck('name')->values()->all(),
-            'deadline' => $posting->application_deadline?->timezone('Asia/Kolkata')->format('F j, Y, h:i A').' IST',
+            'deadline' => $posting->application_deadline?->timezone(Ist::TZ)->format('F j, Y, h:i A').' IST',
         ];
     }
 

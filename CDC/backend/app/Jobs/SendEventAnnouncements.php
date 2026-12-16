@@ -8,6 +8,7 @@ use App\Services\MailDispatchService;
 use App\Services\PortalNotificationService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use App\Support\Ist;
 
 /**
  * E6 to an event's audience: one BCC message per batch (spec B6, D89).
@@ -37,7 +38,7 @@ class SendEventAnnouncements implements ShouldQueue
         }
 
         $label = self::TYPE_LABELS[$event->event_type] ?? 'Event';
-        $when = $event->starts_at->timezone('Asia/Kolkata')->format('D, d M Y · h:i A').' IST';
+        $when = $event->starts_at->timezone(Ist::TZ)->format('D, d M Y · h:i A').' IST';
         $description = $event->description ? trim(html_entity_decode(strip_tags(str_replace(['</p>', '<br>', '<br/>', '<br />'], "\n", $event->description)))) : null;
 
         $mailable = new EventAnnouncedMail($event->title, $label, $when, $event->company?->name, $event->venue, $event->meeting_link, $description);

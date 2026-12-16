@@ -16,6 +16,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
+use App\Support\Cdc;
+use App\Services\FileUploadService;
 
 class AdminPlacementCycleController extends Controller
 {
@@ -93,7 +95,7 @@ class AdminPlacementCycleController extends Controller
         // `status` is accepted here so an admin can reopen a cycle closed by mistake. Every field is optional, so the
         // Allowed Programmes editor can send just that list.
         $validated = $request->validate($this->rules(partial: true) + [
-            'status' => ['sometimes', 'in:open,closed'],
+            'status' => ['sometimes', Cdc::in(Cdc::OPEN_CLOSED)],
         ]);
 
         $tracked = ['name', 'type', 'starts_on', 'ends_on', 'status', 'allowed_programmes', 'description'];
@@ -204,7 +206,7 @@ class AdminPlacementCycleController extends Controller
     {
         abort_if((int) $enrollment->placement_cycle_id !== (int) $placementCycle->id, 404);
 
-        $validated = $request->validate(['status' => ['required', 'in:active,suspended']]);
+        $validated = $request->validate(['status' => ['required', Cdc::in(Cdc::ACCOUNT_STATUSES)]]);
 
         $before = $enrollment->only(['student_profile_id', 'status']);
         if ($before['status'] === $validated['status']) {
@@ -232,7 +234,7 @@ class AdminPlacementCycleController extends Controller
         $request->validate([
             'roll_nos' => ['required_without:file', 'array', 'min:1'],
             'roll_nos.*' => ['nullable', 'string', 'max:30'],
-            'file' => array_merge(['required_without:roll_nos'], SpreadsheetImportService::UPLOAD_RULES),
+            'file' => array_merge(['required_without:roll_nos'], FileUploadService::rules('spreadsheet_import')),
         ]);
 
         if ($request->hasFile('file')) {
@@ -381,7 +383,7 @@ class AdminPlacementCycleController extends Controller
 
         return [
             'name' => [$required, 'string', 'max:255'],
-            'type' => [$required, 'in:fulltime,internship'],
+            'type' => [$required, Cdc::in(Cdc::CYCLE_TYPES)],
             'starts_on' => [$required, 'date'],
             'ends_on' => [$required, 'date', 'after_or_equal:starts_on'],
             'description' => ['nullable', 'string', 'max:5000'],

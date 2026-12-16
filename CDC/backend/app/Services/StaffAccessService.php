@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
+use App\Support\FrontendUrl;
 
 /**
  * What an admin may do. Super admins may do everything. Anyone else gets their role's levels, with any per-person
@@ -285,7 +286,7 @@ class StaffAccessService
         ])->save();
 
         $token = Password::broker('invites')->createToken($user);
-        $frontend = rtrim((string) config('app.frontend_url'), '/');
+        $frontend = FrontendUrl::base();
         $query = http_build_query(['token' => $token, 'email' => $user->email]);
 
         $this->mail->send(

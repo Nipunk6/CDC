@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use App\Support\Ist;
 
 /**
  * The login log (Phase 3 N4, OD-19). A super admin sees every attempt; any other admin sees their own attempts and
@@ -58,7 +59,7 @@ class AdminLoginLogController extends Controller
             'Login log',
             ['When (IST)', 'Result', 'Reason', 'Role', 'Name', 'Email / Roll No', 'IP address', 'Address source', 'Browser'],
             $rows->map(fn (LoginLog $row) => [
-                $row->created_at->timezone('Asia/Kolkata')->format('d M Y, h:i:s A'),
+                $row->created_at->timezone(Ist::TZ)->format('d M Y, h:i:s A'),
                 $row->success ? 'Signed in' : 'Failed',
                 $row->failure_reason,
                 $row->role ?? 'unknown',
@@ -68,7 +69,7 @@ class AdminLoginLogController extends Controller
                 $row->ip_source,
                 $row->user_agent,
             ]),
-            'login-log-'.now()->timezone('Asia/Kolkata')->format('Ymd-His').'.xlsx',
+            'login-log-'.now()->timezone(Ist::TZ)->format('Ymd-His').'.xlsx',
             'Login log'
         );
     }
@@ -132,10 +133,10 @@ class AdminLoginLogController extends Controller
         }
         // Dates picked by admins are Indian dates.
         if ($filters['from']) {
-            $query->where('created_at', '>=', Carbon::parse($filters['from'], 'Asia/Kolkata')->startOfDay()->utc());
+            $query->where('created_at', '>=', Carbon::parse($filters['from'], Ist::TZ)->startOfDay()->utc());
         }
         if ($filters['to']) {
-            $query->where('created_at', '<=', Carbon::parse($filters['to'], 'Asia/Kolkata')->endOfDay()->utc());
+            $query->where('created_at', '<=', Carbon::parse($filters['to'], Ist::TZ)->endOfDay()->utc());
         }
 
         return $query;

@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use Throwable;
+use App\Support\FrontendUrl;
 
 /**
  * Creating student accounts (single form, bulk import, demo seeder) and sending the E1 invitation.
@@ -656,7 +657,7 @@ class StudentAccountService
     {
         $user = $student->user;
         $token = Password::broker('invites')->createToken($user);
-        $frontendUrl = rtrim((string) config('app.frontend_url'), '/');
+        $frontendUrl = FrontendUrl::base();
         $query = http_build_query(['token' => $token, 'email' => $user->email]);
 
         $this->mail->send(

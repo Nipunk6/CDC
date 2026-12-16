@@ -8,6 +8,7 @@ use App\Services\ExportService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use App\Support\Cdc;
 
 /**
  * Admin → Company History (owner decisions 2026-10-20, P3-D55): which academic years and placements each company came
@@ -68,7 +69,7 @@ class AdminCompanyHistoryController extends Controller
     {
         $validated = $request->validate([
             'year' => ['nullable', 'string', 'regex:/^\d{4}-\d{2}$/'],
-            'type' => ['nullable', 'in:fulltime,internship'],
+            'type' => ['nullable', Cdc::in(Cdc::CYCLE_TYPES)],
             'status' => ['nullable', 'in:came,not_returned,never'],
             'q' => ['nullable', 'string', 'max:100'],
         ]);

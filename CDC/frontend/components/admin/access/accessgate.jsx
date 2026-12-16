@@ -10,7 +10,7 @@ import LockIcon from "@mui/icons-material/LockOutlined";
 import PageHeader from "@/components/shared/pageheader";
 import { adminApi } from "@/lib/adminapi";
 import { LEVEL_LABELS, pagePermission, useAccess } from "@/lib/access";
-import { adminNav } from "@/lib/nav/admin";
+import { useMenu } from "@/lib/usemenu";
 
 const COUNTRY_CODES = ["+91", "+1", "+44", "+61", "+65", "+971", "+49", "+81"];
 
@@ -128,8 +128,8 @@ function YourAccess({ access, catalogue }) {
 }
 
 // Home page for staff without the Dashboard permission: links to the sections they can open.
-function StaffHome({ access, catalogue, can }) {
-  const sections = adminNav({ isSuperAdmin: false, can });
+function StaffHome({ access, catalogue }) {
+  const { sections } = useMenu(adminApi);
   const { data: session } = useSession();
   return (
     <Box>
@@ -181,6 +181,6 @@ export default function AccessGate({ children }) {
 
   const permission = pagePermission(pathname);
   if (can(permission, "read")) return children;
-  if (permission === "dashboard") return <StaffHome access={access} catalogue={catalogue} can={can} />;
+  if (permission === "dashboard") return <StaffHome access={access} catalogue={catalogue} />;
   return <NoAccess permission={permission} catalogue={catalogue} />;
 }

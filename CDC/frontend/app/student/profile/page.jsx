@@ -33,6 +33,7 @@ import useCatalogue from "@/lib/usecatalogue";
 import { dash, formatDate, formatDateTime, statusColor, titleCase } from "@/lib/format";
 import { academicExtraFields, formatAcademicExtra } from "@/lib/academicextras";
 import VerifiedBadge from "@/components/shared/verifiedbadge";
+import { UPLOADS } from "@/lib/constants";
 
 const academicFields = [
   ["Roll number", "roll_no"],
@@ -209,7 +210,7 @@ export default function StudentProfilePage() {
                 aria-label="Upload photo"
               >
                 <PhotoCameraIcon fontSize="small" />
-                <input hidden type="file" accept="image/png,image/jpeg" onChange={(e) => uploadPhoto(e.target.files?.[0])} />
+                <input hidden type="file" accept={UPLOADS.student_photo.accept} onChange={(e) => uploadPhoto(e.target.files?.[0])} />
               </Button>
             </Box>
             <Box sx={{ textAlign: { xs: "center", sm: "left" } }}>

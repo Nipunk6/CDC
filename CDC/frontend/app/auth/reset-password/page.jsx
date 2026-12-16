@@ -20,8 +20,8 @@ import { useForm } from "react-hook-form";
 import * as yup from "yup";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
+import { API_BASE } from "@/lib/constants";
 
-const apiBase = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://127.0.0.1:8000/api";
 
 const schema = yup.object({
   password: yup
@@ -67,7 +67,7 @@ function ResetPasswordHandler() {
       return;
     }
 
-    const response = await fetch(`${apiBase}/auth/reset-password`, {
+    const response = await fetch(`${API_BASE}/auth/reset-password`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

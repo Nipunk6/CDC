@@ -40,11 +40,11 @@ class StudentResumeController extends Controller
         $validated = $request->validate([
             'slot' => ['required', 'integer', 'min:1', 'max:'.Resume::MAX_SLOTS],
             'label' => ['required', 'string', 'max:60'],
-            'file' => ['required', 'file', 'mimes:pdf', 'mimetypes:application/pdf', 'max:'.Resume::MAX_KB],
+            'file' => [...array_merge(['required'], FileUploadService::rules('resume')), 'mimetypes:application/pdf'],
         ], [
-            'file.max' => 'The resume must be 2 MB or smaller.',
+            'file.max' => 'The resume must be '.(FileUploadService::maxKb('resume') / 1024).' MB or smaller.',
             // PHP itself rejects files above upload_max_filesize before Laravel sees them.
-            'file.uploaded' => 'The resume must be 2 MB or smaller.',
+            'file.uploaded' => 'The resume must be '.(FileUploadService::maxKb('resume') / 1024).' MB or smaller.',
             'file.mimes' => 'The resume must be a PDF.',
             'file.mimetypes' => 'The resume must be a PDF.',
         ]);

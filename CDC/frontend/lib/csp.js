@@ -1,3 +1,5 @@
+import { API_BASE } from "./constants.js";
+
 // SEC-009: baseline Content-Security-Policy, sent on every page by next.config.mjs. No nonces (Next.js docs: a static
 // policy in next.config needs 'unsafe-inline' for its inline bootstrap scripts and for MUI/Emotion style tags).
 // 'unsafe-eval' is added only in development, where React's dev tooling needs it. Scripts and workers come only from
@@ -11,7 +13,7 @@
 export function contentSecurityPolicy({ apiUrl, dev = false } = {}) {
   let apiOrigin = "";
   try {
-    apiOrigin = new URL(apiUrl ?? "http://localhost:8000/api").origin;
+    apiOrigin = new URL(apiUrl ?? API_BASE).origin;
   } catch {
     apiOrigin = "";
   }

@@ -29,7 +29,7 @@ class RouteGuardTest extends TestCase
     ];
 
     /** Signed-in routes every role uses (own account, own notifications, own calendar, the programme list, display rules in /meta). */
-    private const ANY_ROLE = ['api/auth/', 'api/calendar/', 'api/programme-branches', 'api/meta'];
+    private const ANY_ROLE = ['api/auth/', 'api/calendar/', 'api/programme-branches', 'api/meta', 'api/menu'];
 
     private const ROLE_PREFIX = ['api/admin/' => 'admin', 'api/company/' => 'company', 'api/student/' => 'student', 'api/mentor/' => 'mentor'];
 

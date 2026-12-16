@@ -28,13 +28,13 @@ import FilterListIcon from "@mui/icons-material/FilterList";
 import PageHeader from "@/components/shared/pageheader";
 import { adminApi, adminDownload } from "@/lib/adminapi";
 import { formatDateTime } from "@/lib/format";
+import { ROLE_LABELS } from "@/lib/constants";
 
 // Upgrade 2.7: every uploaded file, with the original kept for download (super admins only; GET /admin/uploads).
 // Same list pattern as the Login Log and Mail Log. Each download is recorded in the Audit Log.
 
 const EMPTY = { type: "", q: "", from: "", to: "" };
 const FROM_TABLET = "@media (min-width:768px)";
-const ROLE_LABELS = { student: "Student", company: "Recruiter", admin: "Admin", mentor: "Mentor" };
 
 const queryOf = (filters) => {
   const query = new URLSearchParams();

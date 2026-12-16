@@ -58,8 +58,8 @@ import AllowedProgrammesDialog from "@/components/admin/allowedprogrammesdialog"
 import CycleRulesCard from "@/components/admin/cyclerulescard";
 import useCatalogue from "@/lib/usecatalogue";
 import { filtersFromParams, filtersToQuery, hasFilters } from "@/lib/studentfilters";
+import { API_BASE, UPLOADS } from "@/lib/constants";
 
-const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
 const formatDate = (value) => {
   if (!value) return "—";
@@ -249,7 +249,7 @@ function PlacementCycleDetail({ id }) {
         const formData = new FormData();
         formData.append("file", file);
 
-        const response = await fetch(`${apiBase}/admin/placement-cycles/${id}/enroll`, {
+        const response = await fetch(`${API_BASE}/admin/placement-cycles/${id}/enroll`, {
           method: "POST",
           headers: {
             Accept: "application/json",
@@ -525,7 +525,7 @@ function PlacementCycleDetail({ id }) {
                     <input
                       type="file"
                       hidden
-                      accept=".csv,.txt,.xlsx,.xls"
+                      accept={UPLOADS.spreadsheet_import.accept}
                       onChange={(event) => setFile(event.target.files?.[0] ?? null)}
                     />
                   </Button>

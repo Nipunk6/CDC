@@ -9,6 +9,7 @@ use App\Services\StakeholderNotifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Support\Cdc;
 
 /**
  * Company shortlist/waitlist/addendum proposals (spec M6.5). Approving writes DRAFT results only — the round
@@ -36,7 +37,7 @@ class AdminProposalController extends Controller
     public function index(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'status' => ['nullable', 'in:pending,approved,rejected'],
+            'status' => ['nullable', Cdc::in(Cdc::REVIEW_STATUSES)],
             'job_posting_id' => ['nullable', 'integer'],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
@@ -87,7 +88,7 @@ class AdminProposalController extends Controller
     public function update(Request $request, ShortlistProposal $shortlistProposal): JsonResponse
     {
         $validated = $request->validate([
-            'status' => ['required', 'in:approved,rejected'],
+            'status' => ['required', Cdc::in(Cdc::REVIEW_DECISIONS)],
             'admin_remark' => ['required_if:status,rejected', 'nullable', 'string', 'max:2000'],
         ], [
             'admin_remark.required_if' => 'Add a remark for the company explaining the rejection.',

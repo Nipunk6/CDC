@@ -10,6 +10,7 @@ use App\Services\PortalNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use App\Support\Cdc;
 
 class PolicyDocumentController extends Controller
 {
@@ -38,10 +39,10 @@ class PolicyDocumentController extends Controller
     {
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'type' => ['required', 'string', 'in:pdf,link'],
+            'type' => ['required', 'string', Cdc::in(Cdc::POLICY_DOCUMENT_TYPES)],
             // SEC-019: companies open this link, so only a real https URL (no javascript:, data:, file:, http:).
             'url' => ['required_if:type,link', 'nullable', 'string', 'max:2048', 'url:https'],
-            'file' => ['required_if:type,pdf', 'nullable', 'file', 'mimes:pdf', 'max:5120'],
+            'file' => array_merge(['required_if:type,pdf', 'nullable'], FileUploadService::rules('policy_document')),
             'is_visible_jnf' => ['boolean'],
             'is_visible_inf' => ['boolean'],
         ]);
@@ -76,10 +77,10 @@ class PolicyDocumentController extends Controller
     {
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'type' => ['required', 'string', 'in:pdf,link'],
+            'type' => ['required', 'string', Cdc::in(Cdc::POLICY_DOCUMENT_TYPES)],
             // SEC-019: companies open this link, so only a real https URL (no javascript:, data:, file:, http:).
             'url' => ['required_if:type,link', 'nullable', 'string', 'max:2048', 'url:https'],
-            'file' => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
+            'file' => array_merge(['nullable'], FileUploadService::rules('policy_document')),
             'is_visible_jnf' => ['boolean'],
             'is_visible_inf' => ['boolean'],
         ]);

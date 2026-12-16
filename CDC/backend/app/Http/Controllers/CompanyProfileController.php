@@ -7,6 +7,7 @@ use App\Services\SpocService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use App\Services\FileUploadService;
 
 class CompanyProfileController extends Controller
 {
@@ -141,7 +142,7 @@ class CompanyProfileController extends Controller
         }
 
         $request->validate([
-            'company_logo' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'company_logo' => array_merge(['required'], FileUploadService::rules('company_logo')),
         ]);
 
         $logoPath = app(\App\Services\FileUploadService::class)->store($request->file('company_logo'), 'company_logo', $company)->stored_path;

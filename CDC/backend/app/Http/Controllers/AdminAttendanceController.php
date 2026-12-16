@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
+use App\Services\FileUploadService;
 
 /**
  * P6.2 stage attendance by Excel (owner decisions 2026-10-19, P3-D53): download the stage's attendance sheet (its
@@ -62,7 +63,7 @@ class AdminAttendanceController extends Controller
         }
 
         $request->validate([
-            'file' => array_merge(['required'], SpreadsheetImportService::UPLOAD_RULES),
+            'file' => array_merge(['required'], FileUploadService::rules('spreadsheet_import')),
             'dry_run' => ['nullable', 'boolean'],
         ]);
 

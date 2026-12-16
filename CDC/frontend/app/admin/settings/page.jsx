@@ -32,6 +32,7 @@ import { adminApi } from "@/lib/adminapi";
 import { adminUpload } from "@/lib/adminupload";
 import { notifyBrandingUpdated, useBranding } from "@/lib/branding";
 import { LoginLogTab, MisApiTab, RemindersTab, RulesTab, SenderPoolSection } from "@/components/admin/phase3settings";
+import { UPLOADS } from "@/lib/constants";
 
 // The Admin hub (Superset parity S8.1): one page, a left vertical tab list (top tabs on phones).
 const TABS = [
@@ -47,7 +48,7 @@ const TABS = [
 ];
 
 const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
-const LOGO_MAX_BYTES = 1024 * 1024;
+const { maxBytes: LOGO_MAX_BYTES, maxMb: LOGO_MAX_MB } = UPLOADS.account_logo;
 
 function AccountTab({ initialName, onMessage, onError }) {
   const branding = useBranding();
@@ -79,7 +80,7 @@ function AccountTab({ initialName, onMessage, onError }) {
       return;
     }
     if (file.size > LOGO_MAX_BYTES) {
-      onError("The logo must be 1 MB or smaller.");
+      onError(`The logo must be ${LOGO_MAX_MB} MB or smaller.`);
       return;
     }
     const body = new FormData();
@@ -167,7 +168,7 @@ function AccountTab({ initialName, onMessage, onError }) {
             </Typography>
           </Box>
         </Box>
-        <input ref={fileInput} type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" hidden onChange={(event) => upload(event.target.files?.[0])} />
+        <input ref={fileInput} type="file" accept={UPLOADS.account_logo.accept} hidden onChange={(event) => upload(event.target.files?.[0])} />
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           Click on the image above to upload a new account logo
         </Typography>
@@ -175,7 +176,7 @@ function AccountTab({ initialName, onMessage, onError }) {
           The logo should preferably be a square image for best fit and look across interfaces.
         </Typography>
         <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5 }}>
-          PNG, JPG or WebP, up to 1 MB. It appears in the admin, student and company portals and in portal emails.
+          PNG, JPG or WebP, up to {LOGO_MAX_MB} MB. It appears in the admin, student and company portals and in portal emails.
         </Typography>
         {branding?.logo_url && (
           <Button size="small" color="error" onClick={removeLogo} disabled={busy} sx={{ mt: 1 }}>

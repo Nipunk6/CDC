@@ -14,8 +14,8 @@ import {
 } from "@mui/material";
 import { useForm } from "react-hook-form";
 import * as yup from "yup";
+import { API_BASE } from "@/lib/constants";
 
-const apiBase = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://127.0.0.1:8000/api";
 
 const schema = yup.object({
   email: yup.string().email("Enter a valid email").required("Email is required"),
@@ -37,7 +37,7 @@ export default function ForgotPasswordPage() {
     setError(null);
     setSuccess(null);
 
-    const response = await fetch(`${apiBase}/auth/forgot-password`, {
+    const response = await fetch(`${API_BASE}/auth/forgot-password`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

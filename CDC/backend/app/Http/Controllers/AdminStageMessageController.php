@@ -12,6 +12,8 @@ use App\Support\UploadType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use App\Support\FrontendUrl;
+use App\Services\FileUploadService;
 
 /**
  * "Send Email to Shortlisted / On Hold" on a stage's shortlist page (Superset parity S7.2): a free-text mail to the
@@ -49,7 +51,7 @@ class AdminStageMessageController extends Controller
             'results' => ['required', 'array', 'min:1'],
             'results.*' => ['in:'.implode(',', AudienceService::ROUND_RESULTS)],
             // The content must match the extension: a PDF renamed x.png is refused (L24).
-            'attachment' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120', UploadType::rule(['pdf', 'jpg', 'jpeg', 'png'], 'Attach a PDF or an image (JPG/PNG).')],
+            'attachment' => [...array_merge(['nullable'], FileUploadService::rules('stage_email_attachment')), UploadType::rule(['pdf', 'jpg', 'jpeg', 'png'], 'Attach a PDF or an image (JPG/PNG).')],
         ], ['attachment.max' => 'The attachment must be at most 5 MB.', 'attachment.mimes' => 'Attach a PDF or an image (JPG/PNG).']);
 
         abort_if(BroadcastMail::paragraphs($validated['message']) === [], 422, 'Write a message.');
@@ -72,7 +74,7 @@ class AdminStageMessageController extends Controller
             $validated['subject'],
             trim(($company ? "{$company} · " : '').$jobPosting->title().' · '.$postingRound->name),
             BroadcastMail::paragraphs($validated['message']),
-            rtrim((string) config('app.frontend_url'), '/').'/student/applications',
+            FrontendUrl::base().'/student/applications',
             'Open My Applications',
             $path,
             $name

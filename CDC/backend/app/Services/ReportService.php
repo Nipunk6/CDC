@@ -9,6 +9,7 @@ use App\Models\Offer;
 use App\Models\PlacementCycle;
 use App\Models\StudentProfile;
 use Illuminate\Support\Collection;
+use App\Support\Ist;
 
 /**
  * Placement reports (Superset parity S8.5, "Important Links" of a placement): row sets for Excel downloads.
@@ -58,7 +59,7 @@ class ReportService
                 $i + 1, $o->studentProfile?->roll_no, $o->studentProfile?->full_name, $o->studentProfile?->programme, $o->studentProfile?->branch,
                 $o->company?->name, $o->jobPosting?->title(), Offer::LABELS[$o->offer_type] ?? $o->offer_type,
                 $o->ctc_annual ?? $o->stipend_monthly, $o->currency, $o->ctc_annual !== null ? 'YEAR' : ($o->stipend_monthly !== null ? 'MONTH' : null),
-                $o->announced_at?->timezone('Asia/Kolkata')->format('Y-m-d H:i'),
+                $o->announced_at?->timezone(Ist::TZ)->format('Y-m-d H:i'),
             ]),
         ];
     }
@@ -151,7 +152,7 @@ class ReportService
                 $i + 1, $r->application?->studentProfile?->roll_no, $r->application?->studentProfile?->full_name,
                 $r->application?->studentProfile?->programme, $r->application?->studentProfile?->branch,
                 $r->application?->jobPosting?->company()?->name, $r->application?->jobPosting?->title(), $r->postingRound?->name,
-                $r->postingRound?->scheduled_at?->timezone('Asia/Kolkata')->format('Y-m-d H:i'),
+                $r->postingRound?->scheduled_at?->timezone(Ist::TZ)->format('Y-m-d H:i'),
             ]),
         ];
     }
@@ -172,7 +173,7 @@ class ReportService
             'rows' => $postings->values()->map(fn (JobPosting $p, int $i) => [
                 $i + 1, $p->company()?->name, $p->title(), $p->postingType() === 'internship' ? 'Internship' : 'Full Time',
                 Offer::LABELS[$p->offerType()] ?? $p->offerType(), $p->visit_date?->toDateString(),
-                $p->application_deadline?->timezone('Asia/Kolkata')->format('Y-m-d H:i'),
+                $p->application_deadline?->timezone(Ist::TZ)->format('Y-m-d H:i'),
                 match ($p->status) { 'open' => 'Accepting Applications', 'in_process' => 'In Process', default => ucfirst($p->status) },
                 (int) $p->applied_count, (int) ($offers[$p->id] ?? 0),
             ]),

@@ -107,6 +107,7 @@ Route::middleware(['auth:sanctum', 'active'])->prefix('calendar/overrides')->gro
 
 Route::middleware(['auth:sanctum', 'active'])->get('/programme-branches', [EligibilityCatalogueController::class, 'programmeBranches']);
 Route::middleware(['auth:sanctum', 'active'])->get('/meta', [EligibilityCatalogueController::class, 'meta']);
+Route::middleware(['auth:sanctum', 'active'])->get('/menu', [\App\Http\Controllers\MenuController::class, 'mine']); // upgrade 3.9
 
 Route::middleware(['auth:sanctum', 'active', 'role:admin'])->get('/admin/ping', function () {
     return response()->json([
@@ -115,7 +116,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin'])->get('/admin/ping', 
 });
 
 // Staff roles: `staff` checks each route's permission (App\Support\StaffPermissions::RULES); super admins pass.
-Route::middleware(['auth:sanctum', 'active', 'role:admin', 'staff'])->prefix('admin')->group(function () {
+Route::middleware(['auth:sanctum', 'active', 'role:admin', 'staff', 'menu'])->prefix('admin')->group(function () {
     Route::get('/me/access', [AdminAccessController::class, 'me']);
     Route::get('/roles', [AdminAccessController::class, 'roles']);
     Route::post('/roles', [AdminAccessController::class, 'storeRole']);
@@ -311,6 +312,8 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin', 'staff'])->prefix('ad
     Route::get('/mail-logs', [\App\Http\Controllers\AdminMailLogController::class, 'index']); // super admin only
     Route::get('/uploads', [\App\Http\Controllers\AdminUploadLogController::class, 'index']); // super admin only
     Route::get('/uploads/{fileUpload}/download', [\App\Http\Controllers\AdminUploadLogController::class, 'download']);
+    Route::get('/menus', [\App\Http\Controllers\MenuController::class, 'index']); // super admin only (upgrade 3.9)
+    Route::patch('/menus/{menuItem}', [\App\Http\Controllers\MenuController::class, 'update']);
     Route::get('/login-logs/export', [\App\Http\Controllers\AdminLoginLogController::class, 'export']);
 
     Route::get('/settings', [AdminSettingsController::class, 'index']);
@@ -378,7 +381,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:company'])->get('/company/pin
     ]);
 });
 
-Route::middleware(['auth:sanctum', 'active', 'role:company'])->prefix('company')->group(function () {
+Route::middleware(['auth:sanctum', 'active', 'role:company', 'menu'])->prefix('company')->group(function () {
     Route::get('/dashboard', [CompanyDashboardController::class, 'index']);
 
     Route::get('/profile', [CompanyProfileController::class, 'show']);
@@ -414,7 +417,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:company'])->prefix('company')
     Route::apiResource('infs', CompanyInfController::class);
 });
 
-Route::middleware(['auth:sanctum', 'active', 'role:student'])->prefix('student')->group(function () {
+Route::middleware(['auth:sanctum', 'active', 'role:student', 'menu'])->prefix('student')->group(function () {
     Route::get('/dashboard', StudentDashboardController::class);
     Route::get('/profile', [StudentProfileController::class, 'show']);
     Route::patch('/profile', [StudentProfileController::class, 'update']);

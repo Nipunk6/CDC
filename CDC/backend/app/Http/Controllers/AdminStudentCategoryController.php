@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Throwable;
+use App\Services\FileUploadService;
 
 /**
  * Student Categories for Placement (Superset parity S8.4, owner decision B2-13): CDC-defined categories assigned to
@@ -104,7 +105,7 @@ class AdminStudentCategoryController extends Controller
         $request->validate([
             'roll_nos' => ['required_without:file', 'array'],
             'roll_nos.*' => ['nullable', 'string', 'max:30'],
-            'file' => array_merge(['required_without:roll_nos'], SpreadsheetImportService::UPLOAD_RULES),
+            'file' => array_merge(['required_without:roll_nos'], FileUploadService::rules('spreadsheet_import')),
         ]);
 
         if ($request->hasFile('file')) {

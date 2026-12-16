@@ -23,6 +23,7 @@ import {
 import { adminApi } from "@/lib/adminapi";
 import { adminUpload } from "@/lib/adminupload";
 import EmailStudentsSwitch from "@/components/admin/emailstudentsswitch";
+import { UPLOADS } from "@/lib/constants";
 
 const CURRENCIES = ["INR", "USD", "EUR", "GBP", "SGD", "AED", "JPY"];
 
@@ -297,7 +298,7 @@ export function UploadCtcsDialog({ postingId, onClose, onDone }) {
             <input
               hidden
               type="file"
-              accept=".xlsx,.xls,.csv"
+              accept={UPLOADS.spreadsheet_import.accept}
               onChange={(e) => {
                 setFile(e.target.files?.[0] ?? null);
                 setReport(null);

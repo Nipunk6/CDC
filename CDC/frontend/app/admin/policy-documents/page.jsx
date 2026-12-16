@@ -37,6 +37,7 @@ import PictureAsPdfIcon from "@mui/icons-material/PictureAsPdf";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import { adminApi } from "@/lib/adminapi";
+import { API_BASE, UPLOADS } from "@/lib/constants";
 
 export default function AdminPolicyDocumentsPage() {
   const [documents, setDocuments] = useState([]);
@@ -134,8 +135,8 @@ export default function AdminPolicyDocumentsPage() {
 
       const isEdit = Boolean(editingId);
       const endpoint = isEdit
-        ? `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api"}/admin/policy-documents/${editingId}`
-        : `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api"}/admin/policy-documents`;
+        ? `${API_BASE}/admin/policy-documents/${editingId}`
+        : `${API_BASE}/admin/policy-documents`;
 
       if (isEdit) {
         formData.append("_method", "PUT");
@@ -356,7 +357,7 @@ export default function AdminPolicyDocumentsPage() {
                   </Typography>
                   <input
                     type="file"
-                    accept="application/pdf"
+                    accept={UPLOADS.policy_document.accept}
                     onChange={(e) => setFile(e.target.files?.[0] || null)}
                     disabled={saving}
                     style={{ display: "block", marginTop: "8px" }}

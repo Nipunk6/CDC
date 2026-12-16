@@ -4,7 +4,8 @@ import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { Box, Container } from "@mui/material";
 import { companyApi } from "@/lib/companyapi";
-import { companyNav } from "@/lib/nav/company";
+import { useMenu } from "@/lib/usemenu";
+import MenuGate from "@/components/shared/menugate";
 import { initials } from "@/lib/initials";
 import { useBranding } from "@/lib/branding";
 import AppShell from "@/components/shared/appshell";
@@ -19,15 +20,14 @@ const handleSignOut = async () => {
   await signOut({ callbackUrl: "/auth/login/recruiter" });
 };
 
-const navSections = companyNav();
-
-// PU.3: a thin wrapper. Layout and navigation are the shared AppShell; the recruiter's pages are in lib/nav/company.js.
+// PU.3: a thin wrapper. Layout and navigation are the shared AppShell; the menu comes from GET /api/menu (upgrade 3.9).
 export default function CompanyShell({
   children,
 }) {
   const pathname = usePathname();
   const { data: session } = useSession();
   const branding = useBranding();
+  const menu = useMenu(companyApi, { enabled: pathname !== "/company/register" });
 
   // Registration is a public page: no sidebar, because nobody is signed in yet.
   if (pathname === "/company/register") {
@@ -48,14 +48,14 @@ export default function CompanyShell({
   return (
     <AppShell
       portal="company"
-      navSections={navSections}
+      navSections={menu.sections}
       brand={{ title: "CDC Recruiter", subtitle: branding?.display_name ?? "IIT (ISM) Dhanbad", homeHref: "/company", branding }}
       user={{ name, detail: session?.user?.email ?? "", initials: initials(name, "R"), profileHref: "/company/profile" }}
       onSignOut={handleSignOut}
       notificationsHref="/company/notifications"
       footer={<ShellFooter />}
     >
-      {children}
+      <MenuGate menu={menu}>{children}</MenuGate>
     </AppShell>
   );
 }

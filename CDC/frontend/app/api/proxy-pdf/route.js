@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { signedClientIpHeaders } from "@/lib/signedclientip";
+import { API_BASE } from "@/lib/constants";
 
 const apiOrigin = (() => {
   try {
-    return new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000/api").origin;
+    return new URL(API_BASE).origin;
   } catch {
     return null;
   }

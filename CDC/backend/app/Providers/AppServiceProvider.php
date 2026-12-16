@@ -11,6 +11,7 @@ use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use App\Support\FrontendUrl;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,7 +30,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         ResetPassword::createUrlUsing(function (object $notifiable, string $token): string {
-            $frontendUrl = rtrim((string) config('app.frontend_url'), '/');
+            $frontendUrl = FrontendUrl::base();
             $email = urlencode((string) $notifiable->getEmailForPasswordReset());
 
             return "{$frontendUrl}/auth/reset-password?token={$token}&email={$email}";

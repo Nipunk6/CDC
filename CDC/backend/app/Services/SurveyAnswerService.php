@@ -21,10 +21,6 @@ use Throwable;
  */
 class SurveyAnswerService
 {
-    public const FILE_MAX_KB = 5120;
-
-    public const FILE_MIMES = ['pdf', 'jpg', 'jpeg', 'png'];
-
     /** Answers keyed by a question this survey no longer has: the student's page is older than the survey (M1). */
     public const SURVEY_CHANGED = 'This survey was updated — please reload it';
 
@@ -254,11 +250,12 @@ class SurveyAnswerService
         if (! $file->isValid()) {
             throw new \InvalidArgumentException('The file could not be uploaded.');
         }
-        if (($file->getSize() ?: 0) > self::FILE_MAX_KB * 1024) {
-            throw new \InvalidArgumentException('The file must be at most 5 MB.');
+        $maxKb = FileUploadService::maxKb('survey_answer'); // upgrade 3.8: limits live in config/cdc.php uploads.types
+        if (($file->getSize() ?: 0) > $maxKb * 1024) {
+            throw new \InvalidArgumentException('The file must be at most '.($maxKb / 1024).' MB.');
         }
         // The content (finfo) must match the extension: a PDF named x.png is refused (L24).
-        if (! UploadType::matches($file, self::FILE_MIMES)) {
+        if (! UploadType::matches($file, config('cdc.uploads.types.survey_answer.extensions'))) {
             throw new \InvalidArgumentException('Upload a PDF or an image (JPG/PNG).');
         }
 

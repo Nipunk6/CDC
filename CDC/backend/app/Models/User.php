@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use App\Support\FrontendUrl;
 
 class User extends Authenticatable
 {
@@ -121,7 +122,7 @@ class User extends Authenticatable
 
     public function sendPasswordResetNotification($token): void
     {
-        $frontendUrl = rtrim((string) config('app.frontend_url'), '/');
+        $frontendUrl = FrontendUrl::base();
         $query = http_build_query([
             'token' => (string) $token,
             'email' => $this->getEmailForPasswordReset(),

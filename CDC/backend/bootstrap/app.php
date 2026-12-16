@@ -36,6 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\RoleMiddleware::class,
             'staff' => \App\Http\Middleware\EnsureStaffPermission::class,
             'active' => \App\Http\Middleware\EnsureUserIsActive::class,
+            'menu' => \App\Http\Middleware\EnsureMenuEnabled::class, // upgrade 3.9
         ]);
 
         $middleware->redirectGuestsTo(function ($request) {

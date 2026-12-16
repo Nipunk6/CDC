@@ -11,6 +11,7 @@ use App\Models\JobPostingSpoc;
 use App\Models\ScptMember;
 use App\Models\StudentProfile;
 use Illuminate\Support\Collection;
+use App\Support\Ist;
 
 /**
  * P10.2 SPOC rules in one place (owner decisions 2026-10-19, P3-D50):
@@ -148,7 +149,7 @@ class SpocService
             return;
         }
 
-        $deadline = $posting->application_deadline?->timezone('Asia/Kolkata')->format('d M Y, h:i A');
+        $deadline = $posting->application_deadline?->timezone(Ist::TZ)->format('d M Y, h:i A');
         $this->mail->send(
             $user,
             new SpocAssignmentMail(

@@ -21,6 +21,7 @@ import {
 
 import { adminApi } from "@/lib/adminapi";
 import { adminUpload } from "@/lib/adminupload";
+import { UPLOADS } from "@/lib/constants";
 
 // Roll numbers are upper-cased; email addresses are sent as typed (the API matches them case-insensitively).
 export const splitIdentifiers = (text) =>
@@ -110,7 +111,7 @@ export default function BulkShortlistDialog({ postingId, round, open, onClose, o
           )}
           <Button variant="outlined" component="label">
             {file ? file.name : "…or upload .xlsx/.csv (roll number or email, result)"}
-            <input hidden type="file" accept=".xlsx,.xls,.csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            <input hidden type="file" accept={UPLOADS.spreadsheet_import.accept} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           </Button>
           <FormControlLabel
             control={<Checkbox checked={strict} onChange={(e) => setStrict(e.target.checked)} />}

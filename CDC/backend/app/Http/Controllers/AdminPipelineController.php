@@ -14,6 +14,7 @@ use App\Services\StakeholderNotifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Throwable;
+use App\Services\FileUploadService;
 
 /**
  * The per-posting selection pipeline (spec M6.2/M6.3): rounds × applicants, draft results, publishing.
@@ -133,7 +134,7 @@ class AdminPipelineController extends Controller
             'roll_nos' => ['sometimes', 'array'],
             'roll_nos.*' => ['nullable', 'string', 'max:255'],
             'result' => ['required_with:roll_nos', 'in:selected,rejected,waitlisted'],
-            'file' => array_merge(['sometimes'], SpreadsheetImportService::UPLOAD_RULES),
+            'file' => array_merge(['sometimes'], FileUploadService::rules('spreadsheet_import')),
             // Strict check on the current stage: entries outside the stage's pool are refused instead of warned (B2-12).
             'strict' => ['nullable', 'boolean'],
         ]);

@@ -9,6 +9,7 @@ use App\Models\PostingRound;
 use App\Models\StudentProfile;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use App\Support\Ist;
 
 /**
  * Owner request 2026-10-19: the student notification center is personal. This puts job profile events there for the
@@ -219,6 +220,6 @@ class JobProfileStudentNotifier
 
     private function when(CarbonInterface $at): string
     {
-        return $at->copy()->timezone('Asia/Kolkata')->format('d M Y, h:i A').' IST';
+        return $at->copy()->timezone(Ist::TZ)->format('d M Y, h:i A').' IST';
     }
 }

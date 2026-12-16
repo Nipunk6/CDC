@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { signOut, useSession } from "next-auth/react";
 import { adminApi } from "@/lib/adminapi";
-import { adminNav } from "@/lib/nav/admin";
+import { useMenu } from "@/lib/usemenu";
 import { initials } from "@/lib/initials";
 import { useBranding } from "@/lib/branding";
 import AppShell from "@/components/shared/appshell";
 import ShellFooter from "@/components/shared/shellfooter";
 import StudentSearch from "@/components/admin/studentsearch";
 import AccessGate from "@/components/admin/access/accessgate";
+import MenuGate from "@/components/shared/menugate";
 import { AccessProvider, useAccess } from "@/lib/access";
 
 const handleSignOut = async () => {
@@ -22,7 +23,7 @@ const handleSignOut = async () => {
   await signOut({ callbackUrl: "/auth/login/admin" });
 };
 
-// PU.3: a thin wrapper. Layout and navigation are the shared AppShell; the admin's pages are listed in lib/nav/admin.js.
+// PU.3: a thin wrapper. Layout and navigation are the shared AppShell; the menu comes from GET /api/menu (upgrade 3.9).
 // Staff roles: AccessProvider loads the person's access; the sidebar shows only what they can open and AccessGate
 // guards every page (profile completion first, then the page's permission).
 export default function AdminShell({
@@ -42,12 +43,8 @@ function AdminShellInner({
   const { data: session } = useSession();
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const branding = useBranding();
-  const { isSuper, can, access } = useAccess();
-
-  const navSections = useMemo(
-    () => (access ? adminNav({ isSuperAdmin: isSuper, can }) : []),
-    [access, isSuper, can]
-  );
+  const { can } = useAccess();
+  const menu = useMenu(adminApi, { reloadKey: pathname });
 
   useEffect(() => {
     const run = async () => {
@@ -84,7 +81,7 @@ function AdminShellInner({
   return (
     <AppShell
       portal="admin"
-      navSections={navSections}
+      navSections={menu.sections}
       brand={{ title: "CDC Admin", subtitle: branding?.display_name ?? "IIT (ISM) Dhanbad", homeHref: "/admin", branding }}
       user={{ name, detail: session?.user?.email ?? "", initials: initials(name, "A"), profileHref: "/admin/settings?tab=account" }}
       onSignOut={handleSignOut}
@@ -93,7 +90,9 @@ function AdminShellInner({
       utilities={can("students", "read") ? <StudentSearch /> : null}
       footer={<ShellFooter />}
     >
-      <AccessGate>{children}</AccessGate>
+      <AccessGate>
+        <MenuGate menu={menu}>{children}</MenuGate>
+      </AccessGate>
     </AppShell>
   );
 }

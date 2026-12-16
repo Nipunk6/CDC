@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use App\Support\FrontendUrl;
 
 /**
  * "Survey Forms" (Superset parity S7.3): builder (Template + Audience tabs), publish, report, export, clone and
@@ -184,13 +185,13 @@ class AdminSurveyController extends Controller
         if ($validated['send_email'] ?? false) {
             $lines = BroadcastMail::paragraphs($survey->welcome_text);
             if ($survey->deadline_at) {
-                $lines[] = 'Please respond by '.$survey->deadline_at->timezone('Asia/Kolkata')->format('D, d M Y · h:i A').' IST.';
+                $lines[] = 'Please respond by '.$survey->deadline_at->timezone(Ist::TZ)->format('D, d M Y · h:i A').' IST.';
             }
             $mailable = new BroadcastMail(
                 "Survey: {$survey->title}",
                 $survey->title,
                 $lines,
-                rtrim((string) config('app.frontend_url'), '/')."/student/surveys/{$survey->id}",
+                FrontendUrl::base()."/student/surveys/{$survey->id}",
                 'Open Survey'
             );
             // The announcement is the only survey mail; nothing chases non-responders (B2-13).

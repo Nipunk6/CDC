@@ -56,7 +56,7 @@ final class StudentDirectoryFilters
      */
     public static function enrollmentRules(): array
     {
-        return self::rules() + ['status' => ['nullable', 'in:active,suspended']];
+        return self::rules() + ['status' => ['nullable', Cdc::in(Cdc::ACCOUNT_STATUSES)]];
     }
 
     /**

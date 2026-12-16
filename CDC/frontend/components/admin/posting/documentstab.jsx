@@ -10,6 +10,7 @@ import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { adminApi } from "@/lib/adminapi";
 import { adminBlobUrl, adminUpload } from "@/lib/adminupload";
 import { formatDateTime } from "@/lib/format";
+import { UPLOADS } from "@/lib/constants";
 
 /**
  * Attached Documents (Superset parity S6.4): PDFs (JD, company deck, at most 5 MB) that students who can see the job
@@ -82,8 +83,8 @@ export default function DocumentsTab({ posting, onMessage }) {
       <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
         <TextField size="small" label="Title" value={title} onChange={(e) => setTitle(e.target.value)} inputProps={{ maxLength: 150 }} sx={{ flex: 1 }} />
         <Button variant="outlined" component="label" startIcon={<UploadFileIcon />}>
-          {file ? file.name : "Choose PDF (max 5 MB)"}
-          <input hidden type="file" accept="application/pdf,.pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          {file ? file.name : `Choose PDF (max ${UPLOADS.posting_document.maxMb} MB)`}
+          <input hidden type="file" accept={UPLOADS.posting_document.accept} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
         </Button>
         <Button variant="contained" onClick={upload} disabled={busy || !file || !title.trim()}>
           Attach

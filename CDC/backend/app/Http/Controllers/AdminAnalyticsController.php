@@ -10,6 +10,7 @@ use App\Models\PlacementCycle;
 use App\Models\StudentProfile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
+use App\Support\Ist;
 
 /**
  * Placement analytics (spec Q9 / M10.1). Lives beside the Phase 1 AdminDashboardController so `/admin/dashboard`
@@ -156,7 +157,7 @@ class AdminAnalyticsController extends Controller
      */
     private function daily(Collection $timestamps): array
     {
-        $counts = $timestamps->countBy(fn ($at) => $at->timezone('Asia/Kolkata')->format('Y-m-d'));
+        $counts = $timestamps->countBy(fn ($at) => $at->timezone(Ist::TZ)->format('Y-m-d'));
         if ($counts->isEmpty()) {
             return [];
         }

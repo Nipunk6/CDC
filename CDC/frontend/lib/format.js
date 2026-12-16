@@ -1,7 +1,9 @@
+import { IST } from "./constants.js";
+
 export const dash = (value) => (value === null || value === undefined || value === "" ? "—" : value);
 
 // The CDC works in India Standard Time whatever the viewer's device is set to (owner decision, QA F-005).
-export const IST = "Asia/Kolkata";
+export { IST }; // kept for existing importers
 const IST_OFFSET_MS = 330 * 60 * 1000; // IST has no daylight saving
 
 export const formatDate = (value) => {

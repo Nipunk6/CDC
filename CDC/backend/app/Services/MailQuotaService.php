@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use App\Support\Ist;
 
 /**
  * P-1.2 daily mail-recipient cap (Settings → Mail, key `mail_daily_recipient_cap`; 0 = no cap).
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  */
 class MailQuotaService
 {
-    public const TIMEZONE = 'Asia/Kolkata';
+    public const TIMEZONE = Ist::TZ;
 
     public function __construct(private readonly SettingsService $settings)
     {

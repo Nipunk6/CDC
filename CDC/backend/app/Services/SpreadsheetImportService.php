@@ -17,7 +17,6 @@ class SpreadsheetImportService
     public const MAX_ROWS = 5000;
 
     /** Validation rule for any uploaded sheet in this app. */
-    public const UPLOAD_RULES = ['file', 'mimes:csv,txt,xlsx,xls', 'max:5120'];
 
     /**
      * Read every non-empty row, keyed by its 1-based spreadsheet row number so

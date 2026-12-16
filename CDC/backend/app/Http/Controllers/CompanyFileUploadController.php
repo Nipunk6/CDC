@@ -21,7 +21,7 @@ class CompanyFileUploadController extends Controller
         }
 
         $validated = $request->validate([
-            'file' => ['required', 'file', 'max:5120', 'mimes:pdf,doc,docx,png,jpg,jpeg'],
+            'file' => array_merge(['required'], FileUploadService::rules('company_form_file')),
         ]);
 
         $upload = $this->fileUploadService->store($validated['file'], 'company_form_file', $company, (string) $company->id);

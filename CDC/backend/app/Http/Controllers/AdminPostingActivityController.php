@@ -19,6 +19,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use App\Support\FrontendUrl;
+use App\Services\FileUploadService;
 
 /**
  * Job profile extras (Superset parity S6): Attached Documents, Activity, Communication Log and "Send Applicant List".
@@ -81,7 +83,7 @@ class AdminPostingActivityController extends Controller
     {
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:150'],
-            'file' => ['required', 'file', 'mimes:pdf', 'max:5120'],
+            'file' => array_merge(['required'], FileUploadService::rules('posting_document')),
         ], [
             'file.mimes' => 'Attach a PDF file.',
             'file.max' => 'The file must be 5 MB or smaller.',
@@ -218,7 +220,7 @@ class AdminPostingActivityController extends Controller
             return response()->json(['message' => 'This company has no active portal users to send the list to.'], 422);
         }
 
-        $url = rtrim((string) config('app.frontend_url'), '/')."/company/postings/{$jobPosting->id}";
+        $url = FrontendUrl::base()."/company/postings/{$jobPosting->id}";
         $live = $jobPosting->applications()->where('status', 'applied')->count();
         $subject = 'Applicant list: '.$jobPosting->title();
         $lines = array_values(array_filter([

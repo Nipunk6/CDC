@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
+use App\Services\FileUploadService;
 
 class AdminSettingsController extends Controller
 {
@@ -166,8 +167,8 @@ class AdminSettingsController extends Controller
             'logo' => [
                 'required',
                 'file',
-                'max:'.Branding::LOGO_MAX_KB,
-                'mimes:png,jpg,jpeg,webp',
+                'max:'.FileUploadService::maxKb('account_logo'),
+                'mimes:'.implode(',', config('cdc.uploads.types.account_logo.extensions')),
                 'mimetypes:'.implode(',', array_keys(Branding::LOGO_MIMES)),
             ],
         ], [

@@ -39,10 +39,8 @@ import WorkOutlineIcon from "@mui/icons-material/WorkOutline";
 import DescriptionIcon from "@mui/icons-material/Description";
 import EventAvailableIcon from "@mui/icons-material/EventAvailable";
 import { safeCallbackUrl } from "@/lib/safecallbackurl";
+import { API_BASE } from "@/lib/constants";
 
-const apiBase =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
-  "http://127.0.0.1:8000/api";
 
 // `identifier` is the email (admin/recruiter) or the roll number (student); `$isStudent` comes from the
 // form's validation context. Keeping it a single required field keeps the yup/react-hook-form types aligned.
@@ -242,7 +240,7 @@ function LoginForm({ type }) {
     setIsSendingReset(true);
 
     try {
-      const response = await fetch(`${apiBase}/auth/forgot-password`, {
+      const response = await fetch(`${API_BASE}/auth/forgot-password`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

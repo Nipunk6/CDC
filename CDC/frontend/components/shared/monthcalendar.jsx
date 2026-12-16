@@ -44,6 +44,7 @@ import AlarmIcon from "@mui/icons-material/AlarmOutlined";
 import CheckIcon from "@mui/icons-material/Check";
 
 import { fromLocalInput, toLocalInput } from "@/lib/format";
+import { IST } from "@/lib/constants";
 
 const typeColors = { event: "#1e3a8a", deadline: "#7B1113", round: "#b45309", visit: "#047857", personal: "#6d28d9" };
 const typeLabels = { event: "Event", deadline: "Application deadline", round: "Selection stage", visit: "Date of visit", personal: "My entry" };
@@ -63,7 +64,6 @@ const ENTRIES = "/calendar/entries";
 const OVERRIDES = "/calendar/overrides";
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
-const IST = "Asia/Kolkata";
 const VIEW_STORAGE = "cdc-calendar-view";
 
 const monthKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;

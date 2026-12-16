@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use App\Support\Cdc;
 
 class StudentPostingController extends Controller
 {
@@ -27,10 +28,10 @@ class StudentPostingController extends Controller
     public function index(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'type' => ['nullable', 'in:fulltime,internship'],
+            'type' => ['nullable', Cdc::in(Cdc::CYCLE_TYPES)],
             'eligibility' => ['nullable', 'in:eligible,ineligible'],
             'applied' => ['nullable', 'in:yes,no'],
-            'status' => ['nullable', 'in:open,closed'],
+            'status' => ['nullable', Cdc::in(Cdc::OPEN_CLOSED)],
             'search' => ['nullable', 'string', 'max:100'],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);

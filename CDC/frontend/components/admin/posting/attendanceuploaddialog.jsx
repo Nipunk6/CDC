@@ -18,6 +18,7 @@ import UploadFileIcon from "@mui/icons-material/UploadFile";
 
 import { adminDownload } from "@/lib/adminapi";
 import { adminUpload } from "@/lib/adminupload";
+import { UPLOADS } from "@/lib/constants";
 
 /**
  * P6.2 stage attendance by Excel: download the stage's sheet (its students, with attendance already marked), fill
@@ -78,7 +79,7 @@ export default function AttendanceUploadDialog({ postingId, round, open, onClose
               <input
                 hidden
                 type="file"
-                accept=".xlsx,.xls,.csv"
+                accept={UPLOADS.spreadsheet_import.accept}
                 onChange={(e) => {
                   setFile(e.target.files?.[0] ?? null);
                   setPreview(null);

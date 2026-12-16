@@ -10,6 +10,7 @@ use App\Services\PortalNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Support\Cdc;
 
 class AdminBranchChangeController extends Controller
 {
@@ -25,7 +26,7 @@ class AdminBranchChangeController extends Controller
     public function index(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'status' => ['nullable', 'in:pending,approved,rejected'],
+            'status' => ['nullable', Cdc::in(Cdc::REVIEW_STATUSES)],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
 
@@ -57,7 +58,7 @@ class AdminBranchChangeController extends Controller
     public function update(Request $request, BranchChangeRequest $branchChangeRequest): JsonResponse
     {
         $validated = $request->validate([
-            'status' => ['required', 'in:approved,rejected'],
+            'status' => ['required', Cdc::in(Cdc::REVIEW_DECISIONS)],
             'admin_remark' => ['required_if:status,rejected', 'nullable', 'string', 'max:2000'],
         ], [
             'admin_remark.required_if' => 'Add a remark explaining why the request is rejected.',

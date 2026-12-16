@@ -13,6 +13,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use App\Support\FrontendUrl;
 
 class CompanyInfController extends Controller
 {
@@ -415,7 +416,7 @@ class CompanyInfController extends Controller
     {
         // Only the admins who review forms (super admins and staff with JNF & INF reviews: verify).
         $admins = app(\App\Services\StaffAccessService::class)->recipients('form_reviews', 'verify');
-        $reviewUrl = rtrim((string) config('app.frontend_url'), '/') . '/admin/infs/' . $inf->id;
+        $reviewUrl = FrontendUrl::base() . '/admin/infs/' . $inf->id;
 
         foreach ($admins as $admin) {
             app(\App\Services\MailDispatchService::class)->send($admin, new EditAccessRequestedMail(
@@ -448,7 +449,7 @@ class CompanyInfController extends Controller
         // Only the admins who review forms (super admins and staff with JNF & INF reviews: verify).
         $admins = app(\App\Services\StaffAccessService::class)->recipients('form_reviews', 'verify');
         $summary = $this->buildSubmissionSummary($inf);
-        $reviewUrl = rtrim((string) config('app.frontend_url'), '/') . '/admin/infs/' . $inf->id;
+        $reviewUrl = FrontendUrl::base() . '/admin/infs/' . $inf->id;
 
         foreach ($admins as $admin) {
             app(\App\Services\MailDispatchService::class)->send($admin, new FormSubmittedMail(
@@ -472,7 +473,7 @@ class CompanyInfController extends Controller
             ]);
         }
 
-        $companyFormUrl = rtrim((string) config('app.frontend_url'), '/') . '/company/inf/' . $inf->id;
+        $companyFormUrl = FrontendUrl::base() . '/company/inf/' . $inf->id;
         $this->sendCompanySubmissionConfirmation(
             request: $request,
             formType: 'INF',

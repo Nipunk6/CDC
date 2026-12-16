@@ -38,6 +38,7 @@ import { splitIdentifiers } from "@/components/admin/posting/bulkshortlistdialog
 import { adminApi } from "@/lib/adminapi";
 import { adminUpload } from "@/lib/adminupload";
 import { useAccess } from "@/lib/access";
+import { UPLOADS } from "@/lib/constants";
 
 /**
  * SCPT (Student Coordinators for Placement Team) of each placement (P10.1). Members chosen here can be made SPOC of a
@@ -358,7 +359,7 @@ function AddMembers({ cycleId, onAdded, onError }) {
             <TextField size="small" label="Designation (optional)" placeholder="Ex. Coordinator" value={designation} onChange={(e) => setDesignation(e.target.value)} inputProps={{ maxLength: 100 }} />
             <Button variant="outlined" component="label" startIcon={<UploadFileIcon />}>
               {file ? file.name : "…or upload .xlsx/.csv (roll numbers in the first column)"}
-              <input hidden type="file" accept=".xlsx,.xls,.csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              <input hidden type="file" accept={UPLOADS.spreadsheet_import.accept} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
             </Button>
             <Button variant="contained" onClick={add} disabled={busy || (!file && splitIdentifiers(text).length === 0)}>
               Add to SCPT

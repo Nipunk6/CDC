@@ -344,6 +344,7 @@ class SAAuditCoverageTest extends TestCase
             'PATCH api/admin/proposals/{shortlistProposal}' => fn () => ['PATCH', "/api/admin/proposals/{$w['proposal']->id}", ['status' => 'approved']],
             'PATCH api/admin/settings' => fn () => ['PATCH', '/api/admin/settings', ['mail_mode' => 'sync']],
             'PATCH api/admin/settings/mis-api' => fn () => ['PATCH', '/api/admin/settings/mis-api', ['mis' => ['api' => ['auth_type' => 'bearer']]]],
+            'PATCH api/admin/menus/{menuItem}' => fn () => ['PATCH', '/api/admin/menus/'.\App\Models\MenuItem::where('locked', false)->value('id'), ['enabled' => false]],
             'PATCH api/admin/branch-changes/{branchChangeRequest}' => fn () => ['PATCH', "/api/admin/branch-changes/{$w['branchChange']->id}", ['status' => 'approved']],
 
             // ---------------- Superset parity

@@ -22,8 +22,9 @@ import { RichTextEditor, stripHtml } from "@/components/forms/shared";
 import AudiencePicker, { NOTICE_AUDIENCES, cleanAudiences } from "@/components/admin/engagement/audiencepicker";
 import { adminApi } from "@/lib/adminapi";
 import { adminUpload } from "@/lib/adminupload";
+import { UPLOADS } from "@/lib/constants";
 
-const MAX_BYTES = 5 * 1024 * 1024;
+const { maxBytes: MAX_BYTES, maxMb: MAX_MB } = UPLOADS.notice_attachment;
 
 /**
  * Create / edit a notice (Superset parity S7.1): title, rich text (shown to students as plain text, D76), an optional
@@ -50,7 +51,7 @@ export default function NoticeComposer({ open, notice = null, initialAudiences =
       return;
     }
     if (picked.size > MAX_BYTES) {
-      setError("The attachment must be at most 5 MB.");
+      setError(`The attachment must be at most ${MAX_MB} MB.`);
       return;
     }
     setError(null);
@@ -108,12 +109,12 @@ export default function NoticeComposer({ open, notice = null, initialAudiences =
           <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
             <Button component="label" variant="outlined" size="small" startIcon={<AttachFileIcon />} disabled={busy}>
               Add Attachment
-              <input hidden type="file" accept="application/pdf,.pdf" onChange={pickFile} />
+              <input hidden type="file" accept={UPLOADS.notice_attachment.accept} onChange={pickFile} />
             </Button>
             {file && <Chip label={file.name} onDelete={() => setFile(null)} />}
             {!file && existing && <Chip label={existing.name} onDelete={() => setExisting(null)} />}
             <Typography variant="caption" color="text.secondary">
-              PDF, at most 5 MB
+              PDF, at most {MAX_MB} MB
             </Typography>
           </Stack>
           <AudiencePicker value={audiences} onChange={setAudiences} types={NOTICE_AUDIENCES} kind="notice" />

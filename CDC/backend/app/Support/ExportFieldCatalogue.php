@@ -30,7 +30,7 @@ final class ExportFieldCatalogue
         $s = fn (callable $f) => fn (array $c) => $f($c['student']);
         $app = fn (callable $f) => fn (array $c) => $c['application'] ? $f($c['application']) : null;
         $num = fn ($v) => $v === null || $v === '' ? null : (float) $v;
-        $ist = fn ($date) => $date?->timezone('Asia/Kolkata')->format('Y M d h:i A');
+        $ist = fn ($date) => $date?->timezone(Ist::TZ)->format('Y M d h:i A');
 
         return [
             // Identity

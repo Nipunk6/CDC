@@ -1,8 +1,8 @@
 import { getSession } from "next-auth/react";
 import { signOutOnUnauthorized } from "@/lib/signoutonunauthorized";
 import { apiError } from "@/lib/apierror";
+import { API_BASE } from "@/lib/constants";
 
-const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
 export async function companyApi(path, init) {
   const session = await getSession();
@@ -12,7 +12,7 @@ export async function companyApi(path, init) {
     throw new Error("Not authenticated.");
   }
 
-  const response = await fetch(`${apiBase}${path}`, {
+  const response = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
@@ -42,7 +42,7 @@ export async function companyFileUpload(file) {
   const formData = new FormData();
   formData.append("file", file);
 
-  const response = await fetch(`${apiBase}/company/uploads`, {
+  const response = await fetch(`${API_BASE}/company/uploads`, {
     method: "POST",
     headers: {
       Accept: "application/json",
@@ -73,7 +73,7 @@ export async function companyLogoUpload(
   const formData = new FormData();
   formData.append("company_logo", file);
 
-  const response = await fetch(`${apiBase}/company/profile/logo`, {
+  const response = await fetch(`${API_BASE}/company/profile/logo`, {
     method: "POST",
     headers: {
       Accept: "application/json",

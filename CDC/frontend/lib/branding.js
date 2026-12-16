@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { API_BASE } from "@/lib/constants";
 
-const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
 // Account tab branding (S8.1): the institute display name and account logo, public and the same for every
 // portal. Fetched once per page load and shared by every shell; the Account tab refreshes it after a save.
@@ -13,7 +13,7 @@ let pending = null;
 let cacheBust = "";
 
 function loadBranding() {
-  pending ??= fetch(`${apiBase}/branding`, { headers: { Accept: "application/json" } })
+  pending ??= fetch(`${API_BASE}/branding`, { headers: { Accept: "application/json" } })
     .then((response) => (response.ok ? response.json() : null))
     .catch(() => null);
   return pending;
@@ -23,7 +23,7 @@ function withLogoUrl(branding) {
   if (!branding) return null;
   return {
     display_name: branding.display_name || null,
-    logo_url: branding.has_logo ? `${apiBase}/branding/logo${cacheBust ? `?t=${cacheBust}` : ""}` : null,
+    logo_url: branding.has_logo ? `${API_BASE}/branding/logo${cacheBust ? `?t=${cacheBust}` : ""}` : null,
   };
 }
 

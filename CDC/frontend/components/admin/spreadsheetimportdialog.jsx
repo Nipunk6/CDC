@@ -27,6 +27,7 @@ import UploadFileIcon from "@mui/icons-material/UploadFile";
 
 import { adminDownload } from "@/lib/adminapi";
 import { adminUpload } from "@/lib/adminupload";
+import { UPLOADS } from "@/lib/constants";
 
 // Upload an .xlsx/.csv, optionally preview with ?dry_run=1, then run for real and show the per-row report.
 // `batchOptions` (years) adds the optional "Select student batch" pre-selection, sent as `default_batch` (S5.6).
@@ -138,7 +139,7 @@ export default function SpreadsheetImportDialog({
               <input
                 hidden
                 type="file"
-                accept=".xlsx,.xls,.csv"
+                accept={UPLOADS.spreadsheet_import.accept}
                 onChange={(event) => {
                   setFile(event.target.files?.[0] ?? null);
                   setReport(null);
@@ -147,7 +148,7 @@ export default function SpreadsheetImportDialog({
               />
             </Button>
             <Typography variant="body2" color="text.secondary" sx={{ wordBreak: "break-all" }}>
-              {file ? file.name : "No file chosen (.xlsx, .xls or .csv, max 5 MB)"}
+              {file ? file.name : `No file chosen (.xlsx, .xls or .csv, max ${UPLOADS.spreadsheet_import.maxMb} MB)`}
             </Typography>
           </Stack>
 

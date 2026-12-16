@@ -22,6 +22,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Support\Cdc;
 
 class AdminPostingController extends Controller
 {
@@ -75,7 +76,7 @@ class AdminPostingController extends Controller
     public function forForm(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'form_type' => ['required', 'in:jnf,inf'],
+            'form_type' => ['required', Cdc::in(Cdc::FORM_TYPES)],
             'form_id' => ['required', 'integer'],
         ]);
 
@@ -102,7 +103,7 @@ class AdminPostingController extends Controller
     public function previewEligibility(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'form_type' => ['required', 'in:jnf,inf'],
+            'form_type' => ['required', Cdc::in(Cdc::FORM_TYPES)],
             'form_id' => ['required', 'integer'],
             'cycle_id' => ['required', 'integer', 'exists:placement_cycles,id'],
             'allowed_student_categories' => ['nullable', 'array', 'max:50'],
@@ -144,7 +145,7 @@ class AdminPostingController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'form_type' => ['required', 'in:jnf,inf'],
+            'form_type' => ['required', Cdc::in(Cdc::FORM_TYPES)],
             'form_id' => ['required', 'integer'],
             'placement_cycle_id' => ['required', 'integer', 'exists:placement_cycles,id'],
             'application_deadline' => ['required', 'bail', 'date', $this->futureDeadline()],
@@ -251,7 +252,7 @@ class AdminPostingController extends Controller
 
         if ($posting->isScheduled()) {
             return response()->json([
-                'message' => 'Job profile scheduled. It opens for applications on '.$posting->scheduled_open_at->timezone('Asia/Kolkata')->format('d M Y, h:i A').' IST. When it opens, '.lcfirst($this->announcements()->summary($posting, true)),
+                'message' => 'Job profile scheduled. It opens for applications on '.$posting->scheduled_open_at->timezone(Ist::TZ)->format('d M Y, h:i A').' IST. When it opens, '.lcfirst($this->announcements()->summary($posting, true)),
                 'posting' => $this->detail($posting),
             ], 201);
         }
@@ -403,7 +404,7 @@ class AdminPostingController extends Controller
             $parts[] = sprintf('Eligibility updated. %d newly eligible, %d no longer eligible.', $result['newly_eligible'], $result['no_longer_eligible']);
         }
         if ($result['reopened']) {
-            $parts[] = 'Applications are open until '.$jobPosting->application_deadline->timezone('Asia/Kolkata')->format('d M Y, h:i A').' IST.';
+            $parts[] = 'Applications are open until '.$jobPosting->application_deadline->timezone(Ist::TZ)->format('d M Y, h:i A').' IST.';
         }
         if ($result['notified'] > 0) {
             $parts[] = sprintf('%d newly eligible %s being emailed.', $result['notified'], $result['notified'] === 1 ? 'student is' : 'students are');
@@ -543,7 +544,7 @@ class AdminPostingController extends Controller
         app(\App\Services\JobProfileStudentNotifier::class)->reopened($jobPosting);
 
         return response()->json([
-            'message' => 'Job profile reopened for applications until '.$deadline->copy()->timezone('Asia/Kolkata')->format('d M Y, h:i A').' IST.',
+            'message' => 'Job profile reopened for applications until '.$deadline->copy()->timezone(Ist::TZ)->format('d M Y, h:i A').' IST.',
             'posting' => $this->detail($jobPosting->load(['rounds', 'questions', 'postable.company:id,name,logo_path', 'placementCycle:id,name,type,status', 'floatedBy:id,name'])),
         ]);
     }
@@ -838,7 +839,7 @@ class AdminPostingController extends Controller
             if (! empty($round['date'])) {
                 try {
                     // Tentative dates on the form are Indian dates; 10:00 IST, stored in the app timezone.
-                    $scheduled = Carbon::parse((string) $round['date'], 'Asia/Kolkata')->setTime(10, 0)->setTimezone(config('app.timezone'));
+                    $scheduled = Carbon::parse((string) $round['date'], Ist::TZ)->setTime(10, 0)->setTimezone(config('app.timezone'));
                 } catch (\Throwable) {
                     $scheduled = null;
                 }

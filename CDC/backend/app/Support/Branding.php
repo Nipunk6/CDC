@@ -20,8 +20,6 @@ class Branding
         'image/webp' => 'webp',
     ];
 
-    public const LOGO_MAX_KB = 1024;
-
     public static function displayName(): ?string
     {
         $name = app(SettingsService::class)->get('institute_name');

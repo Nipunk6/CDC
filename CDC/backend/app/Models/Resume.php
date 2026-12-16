@@ -14,8 +14,6 @@ class Resume extends Model
 
     public const MAX_SLOTS = 8;
 
-    public const MAX_KB = 2048;
-
     /**
      * The attributes that are mass assignable.
      *

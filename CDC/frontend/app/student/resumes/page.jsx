@@ -29,8 +29,9 @@ import DescriptionIcon from "@mui/icons-material/Description";
 
 import { studentApi, studentBlobUrl, studentUpload } from "@/lib/studentapi";
 import { formatDateTime, statusColor, titleCase } from "@/lib/format";
+import { UPLOADS } from "@/lib/constants";
 
-const MAX_BYTES = 2 * 1024 * 1024;
+const { maxBytes: MAX_BYTES, maxMb: MAX_MB } = UPLOADS.resume;
 
 export default function StudentResumesPage() {
   const [resumes, setResumes] = useState([]);
@@ -71,7 +72,7 @@ export default function StudentResumesPage() {
   const handleUpload = async () => {
     if (!dialog?.file || !dialog.label.trim()) return;
     if (dialog.file.size > MAX_BYTES) {
-      setDialogError("The resume must be 2 MB or smaller.");
+      setDialogError(`The resume must be ${MAX_MB} MB or smaller.`);
       return;
     }
     setSaving(true);
@@ -128,7 +129,7 @@ export default function StudentResumesPage() {
           My Resumes
         </Typography>
         <Typography color="text.secondary">
-          Up to {maxSlots} resumes · PDF only · max 2 MB each. Every upload is verified by the CDC before companies see it
+          Up to {maxSlots} resumes · PDF only · max {MAX_MB} MB each. Every upload is verified by the CDC before companies see it
           as verified.
         </Typography>
       </Box>
@@ -256,12 +257,12 @@ export default function StudentResumesPage() {
               <input
                 hidden
                 type="file"
-                accept="application/pdf"
+                accept={UPLOADS.resume.accept}
                 onChange={(event) => setDialog((prev) => ({ ...prev, file: event.target.files?.[0] ?? null }))}
               />
             </Button>
             {dialog?.file && dialog.file.size > MAX_BYTES && (
-              <Alert severity="error">This file is larger than 2 MB.</Alert>
+              <Alert severity="error">This file is larger than {MAX_MB} MB.</Alert>
             )}
           </Stack>
         </DialogContent>

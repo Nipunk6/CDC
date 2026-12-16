@@ -22,6 +22,7 @@ import UploadFileIcon from "@mui/icons-material/UploadFile";
 
 import { companyDownload } from "@/lib/companydownload";
 import { companyUpload } from "@/lib/companyupload";
+import { UPLOADS } from "@/lib/constants";
 
 const KIND_LABELS = { shortlist: "Shortlist", waitlist: "On Hold", addendum: "Addendum", replacement_request: "Replacement request" };
 
@@ -171,7 +172,7 @@ export default function ProposalUploadDialog({ posting, completed, open, onClose
               <input
                 hidden
                 type="file"
-                accept=".xlsx,.xls,.csv"
+                accept={UPLOADS.proposal_upload.accept}
                 onChange={(e) => {
                   setFile(e.target.files?.[0] ?? null);
                   reset();

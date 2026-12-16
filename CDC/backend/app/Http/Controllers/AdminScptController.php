@@ -16,6 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Throwable;
+use App\Services\FileUploadService;
 
 /**
  * P10.1 SCPT registry and P10.2 SPOC assignment (owner decisions 2026-10-19, P3-D50). SCPT membership is per placement
@@ -66,7 +67,7 @@ class AdminScptController extends Controller
             'designation' => ['nullable', 'string', 'max:100'],
             'roll_nos' => ['required_without:file', 'array'],
             'roll_nos.*' => ['nullable', 'string', 'max:30'],
-            'file' => array_merge(['required_without:roll_nos'], SpreadsheetImportService::UPLOAD_RULES),
+            'file' => array_merge(['required_without:roll_nos'], FileUploadService::rules('spreadsheet_import')),
         ]);
         $cycle = PlacementCycle::findOrFail($request->integer('placement_cycle_id'));
         if ($request->hasFile('file')) {

@@ -16,6 +16,7 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use App\Support\Ist;
 
 /**
  * Excel exports (spec B7 / M9). Resume cells are clickable 30-day signed links that open without logging in.
@@ -85,7 +86,7 @@ class ExportService
         if ($admin) {
             $columns += [
                 'Application Status' => fn (Application $a) => ucfirst($a->status),
-                'Applied At (IST)' => fn (Application $a) => $a->applied_at?->timezone('Asia/Kolkata')->format('Y-m-d H:i'),
+                'Applied At (IST)' => fn (Application $a) => $a->applied_at?->timezone(Ist::TZ)->format('Y-m-d H:i'),
                 'Resume Label' => fn (Application $a) => $a->resume?->label,
                 'Resume Verified' => fn (Application $a) => $a->resume ? ucfirst($a->resume->status) : null,
                 'Unverified Resume Flag' => fn (Application $a) => $a->used_unverified_resume ? 'YES' : '',
@@ -187,7 +188,7 @@ class ExportService
             'CTC (annual)' => fn (Offer $o) => $o->ctc_annual,
             'Stipend (monthly)' => fn (Offer $o) => $o->stipend_monthly,
             'Currency' => fn (Offer $o) => $o->currency,
-            'Announced On (IST)' => fn (Offer $o) => $o->announced_at?->timezone('Asia/Kolkata')->format('Y-m-d'),
+            'Announced On (IST)' => fn (Offer $o) => $o->announced_at?->timezone(Ist::TZ)->format('Y-m-d'),
         ];
         if ($share) {
             $columns += [
@@ -339,7 +340,7 @@ class ExportService
         }
 
         $lastData = max(3, $rowNumber - 1);
-        $this->put($sheet, 1, $rowNumber + 1, 'Downloaded on '.now()->timezone('Asia/Kolkata')->format('d M Y, h:i A').' IST');
+        $this->put($sheet, 1, $rowNumber + 1, 'Downloaded on '.now()->timezone(Ist::TZ)->format('d M Y, h:i A').' IST');
         $sheet->getStyle('A'.($rowNumber + 1))->getFont()->setItalic(true);
 
         $this->finish($sheet, count($headers), 'A3:'.Coordinate::stringFromColumnIndex(count($headers)).$lastData);
@@ -472,7 +473,7 @@ class ExportService
         }
 
         if ($footer) {
-            $this->put($sheet, 1, $rowNumber + 1, 'Downloaded on '.now()->timezone('Asia/Kolkata')->format('d M Y, h:i A').' IST');
+            $this->put($sheet, 1, $rowNumber + 1, 'Downloaded on '.now()->timezone(Ist::TZ)->format('d M Y, h:i A').' IST');
             $sheet->getStyle('A'.($rowNumber + 1))->getFont()->setItalic(true);
         }
 
@@ -513,7 +514,7 @@ class ExportService
                 $posting?->company()?->name,
                 $posting?->placementCycle?->name,
                 ucfirst((string) $application->status),
-                $application->applied_at?->timezone('Asia/Kolkata')->format('Y-m-d H:i'),
+                $application->applied_at?->timezone(Ist::TZ)->format('Y-m-d H:i'),
             ];
             $rounds = $posting?->rounds->values() ?? collect();
             for ($i = 0; $i < $maxStages; $i++) {
@@ -542,7 +543,7 @@ class ExportService
         }
 
         $lastData = max(3, $rowNumber - 1);
-        $this->put($sheet, 1, $rowNumber + 1, 'Downloaded on '.now()->timezone('Asia/Kolkata')->format('d M Y, h:i A').' IST');
+        $this->put($sheet, 1, $rowNumber + 1, 'Downloaded on '.now()->timezone(Ist::TZ)->format('d M Y, h:i A').' IST');
         $sheet->getStyle('A'.($rowNumber + 1))->getFont()->setItalic(true);
         $this->finish($sheet, count($headers), 'A3:'.Coordinate::stringFromColumnIndex(count($headers)).$lastData);
 
@@ -575,7 +576,7 @@ class ExportService
                 $posting->title(),
                 $posting->company()?->name,
                 ucfirst(str_replace('_', ' ', (string) $posting->status)),
-                $posting->application_deadline?->timezone('Asia/Kolkata')->format('Y-m-d H:i'),
+                $posting->application_deadline?->timezone(Ist::TZ)->format('Y-m-d H:i'),
                 $row['eligible'] ? 'Yes' : 'No',
                 implode('; ', $row['reasons']),
             ];
@@ -586,7 +587,7 @@ class ExportService
         }
 
         $lastData = max(3, $rowNumber - 1);
-        $this->put($sheet, 1, $rowNumber + 1, 'Downloaded on '.now()->timezone('Asia/Kolkata')->format('d M Y, h:i A').' IST');
+        $this->put($sheet, 1, $rowNumber + 1, 'Downloaded on '.now()->timezone(Ist::TZ)->format('d M Y, h:i A').' IST');
         $sheet->getStyle('A'.($rowNumber + 1))->getFont()->setItalic(true);
         $this->finish($sheet, count($headers), 'A3:'.Coordinate::stringFromColumnIndex(count($headers)).$lastData);
 
@@ -621,7 +622,7 @@ class ExportService
             $s = $response->studentProfile;
             $values = [
                 $rowNumber - 1, $s?->roll_no, $s?->full_name, $s?->programme, $s?->branch, $s?->graduating_batch, $s?->institute_email,
-                $response->submitted_at?->timezone('Asia/Kolkata')->format('d M Y, h:i A'),
+                $response->submitted_at?->timezone(Ist::TZ)->format('d M Y, h:i A'),
             ];
             foreach ($questions as $q) {
                 $values[] = $display($q['question'], $response->answers[(string) $q['question']->id] ?? null);
@@ -673,7 +674,7 @@ class ExportService
             }
             $rowNumber++;
         }
-        $this->put($sheet, 1, $rowNumber + 1, 'Downloaded on '.now()->timezone('Asia/Kolkata')->format('d M Y, h:i A').' IST');
+        $this->put($sheet, 1, $rowNumber + 1, 'Downloaded on '.now()->timezone(Ist::TZ)->format('d M Y, h:i A').' IST');
         $sheet->getStyle('A'.($rowNumber + 1))->getFont()->setItalic(true);
 
         $this->finish($sheet, count($headers), 'A3:'.Coordinate::stringFromColumnIndex(max(1, count($headers))).max(3, $rowNumber - 1));

@@ -1,7 +1,7 @@
 import { getSession } from "next-auth/react";
 import { apiError } from "@/lib/apierror";
+import { API_BASE } from "@/lib/constants";
 
-const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
 export const SUSPENDED_EVENT = "student-account-suspended";
 export const SESSION_EXPIRED_EVENT = "student-session-expired";
@@ -25,7 +25,7 @@ export async function studentApi(path, init) {
     throw new Error("Not authenticated.");
   }
 
-  const response = await fetch(`${apiBase}${path}`, {
+  const response = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
@@ -52,7 +52,7 @@ export async function studentUpload(path, formData) {
     throw new Error("Not authenticated.");
   }
 
-  const response = await fetch(`${apiBase}${path}`, {
+  const response = await fetch(`${API_BASE}${path}`, {
     method: "POST",
     headers: {
       Accept: "application/json",
@@ -81,7 +81,7 @@ export async function studentBlobUrl(path) {
     throw new Error("Not authenticated.");
   }
 
-  const response = await fetch(`${apiBase}${path}`, {
+  const response = await fetch(`${API_BASE}${path}`, {
     headers: { Accept: "*/*", Authorization: `Bearer ${token}` },
   });
 

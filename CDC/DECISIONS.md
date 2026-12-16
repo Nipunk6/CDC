@@ -98,3 +98,56 @@ recorded, so a back-fill would invent data. The log starts with this release.
 
 **U-D15. Each Upload Log download is written to the Audit Log** (`upload_log.download`), because the originals hold
 student data. The download serves the kept original, so it still works after the working copy is replaced or deleted.
+
+## Phase 3 — Shared constants and menus
+
+**U-D16. Where shared values live.** Backend: settings that may differ per deployment go in `config/cdc.php`
+(error messages, upload types); fixed lists go in the constants class `App\Support\Cdc`; the timezone stays in the
+existing `App\Support\Ist::TZ`; links into the portal are built by `App\Support\FrontendUrl::base()`. Frontend: one
+file, `lib/constants.js`. Values the backend owns and the screens only show (offer categories, consequences, block
+scopes) come from `GET /api/meta` (Phase 1), not from a copy. `SharedConstantsTest` fails when a copy creeps back in,
+and when the frontend upload limits stop matching the server's.
+
+**U-D17. What moved, and where it is used.**
+
+| Value | Home | Used in |
+|---|---|---|
+| Timezone `Asia/Kolkata` (was written out 24 times) | `Ist::TZ` | AdminAnalytics, AdminAuditLog, AdminCycleTracker, AdminFormReview, AdminLoginLog, AdminMailLog, AdminPosting, AdminStudent, AdminSurvey, AdminUploadLog, Calendar, CalendarEntry and StudentApplication controllers; SendEventAnnouncements and SendPostingFloatedMails jobs; CalendarReminder, Export, JobProfileNotice, JobProfileStudentNotifier, MailQuota, Report and Spoc services; ExportFieldCatalogue |
+| Portal address for links in mails (`rtrim(config('app.frontend_url'))`, 20 copies) | `FrontendUrl::base()` | AdminNotice, AdminPostingActivity, AdminStageMessage, AdminSurvey, CompanyAuth, CompanyInf, CompanyJnf and StudentApplication controllers; SendPostingFloatedMails; User; AppServiceProvider; StaffAccess, StakeholderNotifier and StudentAccount services |
+| Upload types, extensions and size limits (were `'mimes:…'`, `'max:5120'`, `UPLOAD_RULES`, `Resume::MAX_KB`, `Branding::LOGO_MAX_KB`, `SurveyAnswerService::FILE_*`) | `config/cdc.php` `uploads.types`, read by `FileUploadService::rules()` / `maxKb()` | every upload and import: StudentProfile, StudentResume, AdminNotice, AdminStageMessage, AdminPostingActivity, AdminSettings, CompanyProfile, CompanyAuth, CompanyFileUpload, PolicyDocument, AdminAttendance, AdminOffer, AdminPipeline, AdminPlacementCycle, AdminScpt, AdminStudent, AdminStudentCategory and CompanyPipeline controllers; SurveyAnswerService; FileUploadService |
+| Form types `jnf, inf` | `Cdc::FORM_TYPES` | AdminFormBuilder, AdminPosting |
+| Placement types `fulltime, internship` | `Cdc::CYCLE_TYPES` | AdminCompanyHistory, AdminPlacementCycle, StudentPosting |
+| `open, closed` | `Cdc::OPEN_CLOSED` | AdminPlacementCycle, StudentPosting |
+| Account statuses `active, suspended` | `Cdc::ACCOUNT_STATUSES` | AdminPlacementCycle, AdminStudent, StudentDirectoryFilters |
+| Review statuses `pending, approved, rejected` and decisions `approved, rejected` | `Cdc::REVIEW_STATUSES`, `Cdc::REVIEW_DECISIONS` | AdminBranchChange, AdminProposal, AdminResume |
+| JNF/INF statuses | `Cdc::FORM_STATUSES`, `Cdc::FORM_SETTABLE_STATUSES` | AdminFormReview |
+| Policy document types `pdf, link` | `Cdc::POLICY_DOCUMENT_TYPES` | PolicyDocument |
+| API address (18 copies, some `localhost`, some `127.0.0.1`) | `API_BASE`, `API_ORIGIN` | `auth.js`; `lib/` adminapi, adminupload, branding, companyapi, companydownload, companyupload, csp, studentapi; mentorshell; setpasswordform; pages alumni, auth/login, auth/forgot-password, auth/reset-password, company/register, admin/policy-documents, admin/placement-cycles/[id]; api/proxy-pdf |
+| Timezone `Asia/Kolkata` (4 copies) | `IST` | `lib/format.js` (re-exports it), `lib/greeting.js`, monthcalendar, eventcard, admin/placement-cycles |
+| Role names (2 copies) | `ROLE_LABELS` | admin login-logs, uploads, menus pages |
+| Upload accept lists and size limits (5 MB, 2 MB, 1 MB in 18 files) | `UPLOADS` (mirrors `uploads.types`) | student profile and resumes; admin settings, policy-documents, scpt, student-categories, placement-cycles/[id]; company profile and register; noticecomposer, stageemaildialog, offerdialogs, attendanceuploaddialog, bulkshortlistdialog, documentstab, spreadsheetimportdialog, proposaluploaddialog, surveyform |
+
+**U-D18. Left where they are on purpose.** Role names in route middleware (`role:admin`) follow Laravel's way and each
+route group names its role once. Page sizes (`PER_PAGE` 20/25/50) differ per screen by design and stay on their
+controllers. Model lists that already had one home (`Offer::TYPES`, `Survey::TYPES`, `SurveyQuestion::TYPES`,
+`CalendarEntry::COLORS`, `JobPosting::OFFER_CATEGORIES`) stay there. The mail sender is already one setting
+(`MAIL_FROM_ADDRESS`). Text on the public home page (institute links, brochure) appears on that page only.
+`INSTITUTE_URL` and `CDC_EMAIL` are in `lib/constants.js` for new code.
+
+**U-D19. Menus live in the `menu_items` table.** One row per menu item per role: section, label, page, icon key,
+staff permission, `locked`, `enabled` and `api`. The table was filled from `config/menus.php` (the menus as they were),
+which now only holds the first-install list; the old `lib/nav/*.js` files are gone. `GET /api/menu` returns the
+signed-in person's items that are on (and, for staff, that their access allows); every portal draws only that.
+
+**U-D20. Turning an item off closes the page and only the API that page alone uses.** Each item lists the API path
+prefixes it owns (`api`). The `menu` middleware on the admin, student and company route groups refuses those with
+403 "… has been turned off by the CDC.", and the portal shows a "This page is turned off" screen on that page. An API
+that two pages share (students, job profiles, placements, companies, notices, resumes, proposals, the profile, the
+calendar feed, notifications) is never listed, so those items only leave the menu and their page screen. This was the
+owner's review point: `MenuTest` turns every item off one at a time and checks that its own API is refused, every
+other API of that role stays open, and the shared endpoints still answer. It also checks the frontend code: an item's
+API may only be called from that page.
+
+**U-D21. Who it applies to.** Only super admins change menus (Settings > Menus, audited as `menu.enable` /
+`menu.disable`). Super admins are never blocked, so they can always undo a change. Dashboards (every role), the
+mentor Home and the super-admin pages (Mail Log, Upload Log, Menus, Users & Roles) are `locked`: always on.

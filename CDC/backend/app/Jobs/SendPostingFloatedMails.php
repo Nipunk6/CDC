@@ -14,6 +14,8 @@ use App\Services\PortalNotificationService;
 use App\Services\PostingEligibilityService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use App\Support\Ist;
+use App\Support\FrontendUrl;
 
 /**
  * E2 for a freshly floated posting: one BCC message per batch (spec B6, D89). The admin picks whether it is sent, to
@@ -59,8 +61,8 @@ class SendPostingFloatedMails implements ShouldQueue
         $company = $posting->company()?->name ?? 'A company';
         $title = $posting->title();
         $typeLabel = $posting->postingType() === 'internship' ? 'internship' : 'full-time';
-        $deadline = $posting->application_deadline->timezone('Asia/Kolkata')->format('d M Y, h:i A').' IST';
-        $url = rtrim((string) config('app.frontend_url'), '/')."/student/postings/{$posting->id}";
+        $deadline = $posting->application_deadline->timezone(Ist::TZ)->format('d M Y, h:i A').' IST';
+        $url = FrontendUrl::base()."/student/postings/{$posting->id}";
 
         // The standard E2 text says "you are eligible", so a wider audience or the admin's own words use the broadcast layout.
         $custom = ! $onlyEligible || $settings['subject'] || $settings['message'];

@@ -12,6 +12,7 @@ use App\Services\AuditService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Support\Cdc;
 
 /**
  * "Add New Job" (S6.1, B2-1): the CDC fills the company JNF/INF wizard on a company's behalf,
@@ -138,9 +139,9 @@ class AdminFormBuilderController extends Controller
     public function duplicate(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'form_type' => ['required', 'in:jnf,inf'],
+            'form_type' => ['required', Cdc::in(Cdc::FORM_TYPES)],
             'form_id' => ['required', 'integer'],
-            'as' => ['required', 'in:jnf,inf'],
+            'as' => ['required', Cdc::in(Cdc::FORM_TYPES)],
         ]);
 
         /** @var class-string<Jnf|Inf> $sourceModel */
@@ -268,7 +269,7 @@ class AdminFormBuilderController extends Controller
      */
     public function forms(Request $request, Company $company): JsonResponse
     {
-        $validated = $request->validate(['type' => ['required', 'in:jnf,inf']]);
+        $validated = $request->validate(['type' => ['required', Cdc::in(Cdc::FORM_TYPES)]]);
         $config = self::TYPES[$validated['type']];
         /** @var class-string<Jnf|Inf> $model */
         $model = $config['model'];

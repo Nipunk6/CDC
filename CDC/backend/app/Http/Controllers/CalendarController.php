@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use App\Support\Ist;
 
 /**
  * Month calendar (spec Q9.3 / M8.2): events + application deadlines + scheduled round dates.
@@ -37,7 +38,7 @@ class CalendarController extends Controller
         // Date of Visit / Process (S6.3), compared as IST calendar days.
         $visits = JobPosting::query()->with(['postable.company:id,name'])
             ->where('status', '!=', 'cancelled')
-            ->whereBetween('visit_date', [$from->timezone('Asia/Kolkata')->toDateString(), $to->timezone('Asia/Kolkata')->toDateString()])
+            ->whereBetween('visit_date', [$from->timezone(Ist::TZ)->toDateString(), $to->timezone(Ist::TZ)->toDateString()])
             ->get();
 
         return response()->json(['items' => $this->items($events, $postings, $rounds, 'admin', $visits)]);
@@ -78,7 +79,7 @@ class CalendarController extends Controller
             ->whereIn('placement_cycle_id', $cycleIds)
             ->where('status', '!=', 'cancelled')
             ->released()
-            ->whereBetween('visit_date', [$from->timezone('Asia/Kolkata')->toDateString(), $to->timezone('Asia/Kolkata')->toDateString()])
+            ->whereBetween('visit_date', [$from->timezone(Ist::TZ)->toDateString(), $to->timezone(Ist::TZ)->toDateString()])
             ->get()
             ->filter(fn (JobPosting $p) => $appliedPostingIds->contains($p->id) || $eligibility->offersBranch($student, $p));
 
@@ -90,7 +91,7 @@ class CalendarController extends Controller
     {
         $validated = $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
         // Month boundaries in IST, where every user is.
-        $start = CarbonImmutable::createFromFormat('Y-m-d', ($validated['month'] ?? now('Asia/Kolkata')->format('Y-m')).'-01', 'Asia/Kolkata')->startOfDay();
+        $start = CarbonImmutable::createFromFormat('Y-m-d', ($validated['month'] ?? now(Ist::TZ)->format('Y-m')).'-01', Ist::TZ)->startOfDay();
 
         return [$start->utc(), $start->endOfMonth()->utc()];
     }
@@ -131,7 +132,7 @@ class CalendarController extends Controller
                 'key' => 'visit:'.$p->id,
                 'type' => 'visit',
                 // A date without a time: 10:00 IST so it lands on the right day in every view.
-                'at' => \Carbon\Carbon::parse($p->visit_date->toDateString().' 10:00', 'Asia/Kolkata')->utc(),
+                'at' => \Carbon\Carbon::parse($p->visit_date->toDateString().' 10:00', Ist::TZ)->utc(),
                 'title' => 'Visit: '.$p->title(),
                 'subtitle' => $p->company()?->name ?? '',
                 'draft' => false,

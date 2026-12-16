@@ -2,8 +2,8 @@ import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { signedClientIpHeaders } from "@/lib/signedclientip";
 import { API_TOKEN_LIFETIME_SECONDS, apiTokenExpired } from "@/lib/sessionlifetime";
+import { API_ORIGIN } from "@/lib/constants";
 
-const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/api$/, "") ?? "http://localhost:8000";
 
 class AdminOnlyError extends CredentialsSignin {
   code = "admin_only";
@@ -57,7 +57,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         loginType: { label: "Login Type", type: "text" },
       },
       async authorize(credentials, request) {
-        const response = await fetch(`${apiBaseUrl}/api/auth/login`, {
+        const response = await fetch(`${API_ORIGIN}/api/auth/login`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

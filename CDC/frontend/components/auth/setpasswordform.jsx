@@ -4,8 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Alert, Box, Button, CircularProgress, Paper, Stack, TextField, Typography } from "@mui/material";
+import { API_BASE } from "@/lib/constants";
 
-const apiBase = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://127.0.0.1:8000/api";
 
 // Same rules as the Phase 1 reset page and AuthController@resetPassword.
 const passwordProblem = (value) => {
@@ -50,7 +50,7 @@ export default function SetPasswordForm({ loginHref, accountLabel, successText, 
 
     setBusy(true);
     try {
-      const response = await fetch(`${apiBase}/auth/reset-password`, {
+      const response = await fetch(`${API_BASE}/auth/reset-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ token, email, password, password_confirmation: confirm }),

@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use App\Support\Ist;
 
 /**
  * Placement Tracker tab (owner request 2026-12-11): the recruitment stage of every company's job profile in one
@@ -35,7 +36,7 @@ class AdminCycleTrackerController extends Controller
         $built = $this->tracker->build($placementCycle);
         $this->audit->log($request, 'report.download', $placementCycle, null, ['report' => 'tracker']);
 
-        $date = fn ($value) => $value ? Date::parse($value)->timezone('Asia/Kolkata')->format('d M Y, h:i A') : '';
+        $date = fn ($value) => $value ? Date::parse($value)->timezone(Ist::TZ)->format('d M Y, h:i A') : '';
         $rows = array_map(fn (array $r) => [
             $r['company']['name'] ?? '',
             $r['title'],

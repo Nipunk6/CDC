@@ -27,6 +27,9 @@ use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
+use App\Support\Ist;
+use App\Support\Cdc;
+use App\Services\FileUploadService;
 
 class AdminStudentController extends Controller
 {
@@ -121,7 +124,7 @@ class AdminStudentController extends Controller
             'template_id' => $template?->id,
         ]);
 
-        $fileName = 'students'.($template ? '-'.Str::slug($template->name) : '').'-'.now('Asia/Kolkata')->format('Ymd-Hi').'.xlsx';
+        $fileName = 'students'.($template ? '-'.Str::slug($template->name) : '').'-'.now(Ist::TZ)->format('Ymd-Hi').'.xlsx';
 
         return $templates->students($query, $template, $fileName);
     }
@@ -348,7 +351,7 @@ class AdminStudentController extends Controller
     public function bulkImport(Request $request): JsonResponse
     {
         $request->validate([
-            'file' => array_merge(['required'], SpreadsheetImportService::UPLOAD_RULES),
+            'file' => array_merge(['required'], FileUploadService::rules('spreadsheet_import')),
             'dry_run' => ['nullable', 'boolean'],
             // "Select student batch" (S5.6): fills graduating_batch for rows that leave it blank.
             'default_batch' => ['nullable', 'integer', 'min:2000', 'max:2100'],
@@ -541,7 +544,7 @@ class AdminStudentController extends Controller
     public function academicBulkUpdate(Request $request): JsonResponse
     {
         $request->validate([
-            'file' => array_merge(['required'], SpreadsheetImportService::UPLOAD_RULES),
+            'file' => array_merge(['required'], FileUploadService::rules('spreadsheet_import')),
         ]);
 
         app(\App\Services\FileUploadService::class)->keep($request->file('file'), null, 'Academic details update'); // upgrade 2.7: the original is kept and logged
@@ -689,7 +692,7 @@ class AdminStudentController extends Controller
             'programme' => ['nullable', 'string', 'max:255'],
             'branch' => ['nullable', 'string', 'max:255'],
             'graduating_batch' => ['nullable', 'integer'],
-            'status' => ['nullable', 'in:active,suspended'],
+            'status' => ['nullable', Cdc::in(Cdc::ACCOUNT_STATUSES)],
         ];
     }
 

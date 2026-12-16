@@ -23,6 +23,7 @@ import PhoneInputPro from "@/components/forms/shared/phoneinputpro";
 import RichTextEditor from "@/components/forms/shared/richtexteditor";
 import SectorAutocomplete from "@/components/forms/shared/sectorautocomplete";
 import { isValidPhoneNumber } from "libphonenumber-js";
+import { UPLOADS } from "@/lib/constants";
 
 function contactValue(value) {
   return value ?? "";
@@ -254,10 +255,8 @@ export default function CompanyProfilePage() {
     setError(null);
     setSuccess(null);
 
-    // Client-side validation: file size limit of 2MB (2 * 1024 * 1024 bytes)
-    const MAX_SIZE_BYTES = 2 * 1024 * 1024;
-    if (file.size > MAX_SIZE_BYTES) {
-      setError("Logo upload failed: The file size exceeds the 2MB limit.");
+    if (file.size > UPLOADS.company_logo.maxBytes) {
+      setError(`Logo upload failed: The file size exceeds the ${UPLOADS.company_logo.maxMb} MB limit.`);
       e.target.value = "";
       return;
     }
@@ -296,7 +295,7 @@ export default function CompanyProfilePage() {
                 {!logoUrl && <BusinessIcon fontSize="large" />}
               </Avatar>
               <input
-                accept=".jpg,.jpeg,.png,.webp"
+                accept={UPLOADS.company_logo.accept}
                 style={{ display: "none" }}
                 id="logo-upload-button"
                 type="file"

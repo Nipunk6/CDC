@@ -17,13 +17,14 @@ export function useHomeLink() {
 
 /**
  * @param {{ code: string, title: string, message: string,
- *   actions: { label: string, href?: string, onClick?: () => void }[] }} props first action is the main one
+ *   actions: { label: string, href?: string, onClick?: () => void }[], compact?: boolean }} props first action is
+ *   the main one; `compact` fits inside a portal page instead of filling the screen
  */
-export default function ErrorState({ code, title, message, actions }) {
+export default function ErrorState({ code, title, message, actions, compact = false }) {
   return (
     <Box
-      component="main"
-      sx={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", px: 3, py: 6, bgcolor: "background.default" }}
+      component={compact ? "section" : "main"}
+      sx={{ minHeight: compact ? "60vh" : "100vh", display: "flex", alignItems: "center", justifyContent: "center", px: 3, py: 6, bgcolor: "background.default" }}
     >
       <Stack spacing={2.5} sx={{ width: "100%", maxWidth: 560, pl: { xs: 2.5, sm: 4 }, borderLeft: 4, borderColor: "primary.main" }}>
         <Typography

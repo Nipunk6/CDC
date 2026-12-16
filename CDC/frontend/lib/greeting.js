@@ -1,5 +1,6 @@
+import { IST } from "./constants.js";
+
 // The greeting line of a dashboard (design brief §7: kept from the Superset reference).
-const IST = "Asia/Kolkata";
 
 /** "Good morning" / "Good afternoon" / "Good evening", by the clock in India. */
 export const greeting = (now = new Date()) => {

@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use App\Support\Ist;
 
 /**
  * Upgrade 2.7: the Upload Log. Every uploaded file (FileUploadService writes each row): who, when, what type, what
@@ -48,10 +49,10 @@ class AdminUploadLogController extends Controller
         }
         // Dates picked by admins are Indian dates.
         if ($validated['from'] ?? null) {
-            $query->where('created_at', '>=', Carbon::parse($validated['from'], 'Asia/Kolkata')->startOfDay()->utc());
+            $query->where('created_at', '>=', Carbon::parse($validated['from'], Ist::TZ)->startOfDay()->utc());
         }
         if ($validated['to'] ?? null) {
-            $query->where('created_at', '<=', Carbon::parse($validated['to'], 'Asia/Kolkata')->endOfDay()->utc());
+            $query->where('created_at', '<=', Carbon::parse($validated['to'], Ist::TZ)->endOfDay()->utc());
         }
 
         $page = $query->paginate(self::PER_PAGE);

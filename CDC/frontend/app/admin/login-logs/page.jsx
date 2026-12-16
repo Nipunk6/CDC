@@ -32,6 +32,7 @@ import FilterListIcon from "@mui/icons-material/FilterList";
 import PageHeader from "@/components/shared/pageheader";
 import { adminApi, adminDownload } from "@/lib/adminapi";
 import { formatDateTime } from "@/lib/format";
+import { ROLE_LABELS } from "@/lib/constants";
 
 // Phase 3 P0.5 (N4): every sign-in attempt, of every role. A super admin sees all of it and can download it; other
 // admins see their own sign-ins and students' sign-ins (the API enforces this).
@@ -52,7 +53,6 @@ const REASONS = {
   throttled: "Too many attempts",
 };
 
-const ROLE_LABELS = { student: "Student", company: "Recruiter", admin: "Admin", mentor: "Mentor" };
 
 const EMPTY = { role: "", outcome: "", q: "", ip: "", from: "", to: "" };
 const FROM_TABLET = "@media (min-width:768px)";

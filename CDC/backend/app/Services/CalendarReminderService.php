@@ -9,6 +9,7 @@ use App\Models\JobPosting;
 use App\Models\PostingRound;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
+use App\Support\Ist;
 
 /**
  * Calendar reminders (owner request 2026-10-19): an in-app notification `remind_minutes` before an own entry or an
@@ -64,7 +65,7 @@ class CalendarReminderService
         if (! $user) {
             return;
         }
-        $when = $at->copy()->timezone('Asia/Kolkata')->format('D j M, h:i A');
+        $when = $at->copy()->timezone(Ist::TZ)->format('D j M, h:i A');
         $this->notifications->createInAppNotification($user, 'Reminder: '.$title, "Coming up on your calendar at {$when} IST.");
     }
 
@@ -80,7 +81,7 @@ class CalendarReminderService
             'event' => ($e = CampusEvent::find($id)) ? [$e->starts_at, $e->title] : [null, null],
             'deadline' => ($p = JobPosting::find($id)) ? [$p->application_deadline, 'Apply by: '.$p->title()] : [null, null],
             'round' => ($r = PostingRound::with('jobPosting')->find($id)) ? [$r->scheduled_at, $r->name.' — '.$r->jobPosting?->title()] : [null, null],
-            'visit' => ($p = JobPosting::find($id)) && $p->visit_date ? [Carbon::parse($p->visit_date->toDateString().' 10:00', 'Asia/Kolkata')->utc(), 'Visit: '.$p->title()] : [null, null],
+            'visit' => ($p = JobPosting::find($id)) && $p->visit_date ? [Carbon::parse($p->visit_date->toDateString().' 10:00', Ist::TZ)->utc(), 'Visit: '.$p->title()] : [null, null],
             default => [null, null],
         };
 

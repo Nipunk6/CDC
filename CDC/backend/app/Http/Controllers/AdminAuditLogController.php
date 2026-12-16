@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Support\Ist;
 
 /**
  * Who changed what (spec A1.6 / M10.3).
@@ -34,10 +35,10 @@ class AdminAuditLogController extends Controller
         }
         // Dates picked by admins are Indian dates.
         if (! empty($validated['from'])) {
-            $query->where('created_at', '>=', \Carbon\Carbon::parse($validated['from'], 'Asia/Kolkata')->startOfDay()->utc());
+            $query->where('created_at', '>=', \Carbon\Carbon::parse($validated['from'], Ist::TZ)->startOfDay()->utc());
         }
         if (! empty($validated['to'])) {
-            $query->where('created_at', '<=', \Carbon\Carbon::parse($validated['to'], 'Asia/Kolkata')->endOfDay()->utc());
+            $query->where('created_at', '<=', \Carbon\Carbon::parse($validated['to'], Ist::TZ)->endOfDay()->utc());
         }
 
         $page = $query->paginate(self::PER_PAGE);

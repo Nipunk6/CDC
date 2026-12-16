@@ -41,6 +41,7 @@ import PageHeader from "@/components/shared/pageheader";
 import { adminApi } from "@/lib/adminapi";
 import { adminUpload } from "@/lib/adminupload";
 import { splitIdentifiers } from "@/components/admin/posting/bulkshortlistdialog";
+import { UPLOADS } from "@/lib/constants";
 
 /**
  * Student Categories for Placement (Superset parity S8.4): CDC-defined categories such as a minor or a double major,
@@ -308,7 +309,7 @@ function CategoryMembers({ category, onEdit, onDelete, onChanged, onError }) {
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
             <Button variant="outlined" component="label" startIcon={<UploadFileIcon />}>
               {file ? file.name : "…or upload .xlsx/.csv (roll numbers in the first column)"}
-              <input hidden type="file" accept=".xlsx,.xls,.csv" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              <input hidden type="file" accept={UPLOADS.spreadsheet_import.accept} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
             </Button>
             <Button variant="contained" onClick={assign} disabled={busy || (!file && splitIdentifiers(text).length === 0)}>
               Add to category

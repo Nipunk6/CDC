@@ -19,6 +19,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
+use App\Support\FrontendUrl;
+use App\Services\FileUploadService;
 
 class CompanyAuthController extends Controller
 {
@@ -44,7 +46,7 @@ class CompanyAuthController extends Controller
             'postal_address' => ['nullable', 'string', 'max:1000'],
             'employee_count' => ['nullable', 'integer', 'min:1', 'max:10000000'],
             'sector' => ['required', 'string', 'max:255'],
-            'company_logo' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'company_logo' => array_merge(['required'], FileUploadService::rules('company_logo')),
 
             'recruiter_name' => ['required', 'string', 'max:255', "regex:/^[\\pL\\s'.-]+$/u"],
             'recruiter_designation' => ['required', 'string', 'max:255'],
@@ -351,7 +353,7 @@ class CompanyAuthController extends Controller
     /** SEC-003: tell the owner of an existing account that someone tried to register with their address. */
     private function notifyRegisteredOwner(string $email): void
     {
-        $frontendUrl = rtrim((string) config('app.frontend_url'), '/');
+        $frontendUrl = FrontendUrl::base();
         $subject = 'You already have a CDC portal account';
 
         $sent = $this->mail->send($email, new PortalNoticeMail(
@@ -396,7 +398,7 @@ class CompanyAuthController extends Controller
 
     private function renderRecruiterVerificationResult(string $status, string $message, ?string $email = null)
     {
-        $frontendUrl = rtrim((string) config('app.frontend_url'), '/');
+        $frontendUrl = FrontendUrl::base();
         $query = [
             'verify_status' => $status,
             'verify_message' => $message,
