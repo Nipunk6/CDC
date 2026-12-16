@@ -107,13 +107,13 @@ class Phase3SettingsTest extends TestCase
     public function test_mis_api_connection_is_for_super_admins_and_its_secret_is_write_only_and_encrypted(): void
     {
         $this->admin();
-        $this->patchJson('/api/admin/settings', ['mis' => ['api' => ['base_url' => 'https://mis.example.ac.in/api']]])
-            ->assertStatus(403)->assertJsonPath('message', 'Only a super admin can change the MIS API connection.');
-        $this->patchJson('/api/admin/settings', ['mis' => ['api' => ['secret' => 'S3cret-Token-Value']]])->assertStatus(403);
+        $this->patchJson('/api/admin/settings/mis-api', ['mis' => ['api' => ['base_url' => 'https://mis.example.ac.in/api']]])
+            ->assertStatus(403)->assertJsonPath('message', 'Only a super admin can do this.');
+        $this->patchJson('/api/admin/settings/mis-api', ['mis' => ['api' => ['secret' => 'S3cret-Token-Value']]])->assertStatus(403);
 
         $this->admin(super: true);
-        $this->patchJson('/api/admin/settings', ['mis' => ['api' => ['base_url' => 'http://mis.example.ac.in/api']]])->assertStatus(422); // https only
-        $response = $this->patchJson('/api/admin/settings', ['mis' => ['api' => [
+        $this->patchJson('/api/admin/settings/mis-api', ['mis' => ['api' => ['base_url' => 'http://mis.example.ac.in/api']]])->assertStatus(422); // https only
+        $response = $this->patchJson('/api/admin/settings/mis-api', ['mis' => ['api' => [
             'base_url' => 'https://mis.example.ac.in/api', 'auth_type' => 'bearer', 'secret' => 'S3cret-Token-Value',
             'field_map' => ['admission_no' => 'roll_no', 'cgpa' => 'current_cgpa'],
         ]]])->assertOk();
@@ -123,7 +123,7 @@ class Phase3SettingsTest extends TestCase
 
         // Saving the same map again changes nothing (no second audit row), whatever order the database returns it in.
         $before = AuditLog::count();
-        $this->patchJson('/api/admin/settings', ['mis' => ['api' => ['field_map' => ['cgpa' => 'current_cgpa', 'admission_no' => 'roll_no']]]])->assertOk();
+        $this->patchJson('/api/admin/settings/mis-api', ['mis' => ['api' => ['field_map' => ['cgpa' => 'current_cgpa', 'admission_no' => 'roll_no']]]])->assertOk();
         $this->assertSame($before, AuditLog::count());
         $this->assertTrue($response->json('mis_api_secret_set'));
 
@@ -143,7 +143,7 @@ class Phase3SettingsTest extends TestCase
 
         // Clearing the secret.
         $this->admin(super: true);
-        $this->patchJson('/api/admin/settings', ['mis' => ['api' => ['secret' => null]]])->assertOk()->assertJsonPath('mis_api_secret_set', false);
+        $this->patchJson('/api/admin/settings/mis-api', ['mis' => ['api' => ['secret' => null]]])->assertOk()->assertJsonPath('mis_api_secret_set', false);
         $this->assertNull(app(SettingsService::class)->getSecret('mis.api.secret'));
     }
 }

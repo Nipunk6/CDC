@@ -487,8 +487,10 @@ class AuthorizationMatrixTest extends TestCase
         $action = $route->getActionName();
         // Super-admin-only actions: managing admins, and (Phase 3 P0.5) downloading the login log.
         // Staff roles: roles and per-person access are super-admin only (own access/profile are not).
-        $superOnly = (str_contains($action, 'AdminAccessController') && ! preg_match('/@(me|profile|updateProfile)$/', $action))
-            || str_contains($action, 'AdminManagementController') || str_ends_with($action, 'AdminLoginLogController@export');
+        // Upgrade 1.1: super-admin-only = what the `staff` middleware enforces (a SUPER rule, or no rule, in StaffPermissions).
+        $staffRule = \App\Support\StaffPermissions::ruleFor($route->methods()[0], $route->uri());
+        $superOnly = in_array('staff', $route->gatherMiddleware(), true)
+            && ($staffRule === null || $staffRule['permission'] === \App\Support\StaffPermissions::SUPER);
 
         $class = match (true) {
             ! $auth => $signed ? 'public(signed)' : 'public',

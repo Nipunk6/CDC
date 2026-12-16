@@ -1,5 +1,6 @@
 import { getSession } from "next-auth/react";
 import { signOutOnUnauthorized } from "@/lib/signoutonunauthorized";
+import { apiError } from "@/lib/apierror";
 
 const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
@@ -26,7 +27,7 @@ export async function adminUpload(path, formData, method = "POST") {
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     signOutOnUnauthorized(response.status, "/auth/login/admin");
-    throw new Error(payload.message ?? "Upload failed.");
+    throw apiError(response.status, payload, "Upload failed.");
   }
   return payload;
 }
@@ -40,7 +41,7 @@ export async function adminBlobUrl(path) {
   if (!response.ok) {
     signOutOnUnauthorized(response.status, "/auth/login/admin");
     const payload = await response.json().catch(() => ({}));
-    throw new Error(payload.message ?? "Could not load the file.");
+    throw apiError(response.status, payload, "Could not load the file.");
   }
   return URL.createObjectURL(await response.blob());
 }

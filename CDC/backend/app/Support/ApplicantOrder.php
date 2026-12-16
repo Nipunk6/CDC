@@ -9,7 +9,7 @@ use Illuminate\Support\Collection;
 /**
  * Company applicant lists sorted by CGPA (owner request 2026-10-19, P3-D54). Without a sort the list keeps the order
  * of applying. Students with no CGPA on record always come last; equal CGPAs are ordered by roll number. The company
- * page sorts the same way (frontend `sortByCgpa`), so its downloads match what is on screen.
+ * page asks for the same order from GET .../applicants, so its downloads match what is on screen.
  */
 final class ApplicantOrder
 {

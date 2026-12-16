@@ -301,6 +301,36 @@ final class BlockingPolicy
         return $cleared;
     }
 
+    /** How the stored `block_scope` values are shown. */
+    public const SCOPE_LABELS = [
+        'all' => 'Completely — every placement',
+        'internships_only' => 'Internships only — full-time open',
+    ];
+
+    /**
+     * What a selection under this offer category means, worded for the admin floating it and for a student about to
+     * apply (the screens only show these; the rule lives here).
+     *
+     * @return array{admin: string, student: string}
+     */
+    public function consequence(string $offerType): array
+    {
+        return match (self::MATRIX[$offerType] ?? null) {
+            'all' => [
+                'admin' => 'Selected students are blocked from all further placement and internship opportunities in every placement they are registered for.',
+                'student' => 'If you are selected, CDC policy blocks you from all further placement and internship opportunities in the placements you are registered for.',
+            ],
+            'internships_only' => [
+                'admin' => 'Selected students are blocked from further internship opportunities; full-time opportunities stay open.',
+                'student' => 'If you are selected, CDC policy blocks you from further internship opportunities; full-time opportunities stay open to you.',
+            ],
+            default => [
+                'admin' => 'A selection under this category does not block the student.',
+                'student' => 'A selection under this category does not block you from other opportunities.',
+            ],
+        };
+    }
+
     /** Sentence for the offer mail. */
     public function describe(string $scope): string
     {

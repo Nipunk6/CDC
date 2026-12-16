@@ -44,6 +44,7 @@ final class PostingPresenter
             // Float-time offer category (QA F-004): Full-Time, Intern + Full-Time, Internship, Intern + performance PPO.
             'offer_type' => $posting->offerType(),
             'offer_label' => Offer::LABELS[$posting->offerType()] ?? $posting->offerType(),
+            'offer_consequence' => app(\App\Services\BlockingPolicy::class)->consequence($posting->offerType())['student'],
             'title' => $posting->title(),
             'designation' => (string) ($data[$isInf ? 'internshipDesignation' : 'jobDesignation'] ?? ''),
             'location' => (string) ($data[$isInf ? 'internshipLocation' : 'jobLocation'] ?? ''),

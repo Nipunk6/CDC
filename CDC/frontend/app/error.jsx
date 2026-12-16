@@ -1,44 +1,22 @@
 "use client";
 
 import { useEffect } from "react";
-import { Box, Button, Stack, Typography } from "@mui/material";
+import ErrorState, { useHomeLink } from "@/components/shared/errorstate";
 
-export default function GlobalRouteError({
-  error,
-  reset,
-}) {
+// Route error boundary: a page crashed while showing. Upgrade 1.3: same look as the 404 and 403 screens.
+export default function GlobalRouteError({ error, reset }) {
+  const home = useHomeLink();
+
   useEffect(() => {
     console.error("Route error boundary caught an error:", error);
   }, [error]);
 
   return (
-    <Box
-      sx={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        p: 3,
-        bgcolor: "background.default",
-      }}
-    >
-      <Stack spacing={2.5} sx={{ maxWidth: 560, textAlign: "center" }}>
-        <Typography variant="h4" color="primary.main">
-          Something went wrong
-        </Typography>
-        <Typography color="text.secondary">
-          We could not complete this request. Please try again, or return to the
-          dashboard.
-        </Typography>
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5}>
-          <Button variant="contained" fullWidth onClick={reset}>
-            Try Again
-          </Button>
-          <Button variant="outlined" fullWidth href="/">
-            Go Home
-          </Button>
-        </Stack>
-      </Stack>
-    </Box>
+    <ErrorState
+      code="500"
+      title="This page could not be shown"
+      message="Something went wrong while loading it. Try again; if it keeps happening, tell the CDC office what you were doing."
+      actions={[{ label: "Try again", onClick: reset }, home]}
+    />
   );
 }

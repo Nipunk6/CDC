@@ -65,19 +65,6 @@ const OVERALL = {
   in_process: { label: "In process", color: "default" },
 };
 
-export function overallStatus(application, rounds) {
-  if (application.offer_here) return "offered";
-  let latest = null;
-  for (const round of rounds) {
-    const cell = application.results?.[round.id];
-    if (cell?.published && cell.result !== "pending") {
-      if (cell.result === "rejected") return "not_selected";
-      latest = cell.result;
-    }
-  }
-  return latest === "waitlisted" ? "on_hold" : "in_process";
-}
-
 function ResultCell({ cell, onRemoveDraft }) {
   if (!cell) return <Typography variant="caption" color="text.disabled">—</Typography>;
 
@@ -191,19 +178,10 @@ export default function PipelineTab({ posting, onMessage, onChanged }) {
   // "M candidates" is the stage's pool (pool_count); rows written for live applicants outside it (addenda, D70(b)
   // warnings) are counted separately, the same split as the stage page (L8). The pool of a later stage is everyone
   // published as shortlisted in the stage before it (PipelineService::pool).
-  const outsidePool = (index) => {
-    // The server's count is the definition (AdminPipelineController::show); the local fallback mirrors it.
-    if (typeof data.rounds[index]?.outside_pool_count === "number") return data.rounds[index].outside_pool_count;
-    if (index === 0) return 0;
-    const round = data.rounds[index];
-    const previous = data.rounds[index - 1];
-    return (data.applications ?? []).filter((a) => {
-      const prev = a.results?.[previous.id];
-      return a.results?.[round.id] && !(prev?.published && prev.result === "selected");
-    }).length;
-  };
+  // The server's count is the definition (AdminPipelineController::show).
+  const outsidePool = (index) => data.rounds[index]?.outside_pool_count ?? 0;
   const statusCounts = (data.applications ?? []).reduce((acc, a) => {
-    const key = overallStatus(a, data.rounds);
+    const key = a.overall_status;
     acc[key] = (acc[key] ?? 0) + 1;
     return acc;
   }, {});
@@ -325,7 +303,7 @@ export default function PipelineTab({ posting, onMessage, onChanged }) {
                   </Stack>
                 </TableCell>
                 <TableCell>
-                  <Chip size="small" color={OVERALL[overallStatus(a, data.rounds)].color} label={OVERALL[overallStatus(a, data.rounds)].label} />
+                  <Chip size="small" color={OVERALL[a.overall_status].color} label={OVERALL[a.overall_status].label} />
                 </TableCell>
                 {data.rounds.map((round) => (
                   <TableCell key={round.id}>

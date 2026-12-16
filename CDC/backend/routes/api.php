@@ -106,6 +106,7 @@ Route::middleware(['auth:sanctum', 'active'])->prefix('calendar/overrides')->gro
 });
 
 Route::middleware(['auth:sanctum', 'active'])->get('/programme-branches', [EligibilityCatalogueController::class, 'programmeBranches']);
+Route::middleware(['auth:sanctum', 'active'])->get('/meta', [EligibilityCatalogueController::class, 'meta']);
 
 Route::middleware(['auth:sanctum', 'active', 'role:admin'])->get('/admin/ping', function () {
     return response()->json([
@@ -311,6 +312,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin', 'staff'])->prefix('ad
 
     Route::get('/settings', [AdminSettingsController::class, 'index']);
     Route::patch('/settings', [AdminSettingsController::class, 'update']);
+    Route::patch('/settings/mis-api', [AdminSettingsController::class, 'updateMisApi']);
     Route::post('/settings/logo', [AdminSettingsController::class, 'uploadLogo']);
     Route::delete('/settings/logo', [AdminSettingsController::class, 'deleteLogo']);
 

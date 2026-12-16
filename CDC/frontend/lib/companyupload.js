@@ -1,5 +1,6 @@
 import { getSession } from "next-auth/react";
 import { signOutOnUnauthorized } from "@/lib/signoutonunauthorized";
+import { apiError } from "@/lib/apierror";
 
 const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
@@ -21,9 +22,7 @@ export async function companyUpload(path, formData) {
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
     signOutOnUnauthorized(response.status, "/auth/login/recruiter");
-    const error = new Error(payload.message ?? "Upload failed.");
-    error.payload = payload;
-    throw error;
+    throw apiError(response.status, payload, "Upload failed.");
   }
   return payload;
 }

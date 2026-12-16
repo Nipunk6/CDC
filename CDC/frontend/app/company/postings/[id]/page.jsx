@@ -45,7 +45,6 @@ import PageHeader from "@/components/shared/pageheader";
 import { companyApi } from "@/lib/companyapi";
 import { companyDownload } from "@/lib/companydownload";
 import { formatDateTime, postingStatusLabel, statusColor, titleCase } from "@/lib/format";
-import { cgpaQuery, nextCgpaDirection, sortByCgpa } from "@/lib/applicantorder";
 import ProposalUploadDialog from "@/components/company/proposaluploaddialog";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
 
@@ -71,11 +70,24 @@ export default function CompanyPostingDetailPage({ params }) {
   const [busy, setBusy] = useState(false);
   const [stageMenu, setStageMenu] = useState(null); // { anchor, round } of a stage's download menu
 
+  // CGPA sort (P3-D54): kept in the address (?sort=cgpa&dir=desc|asc); no sort = order of applying. The backend sorts
+  // (App\Support\ApplicantOrder) both this list and the downloads; the header only cycles default → desc → asc.
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const cgpaDir = searchParams.get("sort") === "cgpa" ? (searchParams.get("dir") === "asc" ? "asc" : "desc") : null;
+  const cgpaQuery = (direction) => (direction ? `sort=cgpa&dir=${direction}` : "");
+  const setCgpaDir = (direction) => {
+    const query = cgpaQuery(direction);
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
+  const nextCgpaDirection = (direction) => (direction === null ? "desc" : direction === "desc" ? "asc" : null);
+
   const load = useCallback(async () => {
     try {
       const [p, a, pr] = await Promise.all([
         companyApi(`/company/postings/${id}`),
-        companyApi(`/company/postings/${id}/applicants`),
+        companyApi(`/company/postings/${id}/applicants${cgpaDir ? `?${cgpaQuery(cgpaDir)}` : ""}`),
         companyApi(`/company/postings/${id}/proposals`),
       ]);
       setPosting(p.posting);
@@ -86,7 +98,7 @@ export default function CompanyPostingDetailPage({ params }) {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load this job profile.");
     }
-  }, [id]);
+  }, [id, cgpaDir]);
 
   useEffect(() => {
     void load();
@@ -94,16 +106,6 @@ export default function CompanyPostingDetailPage({ params }) {
 
   const questions = useMemo(() => Object.fromEntries((posting?.questions ?? []).map((q) => [q.id, q.question])), [posting]);
 
-  // CGPA sort (P3-D54): kept in the address (?sort=cgpa&dir=desc|asc); no sort = order of applying. Downloads follow it.
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const cgpaDir = searchParams.get("sort") === "cgpa" ? (searchParams.get("dir") === "asc" ? "asc" : "desc") : null;
-  const setCgpaDir = (direction) => {
-    const query = cgpaQuery(direction);
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-  };
-  const sortedApplicants = useMemo(() => sortByCgpa(applicants, cgpaDir), [applicants, cgpaDir]);
   const withOrder = (url) => {
     const query = cgpaQuery(cgpaDir);
     return query ? `${url}${url.includes("?") ? "&" : "?"}${query}` : url;
@@ -330,7 +332,7 @@ export default function CompanyPostingDetailPage({ params }) {
                       <TableCell colSpan={8 + (posting.rounds?.length ?? 0)}>No applicants yet.</TableCell>
                     </TableRow>
                   )}
-                  {sortedApplicants.map((a) => (
+                  {applicants.map((a) => (
                     <TableRow key={a.application_id} hover>
                       <TableCell sx={{ fontWeight: 600 }}>{a.roll_no}</TableCell>
                       <TableCell>{a.full_name}</TableCell>

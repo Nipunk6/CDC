@@ -274,6 +274,27 @@ class PipelineTest extends TestCase
         $this->assertStringNotContainsString('rank', $this->getJson('/api/student/applications')->getContent());
     }
 
+    /** Upgrade 1.2: the grid's overall Status comes from the server; the page only shows it. */
+    public function test_pipeline_gives_each_applicant_its_overall_status(): void
+    {
+        $this->closeApplications();
+        $url = "/api/admin/postings/{$this->posting->id}/rounds/{$this->round(0)->id}";
+        $this->postJson("$url/results", ['entries' => [
+            ['roll_no' => '22JE0001', 'result' => 'selected'],
+            ['roll_no' => '22JE0002', 'result' => 'waitlisted'],
+            ['roll_no' => '22JE0003', 'result' => 'rejected'],
+        ]])->assertOk();
+        $statuses = fn () => collect($this->getJson("/api/admin/postings/{$this->posting->id}/pipeline")->assertOk()->json('applications'))
+            ->mapWithKeys(fn ($a) => [$a['student']['roll_no'] => $a['overall_status']])->all();
+
+        // Drafts do not count until published.
+        $this->assertSame('in_process', $statuses()['22JE0003']);
+
+        $this->postJson("$url/publish")->assertOk();
+        $now = $statuses();
+        $this->assertSame(['in_process', 'on_hold', 'not_selected', 'in_process'], [$now['22JE0001'], $now['22JE0002'], $now['22JE0003'], $now['22JE0004']]);
+    }
+
     public function test_bringing_back_a_published_rejection_notifies_the_company(): void
     {
         $this->closeApplications();

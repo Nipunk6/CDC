@@ -36,7 +36,7 @@ import AnnouncementFields, { announcementProblem, cleanAnnouncement, defaultAnno
 import StudentCategoryPicker from "@/components/admin/studentcategorypicker";
 import { adminApi } from "@/lib/adminapi";
 import { formatDateTime, fromLocalInput, statusColor, postingStatusLabel, toLocalInput } from "@/lib/format";
-import { offerCategoriesFor } from "@/lib/offerpolicy";
+import useMeta, { offerCategoriesFor } from "@/lib/usemeta";
 
 // 23:59 IST a week from now.
 const defaultDeadline = () => `${toLocalInput(Date.now() + 7 * 24 * 60 * 60 * 1000).slice(0, 10)}T23:59`;
@@ -46,6 +46,7 @@ const defaultDeadline = () => `${toLocalInput(Date.now() + 7 * 24 * 60 * 60 * 10
  * existing posting or a Float button + dialog. Dropped into the Phase 1 admin JNF/INF detail pages.
  */
 export default function FloatDialog({ formType, formId, formStatus, compact = false, onPublished = undefined }) {
+  const meta = useMeta(adminApi);
   const [posting, setPosting] = useState(undefined);
   const [cycles, setCycles] = useState([]);
   const [open, setOpen] = useState(false);
@@ -68,7 +69,7 @@ export default function FloatDialog({ formType, formId, formStatus, compact = fa
   const chooseCycle = (id, list) => {
     setCycleId(id);
     const cycle = list.find((c) => String(c.id) === String(id));
-    setOfferType(cycle ? offerCategoriesFor(cycle.type)[0].value : "");
+    setOfferType(""); // the first category of the cycle is used until another is picked
   };
 
   const loadPosting = useCallback(async () => {
@@ -125,7 +126,8 @@ export default function FloatDialog({ formType, formId, formStatus, compact = fa
   };
 
   const selectedCycle = cycles.find((c) => String(c.id) === cycleId) ?? null;
-  const roleOptions = selectedCycle ? offerCategoriesFor(selectedCycle.type) : [];
+  const roleOptions = selectedCycle ? offerCategoriesFor(meta, selectedCycle.type) : [];
+  const chosenOffer = offerType || roleOptions[0]?.value || "";
 
   const submit = async () => {
     setError(null);
@@ -133,7 +135,7 @@ export default function FloatDialog({ formType, formId, formStatus, compact = fa
       setError("Choose a cycle.");
       return;
     }
-    if (!offerType) {
+    if (!chosenOffer) {
       setError("Choose the type of role.");
       return;
     }
@@ -159,7 +161,7 @@ export default function FloatDialog({ formType, formId, formStatus, compact = fa
           form_type: formType,
           form_id: formId,
           placement_cycle_id: Number(cycleId),
-          offer_type: offerType,
+          offer_type: chosenOffer,
           application_deadline: fromLocalInput(deadline),
           share_contact_details: shareContacts,
           questions: cleaned,
@@ -207,7 +209,7 @@ export default function FloatDialog({ formType, formId, formStatus, compact = fa
               <Typography variant="subtitle2" fontWeight={700} gutterBottom>
                 Type of role
               </Typography>
-              <RadioGroup row value={offerType} onChange={(e) => setOfferType(e.target.value)}>
+              <RadioGroup row value={chosenOffer} onChange={(e) => setOfferType(e.target.value)}>
                 {roleOptions.map((option) => (
                   <FormControlLabel key={option.value} value={option.value} control={<Radio />} label={option.label} />
                 ))}

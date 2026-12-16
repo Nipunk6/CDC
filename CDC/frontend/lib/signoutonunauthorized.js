@@ -10,7 +10,8 @@ let signingOut = false;
  * @param {string} loginPath where to land after signing out, e.g. "/auth/login/admin"
  */
 export function signOutOnUnauthorized(status, loginPath) {
-  if (status !== 401 || typeof window === "undefined" || signingOut) return;
+  // 419 = session expired (upgrade 1.3); the login page then says why the person was signed out.
+  if ((status !== 401 && status !== 419) || typeof window === "undefined" || signingOut) return;
   signingOut = true;
-  void signOut({ callbackUrl: loginPath });
+  void signOut({ callbackUrl: `${loginPath}?reason=expired` });
 }

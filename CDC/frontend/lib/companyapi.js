@@ -1,5 +1,6 @@
 import { getSession } from "next-auth/react";
 import { signOutOnUnauthorized } from "@/lib/signoutonunauthorized";
+import { apiError } from "@/lib/apierror";
 
 const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
@@ -24,7 +25,7 @@ export async function companyApi(path, init) {
   if (!response.ok) {
     signOutOnUnauthorized(response.status, "/auth/login/recruiter");
     const payload = (await response.json().catch(() => ({})));
-    throw new Error(payload.message ?? "Request failed.");
+    throw apiError(response.status, payload, "Request failed.");
   }
 
   return (await response.json());
@@ -53,7 +54,7 @@ export async function companyFileUpload(file) {
   if (!response.ok) {
     signOutOnUnauthorized(response.status, "/auth/login/recruiter");
     const payload = (await response.json().catch(() => ({})));
-    throw new Error(payload.message ?? "Upload failed.");
+    throw apiError(response.status, payload, "Upload failed.");
   }
 
   return (await response.json());
@@ -84,7 +85,7 @@ export async function companyLogoUpload(
   if (!response.ok) {
     signOutOnUnauthorized(response.status, "/auth/login/recruiter");
     const payload = (await response.json().catch(() => ({})));
-    throw new Error(payload.message ?? "Logo upload failed.");
+    throw apiError(response.status, payload, "Logo upload failed.");
   }
 
   return (await response.json());

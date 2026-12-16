@@ -43,7 +43,7 @@ class AdminSettingsController extends Controller
         'reminders.channels.*' => ['string', 'distinct', 'in:app,email'],
     ];
 
-    /** Keys only a super admin may change: they decide where student data and the API secret are sent. */
+    /** Keys only a super admin may change (PATCH /settings/mis-api): they decide where student data and the API secret are sent. */
     private const SUPER_ONLY_PREFIX = 'mis.api.';
 
     private const MIS_SECRET = 'mis.api.secret';
@@ -81,27 +81,35 @@ class AdminSettingsController extends Controller
 
     public function update(Request $request): JsonResponse
     {
-        $rules = array_map(fn (array $rules) => array_merge(['sometimes'], $rules), self::EDITABLE)
+        return $this->save($request, misApi: false);
+    }
+
+    /** PATCH /settings/mis-api: super admins only (StaffPermissions rule), since it decides where student data goes. */
+    public function updateMisApi(Request $request): JsonResponse
+    {
+        return $this->save($request, misApi: true);
+    }
+
+    /** Each route writes only its own keys: the MIS API keys on the super-only route, every other key on the general one. */
+    private function save(Request $request, bool $misApi): JsonResponse
+    {
+        $editable = array_filter(self::EDITABLE, fn (string $key) => str_starts_with($key, self::SUPER_ONLY_PREFIX) === $misApi, ARRAY_FILTER_USE_KEY);
+        $rules = array_map(fn (array $rules) => array_merge(['sometimes'], $rules), $editable)
             + self::ITEM_RULES
-            + [self::MIS_SECRET => ['sometimes', 'nullable', 'string', 'max:2000']];
+            + ($misApi ? [self::MIS_SECRET => ['sometimes', 'nullable', 'string', 'max:2000']] : []);
         $validated = $request->validate($rules);
 
         /** @var array<string, mixed> $changes setting key => new value, for the keys that were sent */
         $changes = [];
-        foreach (array_keys(self::EDITABLE) as $key) {
+        foreach (array_keys($editable) as $key) {
             if (Arr::has($validated, $key)) {
                 $changes[$key] = $this->normalise($key, Arr::get($validated, $key));
             }
         }
-        $secretSent = Arr::has($validated, self::MIS_SECRET);
+        $secretSent = $misApi && Arr::has($validated, self::MIS_SECRET);
 
         if ($changes === [] && ! $secretSent) {
             return response()->json(['message' => 'Nothing to update.'], 422);
-        }
-
-        $touchesMisApi = $secretSent || collect($changes)->keys()->contains(fn (string $key) => str_starts_with($key, self::SUPER_ONLY_PREFIX));
-        if ($touchesMisApi && ! $request->user()->is_super_admin) {
-            return response()->json(['message' => 'Only a super admin can change the MIS API connection.'], 403);
         }
 
         if (array_key_exists('mis.api.field_map', $changes) && ($problem = $this->fieldMapProblem($changes['mis.api.field_map']))) {

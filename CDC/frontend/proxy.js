@@ -20,20 +20,21 @@ export default auth((req) => {
     return NextResponse.redirect(loginUrl);
   }
 
+  // Signed in, but this is another role's portal: explain instead of silently landing on the home page (upgrade 1.3).
   if (isAdminRoute && role !== "admin") {
-    return NextResponse.redirect(new URL("/", req.url));
+    return NextResponse.redirect(new URL("/forbidden", req.url));
   }
 
   if (isCompanyRoute && role !== "company") {
-    return NextResponse.redirect(new URL("/", req.url));
+    return NextResponse.redirect(new URL("/forbidden", req.url));
   }
 
   if (isStudentRoute && role !== "student") {
-    return NextResponse.redirect(new URL("/", req.url));
+    return NextResponse.redirect(new URL("/forbidden", req.url));
   }
 
   if (isMentorRoute && role !== "mentor") {
-    return NextResponse.redirect(new URL("/", req.url));
+    return NextResponse.redirect(new URL("/forbidden", req.url));
   }
 
   if (isAuthRoute && session) {

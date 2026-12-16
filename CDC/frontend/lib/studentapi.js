@@ -1,4 +1,5 @@
 import { getSession } from "next-auth/react";
+import { apiError } from "@/lib/apierror";
 
 const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
@@ -11,7 +12,7 @@ function reportAuthFailure(status, payload) {
   if (typeof window === "undefined") return;
   if (status === 403 && /suspended/i.test(payload?.message ?? "")) {
     window.dispatchEvent(new Event(SUSPENDED_EVENT));
-  } else if (status === 401) {
+  } else if (status === 401 || status === 419) {
     window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
   }
 }
@@ -37,10 +38,7 @@ export async function studentApi(path, init) {
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
     reportAuthFailure(response.status, payload);
-    const error = new Error(payload.message ?? "Request failed.");
-    error.status = response.status;
-    error.payload = payload;
-    throw error;
+    throw apiError(response.status, payload, "Request failed.");
   }
 
   return await response.json();
@@ -67,9 +65,7 @@ export async function studentUpload(path, formData) {
   if (!response.ok) {
     reportAuthFailure(response.status, payload);
     // Same error shape as studentApi, so callers can map per-field `errors` (e.g. survey questions, L20).
-    const error = new Error(payload.message ?? "Upload failed.");
-    error.status = response.status;
-    error.payload = payload;
+    const error = apiError(response.status, payload, "Upload failed.");
     error.errors = payload.errors ?? null;
     throw error;
   }
@@ -92,7 +88,7 @@ export async function studentBlobUrl(path) {
   if (!response.ok) {
     const payload = await response.json().catch(() => ({}));
     reportAuthFailure(response.status, payload);
-    throw new Error(payload.message ?? "Could not load the file.");
+    throw apiError(response.status, payload, "Could not load the file.");
   }
 
   return URL.createObjectURL(await response.blob());

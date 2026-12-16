@@ -41,12 +41,12 @@ import StudentQuickView from "@/components/admin/studentquickview";
 import EmailStudentsSwitch from "@/components/admin/emailstudentsswitch";
 import { adminApi } from "@/lib/adminapi";
 import { formatMoney } from "@/lib/format";
-import { BLOCK_SCOPE_LABEL } from "@/lib/offerpolicy";
+import useMeta from "@/lib/usemeta";
 
 // A student's name opens the quick-view drawer (Superset parity S4.3).
 const nameButtonSx = { border: 0, p: 0, bgcolor: "transparent", color: "primary.main", cursor: "pointer", textAlign: "left", font: "inherit", fontWeight: 600 };
 
-const scopeLabel = (scope) => (scope ? `Blocks ${BLOCK_SCOPE_LABEL[scope].toLowerCase()}` : "No block");
+const scopeLabel = (labels, scope) => (scope && labels[scope] ? `Blocks ${labels[scope].toLowerCase()}` : "No block");
 
 const rowFrom = (item, offerTypes) => {
   const type = item.suggested.offer_type;
@@ -67,6 +67,7 @@ const rowFrom = (item, offerTypes) => {
  * The announcement console (spec M7.5): final-round selections → offer type, CTC/stipend, block → publish.
  */
 export default function AdminResultsPage({ params }) {
+  const meta = useMeta(adminApi);
   const { id } = use(params);
   const [data, setData] = useState(null);
   const [rows, setRows] = useState({});
@@ -255,7 +256,7 @@ export default function AdminResultsPage({ params }) {
                     onChange={(e) => update(item.application_id, { block: e.target.checked, overridden: true })}
                   />
                 }
-                label={row?.block ? scopeLabel(row.block_scope) : "No block"}
+                label={row?.block ? scopeLabel(meta.block_scope_labels, row.block_scope) : "No block"}
               />
               {row?.block && (
                 <Select
@@ -265,8 +266,8 @@ export default function AdminResultsPage({ params }) {
                   onChange={(e) => update(item.application_id, { block_scope: e.target.value, overridden: true })}
                   sx={{ display: "block", mt: 0.5 }}
                 >
-                  <MenuItem value="all">{BLOCK_SCOPE_LABEL.all}</MenuItem>
-                  <MenuItem value="internships_only">{BLOCK_SCOPE_LABEL.internships_only}</MenuItem>
+                  <MenuItem value="all">{meta.block_scope_labels.all}</MenuItem>
+                  <MenuItem value="internships_only">{meta.block_scope_labels.internships_only}</MenuItem>
                 </Select>
               )}
             </TableCell>

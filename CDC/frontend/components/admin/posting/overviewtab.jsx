@@ -28,7 +28,7 @@ import { adminApi } from "@/lib/adminapi";
 import { formatDate, formatDateTime, formatMoney, fromLocalInput, postingStatusLabel, toLocalInput } from "@/lib/format";
 import LinkIcon from "@mui/icons-material/Link";
 import ForwardToInboxIcon from "@mui/icons-material/ForwardToInbox";
-import { offerCategoriesFor, selectionConsequence } from "@/lib/offerpolicy";
+import useMeta, { offerCategoriesFor } from "@/lib/usemeta";
 import ProcessStatusCard from "@/components/admin/posting/processstatuscard";
 import { NotifyStudentsButton } from "@/components/admin/posting/announcementfields";
 
@@ -46,6 +46,7 @@ const Stat = ({ label, value, color }) => (
 );
 
 export default function OverviewTab({ posting, onChanged, onMessage }) {
+  const meta = useMeta(adminApi);
   const [deadline, setDeadline] = useState(toLocalInput(posting.application_deadline));
   const [share, setShare] = useState(Boolean(posting.share_contact_details));
   const [offerType, setOfferType] = useState(posting.offer_type);
@@ -219,14 +220,14 @@ export default function OverviewTab({ posting, onChanged, onMessage }) {
                 <FormControl fullWidth disabled={!editable || busy}>
                   <InputLabel id="overview-offer-type">Offer category</InputLabel>
                   <Select labelId="overview-offer-type" label="Offer category" value={offerType ?? ""} onChange={(e) => setOfferType(e.target.value)}>
-                    {offerCategoriesFor(posting.placement_cycle?.type).map((category) => (
+                    {offerCategoriesFor(meta, posting.placement_cycle?.type).map((category) => (
                       <MenuItem key={category.value} value={category.value}>
                         {category.label}
                       </MenuItem>
                     ))}
                   </Select>
                   <Typography variant="caption" color="text.secondary" sx={{ mt: 0.75 }}>
-                    {selectionConsequence(offerType)}
+                    {meta.offer_consequences[offerType]?.admin}
                   </Typography>
                 </FormControl>
                 {posting.is_scheduled && (

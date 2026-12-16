@@ -64,6 +64,7 @@ class AdminPipelineController extends Controller
             ]),
             'applications' => $applications->map(fn (Application $a) => [
                 'id' => $a->id,
+                'overall_status' => $this->overallStatus($a, $offers->get($a->student_profile_id, collect())->contains('application_id', $a->id), $rounds),
                 'student' => $a->studentProfile,
                 'resume' => $a->resume,
                 'resume_url' => $a->resume?->previewUrl(),
@@ -87,6 +88,30 @@ class AdminPipelineController extends Controller
             ]),
             'accepts_applications' => $jobPosting->acceptsApplications(),
         ]);
+    }
+
+    /**
+     * The progress grid's overall Status (upgrade 1.2, was computed on the page): an offer here = offered; any published
+     * rejection = not selected; else the latest published decision, where waitlisted = on hold; otherwise in process.
+     */
+    private function overallStatus(Application $application, bool $offerHere, $rounds): string
+    {
+        if ($offerHere) {
+            return 'offered';
+        }
+        $results = $application->roundResults->keyBy('posting_round_id');
+        $latest = null;
+        foreach ($rounds as $round) {
+            $result = $results->get($round->id);
+            if ($result && $result->isPublished() && $result->result !== 'pending') {
+                if ($result->result === 'rejected') {
+                    return 'not_selected';
+                }
+                $latest = $result->result;
+            }
+        }
+
+        return $latest === 'waitlisted' ? 'on_hold' : 'in_process';
     }
 
     /**

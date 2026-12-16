@@ -29,7 +29,6 @@ import {
 
 import { studentApi } from "@/lib/studentapi";
 import { formatDateTime } from "@/lib/format";
-import { studentConsequence } from "@/lib/offerpolicy";
 import { countdown } from "@/components/student/postingcard";
 
 const resumeLabel = (resume) =>
@@ -247,7 +246,7 @@ export default function ApplyPanel({ posting, onChanged }) {
           ) : (
             <>
               <Alert severity="info" variant="outlined">
-                {studentConsequence(posting.offer_type)}
+                {posting.offer_consequence}
               </Alert>
               <Button
                 variant="contained"

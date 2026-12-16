@@ -46,10 +46,6 @@ class AdminLoginLogController extends Controller
 
     public function export(Request $request): StreamedResponse|JsonResponse
     {
-        if (! $request->user()->is_super_admin) {
-            return response()->json(['message' => 'Only a super admin can download the login log.'], 403);
-        }
-
         $filters = $this->filters($request);
         $rows = $this->query($request->user(), $filters)->limit(self::EXPORT_LIMIT)->get();
 

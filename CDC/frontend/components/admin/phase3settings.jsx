@@ -24,12 +24,13 @@ import {
 import { adminApi } from "@/lib/adminapi";
 
 // Phase 3 settings sections of the Admin hub (P0.3, S22): Reminders, Rules, Login log, MIS API, and the sender-pool
-// choice shown inside the Mail tab. Each section saves only its own keys through PATCH /admin/settings.
+// choice shown inside the Mail tab. Each section saves only its own keys through PATCH /admin/settings
+// (the MIS API section through the super-admin-only PATCH /admin/settings/mis-api).
 
-async function saveSettings(payload, onSaved, onError, setBusy) {
+async function saveSettings(payload, onSaved, onError, setBusy, path = "/admin/settings") {
   setBusy(true);
   try {
-    const response = await adminApi("/admin/settings", { method: "PATCH", body: JSON.stringify(payload) });
+    const response = await adminApi(path, { method: "PATCH", body: JSON.stringify(payload) });
     onSaved(response.settings, response.message, response);
   } catch (e) {
     onError(e instanceof Error ? e.message : "Failed to save settings.");
@@ -268,9 +269,10 @@ export function MisApiTab({ settings, secretSet, onSaved, onError }) {
       },
       onError,
       setBusy,
+      "/admin/settings/mis-api",
     );
 
-  const removeSecret = () => saveSettings({ mis: { api: { secret: null } } }, onSaved, onError, setBusy);
+  const removeSecret = () => saveSettings({ mis: { api: { secret: null } } }, onSaved, onError, setBusy, "/admin/settings/mis-api");
 
   return (
     <>

@@ -152,6 +152,7 @@ function LoginForm({ type }) {
   const searchParams = useSearchParams();
   // SEC-005: only a same-site path is honoured after login (see lib/safecallbackurl.js).
   const callbackUrl = searchParams.get("callbackUrl");
+  const sessionExpired = searchParams.get("reason") === "expired";
 
   // Validate the type parameter
   const variant = type === "admin" ? "admin" : type === "student" ? "student" : type === "mentor" ? "mentor" : "recruiter";
@@ -430,6 +431,12 @@ function LoginForm({ type }) {
                 Enter your credentials to access your dashboard
               </Typography>
             </Box>
+
+            {sessionExpired && !error && (
+              <Alert severity="info" sx={{ borderRadius: 2 }}>
+                Your session has expired. Sign in again to continue.
+              </Alert>
+            )}
 
             {error && (
               <Alert severity="error" sx={{ borderRadius: 2 }}>

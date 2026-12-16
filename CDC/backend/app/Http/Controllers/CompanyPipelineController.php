@@ -75,11 +75,13 @@ class CompanyPipelineController extends Controller
         $this->authorizePosting($request, $jobPosting);
 
         $share = $jobPosting->share_contact_details;
+        $order = ApplicantOrder::fromRequest($request); // upgrade 1.2: the list is sorted here, the page only shows it
         $applications = $jobPosting->applications()
             ->where('status', 'applied')
             ->with(['studentProfile', 'resume', 'roundResults' => fn ($q) => $q->where(fn ($v) => $v->whereNotNull('published_at')->orWhereNotNull('published_result'))])
             ->orderBy('applied_at')
             ->get();
+        $applications = ApplicantOrder::byCgpa($applications, $order)->values();
 
         return response()->json([
             'share_contact_details' => $share,

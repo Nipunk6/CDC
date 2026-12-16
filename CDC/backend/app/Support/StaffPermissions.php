@@ -180,12 +180,15 @@ final class StaffPermissions
         ['*', 'proposals/*', 'proposals', 'verify'],
 
         // Settings
+        // The MIS API connection decides where student data and the API secret go: super admins only.
+        ['*', 'settings/mis-api', self::SUPER, 'write'],
         ['GET', 'settings', 'settings', 'read'],
         ['*', 'settings*', 'settings', 'write'],
         ['*', 'programme-branches*', 'settings', 'write'],
         ['GET', 'export-templates*', 'excel_templates', 'read'],
         ['*', 'export-templates*', 'excel_templates', 'write'],
         ['GET', 'audit-logs', 'audit_log', 'read'],
+        ['GET', 'login-logs/export', self::SUPER, 'read'],
         ['GET', 'login-logs*', 'login_log', 'read'],
     ];
 

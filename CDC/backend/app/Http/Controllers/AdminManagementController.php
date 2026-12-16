@@ -22,10 +22,6 @@ class AdminManagementController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        if (!$request->user()->is_super_admin) {
-            return response()->json(['message' => 'Unauthorized.'], 403);
-        }
-
         $admins = User::where('role', 'admin')->orderByDesc('is_super_admin')->orderBy('name')->get();
 
         return response()->json([
@@ -39,10 +35,6 @@ class AdminManagementController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        if (!$request->user()->is_super_admin) {
-            return response()->json(['message' => 'Unauthorized.'], 403);
-        }
-
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email:rfc', 'max:255', 'unique:users,email'],
@@ -79,9 +71,6 @@ class AdminManagementController extends Controller
     /** Resend the staff invitation (a new set-password link) while the person has not set a password yet. */
     public function resendInvitation(Request $request, User $user): JsonResponse
     {
-        if (!$request->user()->is_super_admin) {
-            return response()->json(['message' => 'Unauthorized.'], 403);
-        }
         if ($user->role !== 'admin' || $user->is_super_admin) {
             return response()->json(['message' => 'Only invited staff can be sent an invitation.'], 422);
         }
@@ -102,10 +91,6 @@ class AdminManagementController extends Controller
      */
     public function update(Request $request, User $user): JsonResponse
     {
-        if (!$request->user()->is_super_admin) {
-            return response()->json(['message' => 'Unauthorized.'], 403);
-        }
-
         if ($user->role !== 'admin') {
             return response()->json(['message' => 'Only admin users can be edited here.'], 422);
         }
@@ -147,10 +132,6 @@ class AdminManagementController extends Controller
 
     public function destroy(Request $request, User $user): JsonResponse
     {
-        if (!$request->user()->is_super_admin) {
-            return response()->json(['message' => 'Unauthorized.'], 403);
-        }
-
         if ($user->role !== 'admin') {
             return response()->json(['message' => 'Cannot delete non-admin user.'], 422);
         }

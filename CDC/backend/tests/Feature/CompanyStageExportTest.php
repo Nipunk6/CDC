@@ -138,6 +138,12 @@ class CompanyStageExportTest extends TestCase
         $this->assertSame(['22JE0001', '22JE0004', '22JE0005', '22JE0002', '22JE0003'], $this->rolls($this->get($applicants.'?sort=cgpa&dir=asc')->assertOk()));
         $this->assertSame(['22JE0002', '22JE0004', '22JE0001', '22JE0003'], $this->rolls($this->get($stage.'&sort=cgpa&dir=desc')->assertOk()));
 
+        // The on-screen list is sorted by the same rule on the server (upgrade 1.2); the page only displays it.
+        $list = "/api/company/postings/{$this->posting->id}/applicants";
+        $this->assertSame(['22JE0002', '22JE0004', '22JE0005', '22JE0001', '22JE0003'], $this->getJson($list.'?sort=cgpa&dir=desc')->assertOk()->json('applicants.*.roll_no'));
+        $this->assertSame(['22JE0001', '22JE0004', '22JE0005', '22JE0002', '22JE0003'], $this->getJson($list.'?sort=cgpa&dir=asc')->assertOk()->json('applicants.*.roll_no'));
+        $this->getJson($list.'?sort=cgpa&dir=up')->assertStatus(422);
+
         $this->getJson($applicants.'?sort=name')->assertStatus(422);
         $this->getJson($applicants.'?sort=cgpa&dir=up')->assertStatus(422);
     }
