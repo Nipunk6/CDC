@@ -14,17 +14,6 @@ import {
 } from "@mui/material";
 import { adminApi } from "@/lib/adminapi";
 
-type NotificationItem = {
-  id: number;
-  title: string;
-  message: string;
-  type: "info" | "success" | "warning" | "error";
-  read_at: string | null;
-  created_at: string;
-};
-
-type NotificationSection = "company" | "alumni_outreach" | "admin_action";
-
 const COMPANY_NOTIFICATION_TITLES = new Set([
   "New Company Registration",
   "New JNF Submission",
@@ -37,17 +26,17 @@ const ALUMNI_NOTIFICATION_TITLES = new Set([
   "Alumni Outreach Submission",
 ]);
 
-const isCompanyNotification = (item: NotificationItem) =>
+const isCompanyNotification = (item) =>
   COMPANY_NOTIFICATION_TITLES.has(item.title);
 
-const isAlumniNotification = (item: NotificationItem) =>
+const isAlumniNotification = (item) =>
   ALUMNI_NOTIFICATION_TITLES.has(item.title);
 
 export default function AdminNotificationsPage() {
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [activeSection, setActiveSection] = useState<NotificationSection>("company");
+  const [notifications, setNotifications] = useState([]);
+  const [activeSection, setActiveSection] = useState("company");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     window.dispatchEvent(
@@ -63,7 +52,7 @@ export default function AdminNotificationsPage() {
       setError(null);
 
       try {
-        const response = await adminApi<{ notifications: NotificationItem[]; unread_count: number }>(
+        const response = await adminApi(
           "/auth/notifications",
         );
         setNotifications(response.notifications);
@@ -79,7 +68,7 @@ export default function AdminNotificationsPage() {
     void run();
   }, []);
 
-  const markAsRead = async (id: number) => {
+  const markAsRead = async (id) => {
     try {
       await adminApi(`/auth/notifications/${id}/read`, { method: "PATCH" });
       setNotifications((prev) =>
@@ -159,7 +148,7 @@ export default function AdminNotificationsPage() {
 
       <Tabs
         value={activeSection}
-        onChange={(_, value: NotificationSection) => setActiveSection(value)}
+        onChange={(_, value) => setActiveSection(value)}
         variant="fullWidth"
       >
         <Tab

@@ -21,33 +21,11 @@ import {
 import GroupsIcon from "@mui/icons-material/Groups";
 import { adminApi } from "@/lib/adminapi";
 
-type AlumniSubmission = {
-  id: number;
-  full_name: string;
-  email: string;
-  country_code: string | null;
-  phone_number: string | null;
-  phone: string | null;
-  graduation_year: number | null;
-  programme: string | null;
-  department: string | null;
-  current_organization: string | null;
-  current_designation: string | null;
-  city: string | null;
-  country: string | null;
-  linkedin_url: string | null;
-  willing_to_mentor: boolean;
-  willing_to_refer: boolean;
-  message: string | null;
-  general_comments: string | null;
-  created_at: string;
-};
-
 export default function AdminAlumniOutreachPage() {
-  const [submissions, setSubmissions] = useState<AlumniSubmission[]>([]);
+  const [submissions, setSubmissions] = useState([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     const run = async () => {
@@ -58,7 +36,7 @@ export default function AdminAlumniOutreachPage() {
         }
 
         const suffix = params.toString() ? `?${params.toString()}` : "";
-        const response = await adminApi<{ submissions: AlumniSubmission[] }>(`/admin/alumni-outreach${suffix}`);
+        const response = await adminApi(`/admin/alumni-outreach${suffix}`);
         setSubmissions(response.submissions ?? []);
       } catch (requestError) {
         setError(requestError instanceof Error ? requestError.message : "Failed to load alumni outreach submissions.");

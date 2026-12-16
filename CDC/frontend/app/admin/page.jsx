@@ -41,47 +41,7 @@ import { greeting, todayLabel } from "@/lib/greeting";
 import PageHeader from "@/components/shared/pageheader";
 import StatTile from "@/components/shared/stattile";
 
-type DashboardData = {
-  stats: {
-    companies_total: number;
-    companies_with_submissions: number;
-    jnf_total: number;
-    jnf_submitted: number;
-    jnf_under_review: number;
-    jnf_accepted: number;
-    jnf_rejected: number;
-    jnf_draft: number;
-    inf_total: number;
-    inf_submitted: number;
-    inf_under_review: number;
-    inf_accepted: number;
-    inf_rejected: number;
-    inf_draft: number;
-    pending_reviews: number;
-  };
-  recent_submissions: {
-    jnfs: Array<{
-      id: number;
-      job_title: string;
-      status: string;
-      updated_at: string;
-      company?: { name: string; logo_url?: string | null };
-      edit_access_requested_at?: string | null;
-      graduating_batch?: string;
-    }>;
-    infs: Array<{
-      id: number;
-      internship_title: string;
-      status: string;
-      updated_at: string;
-      company?: { name: string; logo_url?: string | null };
-      edit_access_requested_at?: string | null;
-      graduating_batch?: string;
-    }>;
-  };
-};
-
-const getStatusIcon = (status: string) => {
+const getStatusIcon = (status) => {
   switch (status) {
     case "accepted": return <CheckCircleIcon fontSize="small" />;
     case "submitted": return <HourglassEmptyIcon fontSize="small" />;
@@ -92,8 +52,8 @@ const getStatusIcon = (status: string) => {
 };
 
 export default function AdminPage() {
-  const [data, setData] = useState<DashboardData | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
   const { data: session } = useSession();
   const [hello] = useState(() => greeting());
@@ -103,7 +63,7 @@ export default function AdminPage() {
   useEffect(() => {
     const run = async () => {
       try {
-        const response = await adminApi<DashboardData>("/admin/dashboard");
+        const response = await adminApi("/admin/dashboard");
         setData(response);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Failed to load admin dashboard.");
@@ -267,7 +227,7 @@ export default function AdminPage() {
                                 icon={getStatusIcon(jnf.status) || undefined}
                                 label={jnf.status.replace("_", " ")}
                                 size="small"
-                                color={statusColor(jnf.status) as "success" | "warning" | "info" | "error" | "default"}
+                                color={statusColor(jnf.status)}
                                 variant="outlined"
                               />
                               {jnf.status === "submitted" && jnf.edit_access_requested_at && (
@@ -354,7 +314,7 @@ export default function AdminPage() {
                                 icon={getStatusIcon(inf.status) || undefined}
                                 label={inf.status.replace("_", " ")}
                                 size="small"
-                                color={statusColor(inf.status) as "success" | "warning" | "info" | "error" | "default"}
+                                color={statusColor(inf.status)}
                                 variant="outlined"
                               />
                               {inf.status === "submitted" && inf.edit_access_requested_at && (

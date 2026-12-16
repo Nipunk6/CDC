@@ -20,53 +20,7 @@ import BusinessIcon from "@mui/icons-material/Business";
 import { adminApi } from "@/lib/adminapi";
 import CompanyHistoryPanel from "@/components/admin/companyhistorypanel";
 
-type ContactBlock = {
-  name?: string | null;
-  designation?: string | null;
-  email?: string | null;
-  mobile?: string | null;
-  landline?: string | null;
-};
-
-type Company = {
-  id: number;
-  name: string;
-  industry: string | null;
-  sector: string | null;
-  website: string | null;
-  postal_address: string | null;
-  employee_count: number | null;
-  hr_name: string;
-  hr_designation: string | null;
-  hr_email: string;
-  hr_phone: string | null;
-  hr_alt_phone: string | null;
-  head_talent_contact: ContactBlock | null;
-  primary_contact: ContactBlock | null;
-  secondary_contact: ContactBlock | null;
-  category_org_type: string | null;
-  date_of_establishment: string | null;
-  annual_turnover: string | null;
-  linkedin_url: string | null;
-  industry_sector_tags: string[] | null;
-  mnc_hq_country_city: string | null;
-  nature_of_business: string | null;
-  company_description: string | null;
-  logo_url?: string | null;
-};
-
-type CompanySummary = {
-  jnf_total: number;
-  jnf_pending: number;
-  jnf_accepted: number;
-  jnf_rejected: number;
-  inf_total: number;
-  inf_pending: number;
-  inf_accepted: number;
-  inf_rejected: number;
-};
-
-function profileValue(value: string | number | null | undefined): string {
+function profileValue(value) {
   if (value === null || value === undefined || value === "") {
     return "-";
   }
@@ -74,7 +28,7 @@ function profileValue(value: string | number | null | undefined): string {
   return String(value);
 }
 
-function ContactSummary({ title, contact }: { title: string; contact: ContactBlock | null | undefined }) {
+function ContactSummary({ title, contact }) {
   return (
     <Box>
       <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1 }}>
@@ -107,11 +61,11 @@ function ContactSummary({ title, contact }: { title: string; contact: ContactBlo
 }
 
 export default function AdminCompanyDetailPage() {
-  const params = useParams<{ id: string }>();
+  const params = useParams();
   const router = useRouter();
-  const [company, setCompany] = useState<Company | null>(null);
-  const [summary, setSummary] = useState<CompanySummary | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [company, setCompany] = useState(null);
+  const [summary, setSummary] = useState(null);
+  const [error, setError] = useState(null);
   // Company History (P3-D55): ?tab=history opens the History & Contacts tab.
   const searchParams = useSearchParams();
   const [tab, setTab] = useState(searchParams.get("tab") === "history" ? "history" : "profile");
@@ -119,10 +73,7 @@ export default function AdminCompanyDetailPage() {
   useEffect(() => {
     const run = async () => {
       try {
-        const response = await adminApi<{
-          company: Company;
-          summary: CompanySummary;
-        }>(`/admin/companies/${params.id}`);
+        const response = await adminApi(`/admin/companies/${params.id}`);
         setCompany(response.company);
         setSummary(response.summary);
       } catch (e) {

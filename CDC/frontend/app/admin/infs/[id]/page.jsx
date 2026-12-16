@@ -13,9 +13,6 @@ import {
   Divider,
   Grid2,
   LinearProgress,
-  List,
-  ListItem,
-  ListItemText,
   Paper,
   Stack,
   TextField,
@@ -26,7 +23,6 @@ import {
 } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import BusinessIcon from "@mui/icons-material/Business";
-import WorkIcon from "@mui/icons-material/Work";
 import SchoolIcon from "@mui/icons-material/School";
 import PaidIcon from "@mui/icons-material/Paid";
 import AssignmentIcon from "@mui/icons-material/Assignment";
@@ -34,142 +30,18 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import PendingIcon from "@mui/icons-material/Pending";
 import CancelIcon from "@mui/icons-material/Cancel";
 import HourglassEmptyIcon from "@mui/icons-material/HourglassEmpty";
+import WorkIcon from "@mui/icons-material/Work";
 import DownloadIcon from "@mui/icons-material/Download";
 import EditIcon from "@mui/icons-material/Edit";
 import { adminApi, adminDownload } from "@/lib/adminapi";
-import { JnfPreview, stripHtml } from "@/components/forms/shared/formpreview";
+import { InfPreview, stripHtml } from "@/components/forms/shared/formpreview";
 import SelectionProcessBuilder from "@/components/forms/shared/selectionprocessbuilder";
-import type { SelectionRound } from "@/components/forms/shared/selectionprocessbuilder";
 import FloatDialog from "@/components/admin/floatdialog";
-import type { ProgrammeEligibility } from "@/components/forms/shared/eligibilitygrid";
-import type { Currency } from "@/components/forms/shared/currencyselector";
 import { statusColor } from "@/lib/statuscolors";
 
-type FormData = {
-  companyProfile?: {
-    name?: string;
-    website?: string;
-    sector?: string;
-    employeeCount?: string;
-    postalAddress?: string;
-    categoryOrgType?: string;
-    dateOfEstablishment?: string;
-    annualTurnover?: string;
-    linkedinUrl?: string;
-    industrySectorTags?: string;
-    mncHqCountryCity?: string;
-    natureOfBusiness?: string;
-    companyDescription?: string;
-    about?: string;
-    industry?: string;
-    logoUrl?: string | null;
-  };
-  jobTitle?: string;
-  jobDesignation?: string;
-  jobLocation?: string;
-  workMode?: string;
-  expectedHires?: string;
-  minimumHires?: string;
-  joiningMonth?: string;
-  skills?: string[];
-  jobDescription?: string;
-  additionalInfo?: string;
-  registrationLink?: string;
-  graduatingBatch?: string;
-  eligibility?: ProgrammeEligibility[];
-  globalCgpa?: string;
-  globalBacklogs?: boolean;
-  genderFilter?: "all" | "male" | "female";
-  slpRequirement?: string;
-  minTenthPercent?: string;
-  minTwelfthPercent?: string;
-  currency?: string;
-  programmeSalaries?: Array<{
-    programme: string;
-    enabled: boolean;
-    ctcAnnual: string;
-    baseSalary: string;
-    takeHome: string;
-  }>;
-  salaryComponents?: {
-    joiningBonus?: string;
-    relocationBonus?: string;
-    retentionBonus?: string;
-    performanceBonus?: string;
-    esops?: string;
-    vestPeriod?: string;
-    stocks?: string;
-    relocationAllowance?: string;
-    medicalAllowance?: string;
-    deductions?: string;
-    bondAmount?: string;
-    bondDuration?: string;
-    bondYears?: string;
-    ctcBreakup?: string;
-  };
-  selectionRounds?: SelectionRound[];
-  teamMembers?: string;
-  roomsRequired?: string;
-  declarations?: {
-    aipc: boolean;
-    shortlistCriteria: boolean;
-    infoVerified: boolean;
-    consentLogo: boolean;
-    confirmAccuracy: boolean;
-    resultsViaCdc: boolean;
-  };
-  signatory?: {
-    name: string;
-    designation: string;
-    date: string;
-  };
-};
+const getHistoryDisplayEmail = (entry) => entry.author_email || "";
 
-type Jnf = {
-  id: number;
-  job_title: string;
-  job_description: string;
-  job_location: string | null;
-  ctc_min: number | null;
-  ctc_max: number | null;
-  vacancies: number | null;
-  application_deadline: string | null;
-  status: string;
-  admin_remarks: string | null;
-  edit_access_requested_at: string | null;
-  edit_access_requested_reason: string | null;
-  form_data?: FormData | string | null;
-  graduating_batch?: string | null;
-  created_at: string;
-  updated_at: string;
-  company?: { 
-    name: string; 
-    hr_name: string; 
-    hr_email: string;
-    website?: string;
-    industry?: string;
-    address?: string;
-    logo_url?: string | null;
-  };
-};
-
-type StatusHistoryEntry = {
-  id: number;
-  old_status: string | null;
-  new_status: string;
-  remarks: string | null;
-  created_at: string;
-  author_email?: string | null;
-  changedBy?: {
-    name?: string;
-    email?: string;
-    role?: string;
-  } | null;
-};
-
-const getHistoryDisplayEmail = (entry: StatusHistoryEntry) => entry.author_email || "";
-
-const getStatusIcon = (status: string) => {
+const getStatusIcon = (status) => {
   switch (status) {
     case "accepted": return <CheckCircleIcon />;
     case "submitted": return <HourglassEmptyIcon />;
@@ -179,7 +51,7 @@ const getStatusIcon = (status: string) => {
   }
 };
 
-const getCurrencySymbol = (currency?: string) => {
+const getCurrencySymbol = (currency) => {
   switch (currency) {
     case "USD": return "$";
     case "EUR": return "€";
@@ -188,10 +60,10 @@ const getCurrencySymbol = (currency?: string) => {
   }
 };
 
-function SectionCard({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
+function SectionCard({ title, icon, children }) {
   return (
     <Card sx={{ mb: 2 }}>
-      <Box sx={{ px: 2, py: 1.5, bgcolor: alpha("#1976d2", 0.05), borderBottom: "1px solid", borderColor: "divider" }}>
+      <Box sx={{ px: 2, py: 1.5, bgcolor: alpha("#9c27b0", 0.05), borderBottom: "1px solid", borderColor: "divider" }}>
         <Stack direction="row" spacing={1} alignItems="center">
           {icon}
           <Typography variant="subtitle1" fontWeight={600}>{title}</Typography>
@@ -202,7 +74,7 @@ function SectionCard({ title, icon, children }: { title: string; icon: React.Rea
   );
 }
 
-function DataRow({ label, value }: { label: string; value: React.ReactNode }) {
+function DataRow({ label, value }) {
   return (
     <Grid2 size={{ xs: 12, sm: 6, md: 4 }}>
       <Typography variant="caption" color="text.secondary" display="block">{label}</Typography>
@@ -211,27 +83,27 @@ function DataRow({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-export default function AdminJnfDetailPage() {
-  const params = useParams<{ id: string }>();
+export default function AdminInfDetailPage() {
+  const params = useParams();
   const router = useRouter();
-  const [jnf, setJnf] = useState<Jnf | null>(null);
-  const [statusHistory, setStatusHistory] = useState<StatusHistoryEntry[]>([]);
+  const [inf, setInf] = useState(null);
+  const [statusHistory, setStatusHistory] = useState([]);
   const [reviewMarked, setReviewMarked] = useState(false);
-  const [reviewedByEmail, setReviewedByEmail] = useState<string | null>(null);
+  const [reviewedByEmail, setReviewedByEmail] = useState(null);
   const [remarks, setRemarks] = useState("");
   const [draftNote, setDraftNote] = useState("");
   const [addingNote, setAddingNote] = useState(false);
   const [editingLatestRemark, setEditingLatestRemark] = useState(false);
-  const [editingRemarkEntryId, setEditingRemarkEntryId] = useState<number | null>(null);
+  const [editingRemarkEntryId, setEditingRemarkEntryId] = useState(null);
   const [editedRemark, setEditedRemark] = useState("");
   const [canEditLatestRemark, setCanEditLatestRemark] = useState(false);
-  const [latestEditableRemarkId, setLatestEditableRemarkId] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [latestEditableRemarkId, setLatestEditableRemarkId] = useState(null);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
   const [editMode, setEditMode] = useState(false);
-  const [editFormData, setEditFormData] = useState<FormData>({});
+  const [editFormData, setEditFormData] = useState({});
   const [savingEdit, setSavingEdit] = useState(false);
   // "Edit" on New Job Profile's preview links here with ?edit=1: open in edit mode once the form has loaded.
   const [editOnLoad, setEditOnLoad] = useState(false);
@@ -239,15 +111,8 @@ export default function AdminJnfDetailPage() {
   useEffect(() => {
     const run = async () => {
       try {
-        const response = await adminApi<{
-          jnf: Jnf;
-          status_history: StatusHistoryEntry[];
-          review_marked?: boolean;
-          reviewed_by_email?: string | null;
-          can_edit_latest_remark?: boolean;
-          latest_editable_remark_id?: number | null;
-        }>(`/admin/jnfs/${params.id}`);
-        setJnf(response.jnf);
+        const response = await adminApi(`/admin/infs/${params.id}`);
+        setInf(response.inf);
         setEditOnLoad(new URLSearchParams(window.location.search).get("edit") === "1");
         setRemarks("");
         setStatusHistory(response.status_history ?? []);
@@ -256,7 +121,7 @@ export default function AdminJnfDetailPage() {
         setCanEditLatestRemark(response.can_edit_latest_remark === true);
         setLatestEditableRemarkId(response.latest_editable_remark_id ?? null);
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Failed to load JNF.");
+        setError(e instanceof Error ? e.message : "Failed to load INF.");
       } finally {
         setLoading(false);
       }
@@ -276,26 +141,19 @@ export default function AdminJnfDetailPage() {
     setAddingNote(true);
 
     try {
-      await adminApi<{ message: string }>(`/admin/jnfs/${params.id}/notes`, {
+      await adminApi(`/admin/infs/${params.id}/notes`, {
         method: "POST",
         body: JSON.stringify({ note }),
       });
       setDraftNote("");
       setSuccess("Draft note added.");
 
-      const refreshed = await adminApi<{
-        jnf: Jnf;
-        status_history: StatusHistoryEntry[];
-        review_marked?: boolean;
-        reviewed_by_email?: string | null;
-        can_edit_latest_remark?: boolean;
-        latest_editable_remark_id?: number | null;
-      }>(`/admin/jnfs/${params.id}`);
+      const refreshed = await adminApi(`/admin/infs/${params.id}`);
 
       setStatusHistory(refreshed.status_history ?? []);
       setReviewMarked(refreshed.review_marked === true);
       setReviewedByEmail(refreshed.reviewed_by_email ?? null);
-      setJnf(refreshed.jnf);
+      setInf(refreshed.inf);
       setCanEditLatestRemark(refreshed.can_edit_latest_remark === true);
       setLatestEditableRemarkId(refreshed.latest_editable_remark_id ?? null);
     } catch (e) {
@@ -305,21 +163,21 @@ export default function AdminJnfDetailPage() {
     }
   };
 
-  const updateStatus = async (status: "draft" | "under_review" | "accepted" | "rejected") => {
+  const updateStatus = async (status) => {
     setError(null);
     setSuccess(null);
 
-    const isDraftReviewAction = status === "under_review" && (jnf?.status === "draft" || reviewMarked);
+    const isDraftReviewAction = status === "under_review" && (inf?.status === "draft" || reviewMarked);
 
     if (['under_review', 'rejected'].includes(status) && !isDraftReviewAction && !remarks.trim()) {
       setError('Admin remarks are required for review or rejection.');
       return;
     }
 
-    const confirmationMessageByStatus: Partial<Record<"draft" | "under_review" | "accepted" | "rejected", string>> = {
-      under_review: isDraftReviewAction ? "Are you sure you want to mark this draft for review?" : "Are you sure you want to grant edit access for this JNF?",
-      accepted: "Are you sure you want to accept this JNF?",
-      rejected: "Are you sure you want to reject this JNF?",
+    const confirmationMessageByStatus = {
+      under_review: isDraftReviewAction ? "Are you sure you want to mark this draft for review?" : "Are you sure you want to grant edit access for this INF?",
+      accepted: "Are you sure you want to accept this INF?",
+      rejected: "Are you sure you want to reject this INF?",
       draft: "Are you sure you want to remove this draft from being marked for review?",
     };
 
@@ -331,31 +189,24 @@ export default function AdminJnfDetailPage() {
     setUpdating(true);
 
     try {
-      const response = await adminApi<{ jnf: Jnf }>(`/admin/jnfs/${params.id}/status`, {
+      const response = await adminApi(`/admin/infs/${params.id}/status`, {
         method: "PATCH",
         body: JSON.stringify({ status, admin_remarks: isDraftReviewAction ? null : (remarks || null) }),
       });
-      setJnf(response.jnf);
-      setSuccess(`JNF marked as ${status.replace("_", " ")}.`);
-      const refreshed = await adminApi<{
-        jnf: Jnf;
-        status_history: StatusHistoryEntry[];
-        review_marked?: boolean;
-        reviewed_by_email?: string | null;
-        can_edit_latest_remark?: boolean;
-        latest_editable_remark_id?: number | null;
-      }>(`/admin/jnfs/${params.id}`);
+      setInf(response.inf);
+      setSuccess(`INF marked as ${status.replace("_", " ")}.`);
+      const refreshed = await adminApi(`/admin/infs/${params.id}`);
       setStatusHistory(refreshed.status_history ?? []);
       setReviewMarked(refreshed.review_marked === true);
       setReviewedByEmail(refreshed.reviewed_by_email ?? null);
-      setJnf(refreshed.jnf);
+      setInf(refreshed.inf);
       setRemarks("");
       setCanEditLatestRemark(refreshed.can_edit_latest_remark === true);
       setLatestEditableRemarkId(refreshed.latest_editable_remark_id ?? null);
       setEditingRemarkEntryId(null);
       setEditedRemark("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to update JNF status.");
+      setError(e instanceof Error ? e.message : "Failed to update INF status.");
     } finally {
       setUpdating(false);
     }
@@ -373,22 +224,15 @@ export default function AdminJnfDetailPage() {
     setEditingLatestRemark(true);
 
     try {
-      await adminApi<{ message: string; remark: string; jnf: Jnf }>(`/admin/jnfs/${params.id}/remarks/latest`, {
+      await adminApi(`/admin/infs/${params.id}/remarks/latest`, {
         method: "PATCH",
         body: JSON.stringify({ remark }),
       });
 
-      const refreshed = await adminApi<{
-        jnf: Jnf;
-        status_history: StatusHistoryEntry[];
-        review_marked?: boolean;
-        reviewed_by_email?: string | null;
-        can_edit_latest_remark?: boolean;
-        latest_editable_remark_id?: number | null;
-      }>(`/admin/jnfs/${params.id}`);
+      const refreshed = await adminApi(`/admin/infs/${params.id}`);
 
-      setJnf(refreshed.jnf);
-      setRemarks(refreshed.jnf.admin_remarks ?? remark);
+      setInf(refreshed.inf);
+      setRemarks(refreshed.inf.admin_remarks ?? remark);
       setStatusHistory(refreshed.status_history ?? []);
       setReviewMarked(refreshed.review_marked === true);
       setReviewedByEmail(refreshed.reviewed_by_email ?? null);
@@ -408,16 +252,16 @@ export default function AdminJnfDetailPage() {
     return (
       <Box sx={{ py: 4 }}>
         <LinearProgress />
-        <Typography textAlign="center" mt={2}>Loading JNF details...</Typography>
+        <Typography textAlign="center" mt={2}>Loading INF details...</Typography>
       </Box>
     );
   }
 
   // Parse form_data
-  const formData: FormData = jnf?.form_data
-    ? typeof jnf.form_data === "string"
-      ? JSON.parse(jnf.form_data)
-      : jnf.form_data
+  const formData = inf?.form_data
+    ? typeof inf.form_data === "string"
+      ? JSON.parse(inf.form_data)
+      : inf.form_data
     : {};
 
   const displayData = editMode ? editFormData : formData;
@@ -425,20 +269,17 @@ export default function AdminJnfDetailPage() {
   const selectedBranches = (displayData.eligibility ?? []).flatMap((p) =>
     p.branches.filter((b) => b.selected).map((b) => `${b.branch} (${p.programme})`)
   );
-  const enabledSalaries = (formData.programmeSalaries ?? []).filter((s) => s.enabled);
-  const editableSalaries = editMode
-    ? (editFormData.programmeSalaries ?? formData.programmeSalaries ?? [])
-    : (formData.programmeSalaries ?? []);
+  const enabledStipends = (formData.programmeStipends ?? []).filter((s) => s.enabled);
   const enabledRounds = (formData.selectionRounds ?? []).filter((r) => r.enabled);
   const companyProfile = formData.companyProfile;
-  const isDraftFlow = (jnf?.status ?? "") === "draft" || reviewMarked;
+  const isDraftFlow = (inf?.status ?? "") === "draft" || reviewMarked;
   const draftNotes = statusHistory.filter((entry) => typeof entry.remarks === "string" && entry.remarks.startsWith("NOTE:"));
   const reviewNotes = statusHistory.filter((entry) => entry.remarks && !entry.remarks.startsWith("NOTE:"));
 
   const startEditing = () => {
     const data = JSON.parse(JSON.stringify(formData));
-    if (data.jobDescription) {
-      data.jobDescription = stripHtml(data.jobDescription);
+    if (data.internshipDescription) {
+      data.internshipDescription = stripHtml(data.internshipDescription);
     }
     if (data.companyProfile?.companyDescription) {
       data.companyProfile.companyDescription = stripHtml(data.companyProfile.companyDescription);
@@ -447,7 +288,7 @@ export default function AdminJnfDetailPage() {
     setEditMode(true);
   };
 
-  if (editOnLoad && jnf) {
+  if (editOnLoad && inf) {
     setEditOnLoad(false);
     startEditing();
   }
@@ -457,11 +298,11 @@ export default function AdminJnfDetailPage() {
     setEditFormData({});
   };
 
-  const updateEditField = (key: keyof FormData, value: unknown) => {
+  const updateEditField = (key, value) => {
     setEditFormData((prev) => ({ ...prev, [key]: value }));
   };
 
-  const toggleBranch = (progIdx: number, branchIdx: number) => {
+  const toggleBranch = (progIdx, branchIdx) => {
     setEditFormData((prev) => {
       const elig = JSON.parse(JSON.stringify(prev.eligibility ?? []));
       if (elig[progIdx]?.branches?.[branchIdx]) {
@@ -476,22 +317,14 @@ export default function AdminJnfDetailPage() {
     setError(null);
     setSuccess(null);
     try {
-      await adminApi(`/admin/jnfs/${params.id}/form-data`, {
+      await adminApi(`/admin/infs/${params.id}/form-data`, {
         method: "PATCH",
         body: JSON.stringify({ form_data: editFormData }),
       });
       setEditMode(false);
       setSuccess("Form data updated. Company has been notified.");
-      // Refresh
-      const refreshed = await adminApi<{
-        jnf: Jnf;
-        status_history: StatusHistoryEntry[];
-        review_marked?: boolean;
-        reviewed_by_email?: string | null;
-        can_edit_latest_remark?: boolean;
-        latest_editable_remark_id?: number | null;
-      }>(`/admin/jnfs/${params.id}`);
-      setJnf(refreshed.jnf);
+      const refreshed = await adminApi(`/admin/infs/${params.id}`);
+      setInf(refreshed.inf);
       setStatusHistory(refreshed.status_history ?? []);
       setReviewMarked(refreshed.review_marked === true);
       setReviewedByEmail(refreshed.reviewed_by_email ?? null);
@@ -519,28 +352,28 @@ export default function AdminJnfDetailPage() {
         <Stack direction={{ xs: "column", md: "row" }} justifyContent="space-between" alignItems={{ md: "center" }} spacing={2}>
           <Stack direction="row" spacing={2} alignItems="center">
             <Avatar 
-              src={jnf?.company?.logo_url || undefined}
-              sx={{ width: 48, height: 48, bgcolor: "background.paper", color: "primary.main", border: 1, borderColor: "divider" }}
+              src={inf?.company?.logo_url || undefined}
+              sx={{ width: 48, height: 48, bgcolor: "background.paper", color: "secondary.main", border: 1, borderColor: "divider" }}
             >
-              {!jnf?.company?.logo_url && <WorkIcon />}
+              {!inf?.company?.logo_url && <SchoolIcon />}
             </Avatar>
             <Box>
               <Typography variant="h5" fontWeight={700}>
-                {formData.jobTitle || jnf?.job_title || "JNF Review"}
+                {formData.internshipTitle || inf?.internship_title || "INF Review"}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                {jnf?.company?.name ?? "Unknown Company"} • Submitted {jnf?.created_at ? new Date(jnf.created_at).toLocaleDateString() : "-"}
+                {inf?.company?.name ?? "Unknown Company"} • Submitted {inf?.created_at ? new Date(inf.created_at).toLocaleDateString() : "-"}
               </Typography>
             </Box>
           </Stack>
           <Stack direction="row" spacing={1} alignItems="center" flexWrap="nowrap">
             <Chip
-              icon={getStatusIcon(jnf?.status ?? "") || undefined}
-              label={(jnf?.status ?? "").replace("_", " ").toUpperCase()}
-              color={statusColor(jnf?.status ?? "") as "success" | "warning" | "info" | "error" | "default"}
+              icon={getStatusIcon(inf?.status ?? "") || undefined}
+              label={(inf?.status ?? "").replace("_", " ").toUpperCase()}
+              color={statusColor(inf?.status ?? "")}
               sx={{ fontWeight: 600 }}
             />
-            {jnf?.status === "submitted" && Boolean(jnf?.edit_access_requested_at) && (
+            {inf?.status === "submitted" && Boolean(inf?.edit_access_requested_at) && (
               <Chip
                 label="EDIT ACCESS REQUIRED"
                 color="error"
@@ -551,17 +384,17 @@ export default function AdminJnfDetailPage() {
             <Button
               variant="outlined"
               startIcon={<ArrowBackIcon />}
-              onClick={() => router.push("/admin/jnfs")}
+              onClick={() => router.push("/admin/infs")}
              
             >
               Back
             </Button>
-            {jnf?.status === "accepted" && (
+            {inf?.status === "accepted" && (
               <Button
                 variant="contained"
                 color="success"
                 startIcon={<DownloadIcon />}
-                onClick={() => void adminDownload(`/admin/jnfs/${jnf.id}/csv`, `accepted-jnf-${jnf.id}.csv`)}
+                onClick={() => void adminDownload(`/admin/infs/${inf.id}/csv`, `accepted-inf-${inf.id}.csv`)}
               >
                 Download CSV
               </Button>
@@ -578,10 +411,10 @@ export default function AdminJnfDetailPage() {
           {reviewedByEmail ? ` Reviewed by: ${reviewedByEmail}` : ""}
         </Alert>
       )}
-      {jnf?.status === "submitted" && jnf.edit_access_requested_at && (
+      {inf?.status === "submitted" && inf.edit_access_requested_at && (
         <Alert severity="error" sx={{ mb: 2 }}>
           Edit access required by company.
-          {jnf.edit_access_requested_reason ? ` Reason: ${jnf.edit_access_requested_reason}` : ""}
+          {inf.edit_access_requested_reason ? ` Reason: ${inf.edit_access_requested_reason}` : ""}
         </Alert>
       )}
 
@@ -598,17 +431,17 @@ export default function AdminJnfDetailPage() {
           {editMode ? (
             <>
               {/* Company Info */}
-              <SectionCard title="Company Information" icon={<BusinessIcon color="primary" />}>
+              <SectionCard title="Company Information" icon={<BusinessIcon color="secondary" />}>
                 <Grid2 container spacing={2}>
-                  <DataRow label="Company Name" value={jnf?.company?.name} />
-                  <DataRow label="HR Name" value={jnf?.company?.hr_name} />
-                  <DataRow label="HR Email" value={jnf?.company?.hr_email} />
-                  <DataRow label="Industry" value={jnf?.company?.industry} />
-                  <DataRow label="Website" value={jnf?.company?.website} />
+                  <DataRow label="Company Name" value={inf?.company?.name} />
+                  <DataRow label="HR Name" value={inf?.company?.hr_name} />
+                  <DataRow label="HR Email" value={inf?.company?.hr_email} />
+                  <DataRow label="Industry" value={inf?.company?.industry} />
+                  <DataRow label="Website" value={inf?.company?.website} />
                 </Grid2>
               </SectionCard>
 
-              <SectionCard title="Submitted Company Profile" icon={<BusinessIcon color="primary" />}>
+              <SectionCard title="Submitted Company Profile" icon={<BusinessIcon color="secondary" />}>
                 <Grid2 container spacing={2}>
                   <DataRow label="Company Name" value={companyProfile?.name} />
                   <DataRow label="Sector" value={companyProfile?.sector} />
@@ -640,62 +473,47 @@ export default function AdminJnfDetailPage() {
                 </Grid2>
               </SectionCard>
 
-              {/* Job Details */}
-              <SectionCard title="Job Details" icon={<WorkIcon color="primary" />}>
+              {/* Internship Details */}
+              <SectionCard title="Internship Details" icon={<SchoolIcon color="secondary" />}>
                 <Stack spacing={2}>
                   <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
-                    <TextField fullWidth label="Job Title" size="small" value={editFormData.jobTitle ?? ""} onChange={(e) => updateEditField("jobTitle", e.target.value)} />
-                    <TextField fullWidth label="Designation" size="small" value={editFormData.jobDesignation ?? ""} onChange={(e) => updateEditField("jobDesignation", e.target.value)} />
+                    <TextField fullWidth label="Internship Title" size="small" value={editFormData.internshipTitle ?? ""} onChange={(e) => updateEditField("internshipTitle", e.target.value)} />
+                    <TextField fullWidth label="Designation" size="small" value={editFormData.internshipDesignation ?? ""} onChange={(e) => updateEditField("internshipDesignation", e.target.value)} />
                   </Stack>
                   <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
-                    <TextField fullWidth label="Location" size="small" value={editFormData.jobLocation ?? ""} onChange={(e) => updateEditField("jobLocation", e.target.value)} />
+                    <TextField fullWidth label="Location" size="small" value={editFormData.internshipLocation ?? ""} onChange={(e) => updateEditField("internshipLocation", e.target.value)} />
                     <TextField fullWidth label="Work Mode" size="small" value={editFormData.workMode ?? ""} onChange={(e) => updateEditField("workMode", e.target.value)} />
                   </Stack>
                   <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
+                    <TextField fullWidth label="Duration (weeks)" size="small" value={editFormData.duration ?? ""} onChange={(e) => updateEditField("duration", e.target.value)} />
                     <TextField fullWidth label="Expected Hires" size="small" value={editFormData.expectedHires ?? ""} onChange={(e) => updateEditField("expectedHires", e.target.value)} />
-                    <TextField fullWidth label="Minimum Hires" size="small" value={editFormData.minimumHires ?? ""} onChange={(e) => updateEditField("minimumHires", e.target.value)} />
                   </Stack>
                   <TextField fullWidth label="Joining Month" size="small" value={editFormData.joiningMonth ?? ""} onChange={(e) => updateEditField("joiningMonth", e.target.value)} />
                   <TextField fullWidth label="Registration Link" size="small" value={editFormData.registrationLink ?? ""} onChange={(e) => updateEditField("registrationLink", e.target.value)} />
-                  <TextField fullWidth label="Job Description" size="small" multiline minRows={3} value={editFormData.jobDescription ?? ""} onChange={(e) => updateEditField("jobDescription", e.target.value)} />
+                  <TextField fullWidth label="Internship Description" size="small" multiline minRows={3} value={editFormData.internshipDescription ?? ""} onChange={(e) => updateEditField("internshipDescription", e.target.value)} />
                   <TextField fullWidth label="Additional Info" size="small" multiline minRows={2} value={editFormData.additionalInfo ?? ""} onChange={(e) => updateEditField("additionalInfo", e.target.value)} />
                 </Stack>
               </SectionCard>
 
               {/* Eligibility */}
-              <SectionCard title="Eligibility Criteria" icon={<SchoolIcon color="primary" />}>
+              <SectionCard title="Eligibility Criteria" icon={<WorkIcon color="secondary" />}>
                 <Stack spacing={2}>
-                  <TextField fullWidth size="small" label="Cutoff CGPA" value={editFormData.globalCgpa ?? ""} onChange={(e) => updateEditField("globalCgpa", e.target.value)} />
-                  <FormControlLabel
-                    control={
-                      <Checkbox
-                        checked={editFormData.globalBacklogs ?? false}
-                        onChange={(e) => updateEditField("globalBacklogs", e.target.checked)}
-                      />
-                    }
-                    label="Backlogs Allowed"
-                  />
-                  <TextField fullWidth size="small" label="Gender Preference" value={editFormData.genderFilter ?? ""} onChange={(e) => updateEditField("genderFilter", e.target.value)} />
-                  <TextField fullWidth size="small" label="SLP Requirement" value={editFormData.slpRequirement ?? ""} onChange={(e) => updateEditField("slpRequirement", e.target.value)} />
+                  <TextField fullWidth label="Minimum CGPA" size="small" value={editFormData.globalCgpa ?? ""} onChange={(e) => updateEditField("globalCgpa", e.target.value)} />
+                  <TextField fullWidth label="Gender Filter" size="small" value={editFormData.genderFilter ?? "all"} onChange={(e) => updateEditField("genderFilter", e.target.value)} />
+                  <FormControlLabel control={<Checkbox checked={editFormData.globalBacklogs ?? false} onChange={(e) => updateEditField("globalBacklogs", e.target.checked)} />} label="Backlogs Allowed" />
                   <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
                     <TextField fullWidth size="small" type="number" label="Min Class X Percentage (blank = none)" value={editFormData.minTenthPercent ?? ""} onChange={(e) => updateEditField("minTenthPercent", e.target.value)} />
                     <TextField fullWidth size="small" type="number" label="Min Class XII Percentage (blank = none)" value={editFormData.minTwelfthPercent ?? ""} onChange={(e) => updateEditField("minTwelfthPercent", e.target.value)} />
                   </Stack>
                   <Typography variant="subtitle2" mt={1}>Eligible Branches</Typography>
-                  {(editFormData.eligibility ?? formData.eligibility ?? []).map((prog, pIdx) => (
-                    <Box key={prog.programme} sx={{ mb: 2, pl: 1, borderLeft: "2px solid", borderColor: "primary.main" }}>
-                      <Typography variant="body2" fontWeight={600} color="primary" mb={1}>{prog.programme}</Typography>
+                  {(editFormData.eligibility ?? []).map((prog, progIdx) => (
+                    <Box key={prog.programme} sx={{ mb: 2, pl: 1, borderLeft: "2px solid", borderColor: "secondary.main" }}>
+                      <Typography variant="body2" fontWeight={600} color="secondary" mb={1}>{prog.programme}</Typography>
                       <Stack direction="row" flexWrap="wrap" gap={1}>
-                        {prog.branches.map((branch, bIdx) => (
+                        {prog.branches.map((branch, branchIdx) => (
                           <FormControlLabel
                             key={branch.branch}
-                            control={
-                              <Checkbox
-                                size="small"
-                                checked={branch.selected}
-                                onChange={() => toggleBranch(pIdx, bIdx)}
-                              />
-                            }
+                            control={<Checkbox size="small" checked={branch.selected} onChange={() => toggleBranch(progIdx, branchIdx)} />}
                             label={<Typography variant="body2">{branch.branch}</Typography>}
                             sx={{ minWidth: 180 }}
                           />
@@ -706,8 +524,8 @@ export default function AdminJnfDetailPage() {
                 </Stack>
               </SectionCard>
 
-              {/* Compensation */}
-              <SectionCard title="Compensation Details" icon={<PaidIcon color="primary" />}>
+              {/* Stipend */}
+              <SectionCard title="Stipend Details" icon={<PaidIcon color="secondary" />}>
                 <Stack spacing={2}>
                   <TextField
                     fullWidth
@@ -716,8 +534,26 @@ export default function AdminJnfDetailPage() {
                     value={editFormData.currency ?? "INR"}
                     onChange={(e) => updateEditField("currency", e.target.value)}
                   />
-                  <Typography variant="subtitle2">Programme-wise Salary</Typography>
-                  {(editFormData.programmeSalaries ?? formData.programmeSalaries ?? []).map((s, idx) => (
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        checked={editFormData.ppoProvision ?? false}
+                        onChange={(e) => updateEditField("ppoProvision", e.target.checked)}
+                      />
+                    }
+                    label="PPO Provision"
+                  />
+                  {editFormData.ppoProvision && (
+                    <TextField
+                      fullWidth
+                      size="small"
+                      label="PPO CTC"
+                      value={editFormData.ppoCtc ?? ""}
+                      onChange={(e) => updateEditField("ppoCtc", e.target.value)}
+                    />
+                  )}
+                  <Typography variant="subtitle2">Programme-wise Stipend</Typography>
+                  {(editFormData.programmeStipends ?? formData.programmeStipends ?? []).map((s, idx) => (
                     <Box key={s.programme}>
                       <Stack direction="row" alignItems="center" spacing={1} mb={1}>
                         <FormControlLabel
@@ -726,9 +562,9 @@ export default function AdminJnfDetailPage() {
                               size="small"
                               checked={s.enabled}
                               onChange={(e) => {
-                                const updated = JSON.parse(JSON.stringify(editFormData.programmeSalaries ?? formData.programmeSalaries ?? []));
+                                const updated = JSON.parse(JSON.stringify(editFormData.programmeStipends ?? formData.programmeStipends ?? []));
                                 updated[idx].enabled = e.target.checked;
-                                updateEditField("programmeSalaries", updated);
+                                updateEditField("programmeStipends", updated);
                               }}
                             />
                           }
@@ -738,105 +574,43 @@ export default function AdminJnfDetailPage() {
                       {s.enabled && (
                         <Stack direction={{ xs: "column", md: "row" }} spacing={1} pl={2}>
                           <TextField
-                            fullWidth size="small" label="CTC Annual"
-                            value={s.ctcAnnual ?? ""}
+                            fullWidth size="small" label="Base Stipend /month"
+                            value={s.baseStipend ?? ""}
                             onChange={(e) => {
-                              const updated = JSON.parse(JSON.stringify(editFormData.programmeSalaries ?? formData.programmeSalaries ?? []));
-                              updated[idx].ctcAnnual = e.target.value;
-                              updateEditField("programmeSalaries", updated);
+                              const updated = JSON.parse(JSON.stringify(editFormData.programmeStipends ?? formData.programmeStipends ?? []));
+                              updated[idx].baseStipend = e.target.value;
+                              updated[idx].total = String((parseInt(e.target.value) || 0) + (parseInt(updated[idx].hra) || 0) + (parseInt(updated[idx].otherAllowances) || 0));
+                              updateEditField("programmeStipends", updated);
                             }}
                           />
                           <TextField
-                            fullWidth size="small" label="Base Salary"
-                            value={s.baseSalary ?? ""}
+                            fullWidth size="small" label="HRA"
+                            value={s.hra ?? ""}
                             onChange={(e) => {
-                              const updated = JSON.parse(JSON.stringify(editFormData.programmeSalaries ?? formData.programmeSalaries ?? []));
-                              updated[idx].baseSalary = e.target.value;
-                              updateEditField("programmeSalaries", updated);
+                              const updated = JSON.parse(JSON.stringify(editFormData.programmeStipends ?? formData.programmeStipends ?? []));
+                              updated[idx].hra = e.target.value;
+                              updated[idx].total = String((parseInt(updated[idx].baseStipend) || 0) + (parseInt(e.target.value) || 0) + (parseInt(updated[idx].otherAllowances) || 0));
+                              updateEditField("programmeStipends", updated);
                             }}
                           />
                           <TextField
-                            fullWidth size="small" label="Take Home"
-                            value={s.takeHome ?? ""}
+                            fullWidth size="small" label="Other Allowances"
+                            value={s.otherAllowances ?? ""}
                             onChange={(e) => {
-                              const updated = JSON.parse(JSON.stringify(editFormData.programmeSalaries ?? formData.programmeSalaries ?? []));
-                              updated[idx].takeHome = e.target.value;
-                              updateEditField("programmeSalaries", updated);
+                              const updated = JSON.parse(JSON.stringify(editFormData.programmeStipends ?? formData.programmeStipends ?? []));
+                              updated[idx].otherAllowances = e.target.value;
+                              updated[idx].total = String((parseInt(updated[idx].baseStipend) || 0) + (parseInt(updated[idx].hra) || 0) + (parseInt(e.target.value) || 0));
+                              updateEditField("programmeStipends", updated);
                             }}
                           />
                         </Stack>
                       )}
                     </Box>
                   ))}
-                  <Typography variant="subtitle2" mt={1}>Additional Compensation Components</Typography>
-                  <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
-                    <TextField fullWidth size="small" label="Joining Bonus"
-                      value={editFormData.salaryComponents?.joiningBonus ?? ""}
-                      onChange={(e) => updateEditField("salaryComponents", { ...(editFormData.salaryComponents ?? {}), joiningBonus: e.target.value })}
-                    />
-                    <TextField fullWidth size="small" label="Retention Bonus"
-                      value={editFormData.salaryComponents?.retentionBonus ?? ""}
-                      onChange={(e) => updateEditField("salaryComponents", { ...(editFormData.salaryComponents ?? {}), retentionBonus: e.target.value })}
-                    />
-                    <TextField fullWidth size="small" label="Performance/Variable Bonus"
-                      value={editFormData.salaryComponents?.performanceBonus ?? ""}
-                      onChange={(e) => updateEditField("salaryComponents", { ...(editFormData.salaryComponents ?? {}), performanceBonus: e.target.value })}
-                    />
-                  </Stack>
-                  <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
-                    <TextField fullWidth size="small" label="ESOPs / Stock Options"
-                      value={editFormData.salaryComponents?.esops ?? ""}
-                      onChange={(e) => updateEditField("salaryComponents", { ...(editFormData.salaryComponents ?? {}), esops: e.target.value })}
-                    />
-                    <TextField fullWidth size="small" label="Vesting Period"
-                      value={editFormData.salaryComponents?.vestPeriod ?? ""}
-                      onChange={(e) => updateEditField("salaryComponents", { ...(editFormData.salaryComponents ?? {}), vestPeriod: e.target.value })}
-                    />
-                    <TextField fullWidth size="small" label="Stocks/RSUs"
-                      value={editFormData.salaryComponents?.stocks ?? ""}
-                      onChange={(e) => updateEditField("salaryComponents", { ...(editFormData.salaryComponents ?? {}), stocks: e.target.value })}
-                    />
-                  </Stack>
-                  <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
-                    <TextField fullWidth size="small" label="Relocation Allowance"
-                      value={editFormData.salaryComponents?.relocationAllowance ?? ""}
-                      onChange={(e) => updateEditField("salaryComponents", { ...(editFormData.salaryComponents ?? {}), relocationAllowance: e.target.value })}
-                    />
-                    <TextField fullWidth size="small" label="Relocation Bonus (Legacy)"
-                      value={editFormData.salaryComponents?.relocationBonus ?? ""}
-                      onChange={(e) => updateEditField("salaryComponents", { ...(editFormData.salaryComponents ?? {}), relocationBonus: e.target.value })}
-                    />
-                    <TextField fullWidth size="small" label="Medical Allowance / Insurance"
-                      value={editFormData.salaryComponents?.medicalAllowance ?? ""}
-                      onChange={(e) => updateEditField("salaryComponents", { ...(editFormData.salaryComponents ?? {}), medicalAllowance: e.target.value })}
-                    />
-                  </Stack>
-                  <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
-                    <TextField fullWidth size="small" label="Deductions (PF, Tax, etc.)"
-                      value={editFormData.salaryComponents?.deductions ?? ""}
-                      onChange={(e) => updateEditField("salaryComponents", { ...(editFormData.salaryComponents ?? {}), deductions: e.target.value })}
-                    />
-                    <TextField fullWidth size="small" label="Bond Amount (if any)"
-                      value={editFormData.salaryComponents?.bondAmount ?? ""}
-                      onChange={(e) => updateEditField("salaryComponents", { ...(editFormData.salaryComponents ?? {}), bondAmount: e.target.value })}
-                    />
-                    <TextField fullWidth size="small" label="Bond Duration"
-                      value={editFormData.salaryComponents?.bondDuration ?? ""}
-                      onChange={(e) => updateEditField("salaryComponents", { ...(editFormData.salaryComponents ?? {}), bondDuration: e.target.value })}
-                    />
-                    <TextField fullWidth size="small" label="Bond (Years) (Legacy)"
-                      value={editFormData.salaryComponents?.bondYears ?? ""}
-                      onChange={(e) => updateEditField("salaryComponents", { ...(editFormData.salaryComponents ?? {}), bondYears: e.target.value })}
-                    />
-                  </Stack>
-                  <TextField fullWidth size="small" label="Detailed CTC Breakup (Optional)" multiline minRows={2}
-                    value={editFormData.salaryComponents?.ctcBreakup ?? ""}
-                    onChange={(e) => updateEditField("salaryComponents", { ...(editFormData.salaryComponents ?? {}), ctcBreakup: e.target.value })}
-                  />
                 </Stack>
               </SectionCard>
 
-              <SectionCard title="Selection Process" icon={<AssignmentIcon color="primary" />}>
+              <SectionCard title="Selection Process" icon={<AssignmentIcon color="secondary" />}>
                 <SelectionProcessBuilder
                   value={editFormData.selectionRounds ?? []}
                   onChange={(rounds) => updateEditField("selectionRounds", rounds)}
@@ -846,22 +620,22 @@ export default function AdminJnfDetailPage() {
           ) : (
             <>
               {/* System/HR Info (Admin only) */}
-              <SectionCard title="Company Information" icon={<BusinessIcon color="primary" />}>
+              <SectionCard title="Company Information" icon={<BusinessIcon color="secondary" />}>
                 <Grid2 container spacing={2}>
-                  <DataRow label="Company Name" value={jnf?.company?.name} />
-                  <DataRow label="HR Name" value={jnf?.company?.hr_name} />
-                  <DataRow label="HR Email" value={jnf?.company?.hr_email} />
-                  <DataRow label="Industry" value={jnf?.company?.industry} />
-                  <DataRow label="Website" value={jnf?.company?.website} />
+                  <DataRow label="Company Name" value={inf?.company?.name} />
+                  <DataRow label="HR Name" value={inf?.company?.hr_name} />
+                  <DataRow label="HR Email" value={inf?.company?.hr_email} />
+                  <DataRow label="Industry" value={inf?.company?.industry} />
+                  <DataRow label="Website" value={inf?.company?.website} />
                 </Grid2>
               </SectionCard>
 
-              {/* Standardized JnfPreview component */}
-              <JnfPreview
+              {/* Standardized InfPreview component */}
+              <InfPreview
                 readOnly={true}
-                companyLogoUrl={jnf?.company?.logo_url || formData.companyProfile?.logoUrl || null}
+                companyLogoUrl={inf?.company?.logo_url || formData.companyProfile?.logoUrl || null}
                 companyProfile={{
-                  name: formData.companyProfile?.name || jnf?.company?.name || "",
+                  name: formData.companyProfile?.name || inf?.company?.name || "",
                   website: formData.companyProfile?.website || "",
                   about: formData.companyProfile?.about || "",
                   industry: formData.companyProfile?.industry || "",
@@ -877,16 +651,16 @@ export default function AdminJnfDetailPage() {
                   natureOfBusiness: formData.companyProfile?.natureOfBusiness || "",
                   companyDescription: formData.companyProfile?.companyDescription || "",
                 }}
-                jobDetails={{
-                  title: formData.jobTitle || jnf?.job_title || "",
-                  designation: formData.jobDesignation || "",
-                  location: formData.jobLocation || jnf?.job_location || "",
+                internshipDetails={{
+                  title: formData.internshipTitle || inf?.internship_title || "",
+                  designation: formData.internshipDesignation || "",
+                  location: formData.internshipLocation || inf?.internship_location || "",
                   workMode: formData.workMode || "onsite",
-                  expectedHires: formData.expectedHires || jnf?.vacancies?.toString() || "",
-                  minimumHires: formData.minimumHires || "",
+                  expectedHires: formData.expectedHires || inf?.vacancies?.toString() || "",
+                  duration: formData.duration || inf?.internship_duration_weeks?.toString() || "",
                   joiningMonth: formData.joiningMonth || "",
                   skills: formData.skills || [],
-                  description: formData.jobDescription || jnf?.job_description || "",
+                  description: formData.internshipDescription || inf?.internship_description || "",
                   registrationLink: formData.registrationLink || "",
                   additionalInfo: formData.additionalInfo || "",
                 }}
@@ -897,24 +671,12 @@ export default function AdminJnfDetailPage() {
                 slpRequirement={formData.slpRequirement || ""}
                 minTenthPercent={formData.minTenthPercent || ""}
                 minTwelfthPercent={formData.minTwelfthPercent || ""}
-                graduatingBatch={formData.graduatingBatch || jnf?.graduating_batch || ""}
-                salary={{
-                  currency: (formData.currency as Currency) || "INR",
-                  programmeSalaries: formData.programmeSalaries || [],
-                  components: {
-                    joiningBonus: formData.salaryComponents?.joiningBonus || "",
-                    retentionBonus: formData.salaryComponents?.retentionBonus || "",
-                    performanceBonus: formData.salaryComponents?.performanceBonus || "",
-                    esops: formData.salaryComponents?.esops || "",
-                    vestPeriod: formData.salaryComponents?.vestPeriod || "",
-                    relocationAllowance: formData.salaryComponents?.relocationAllowance || "",
-                    medicalAllowance: formData.salaryComponents?.medicalAllowance || "",
-                    deductions: formData.salaryComponents?.deductions || "",
-                    bondAmount: formData.salaryComponents?.bondAmount || "",
-                    bondDuration: formData.salaryComponents?.bondDuration || "",
-                    stocks: formData.salaryComponents?.stocks || "",
-                    ctcBreakup: formData.salaryComponents?.ctcBreakup || "",
-                  },
+                graduatingBatch={formData.graduatingBatch || inf?.graduating_batch || ""}
+                stipend={{
+                  currency: (formData.currency) || "INR",
+                  programmeStipends: formData.programmeStipends || [],
+                  ppoProvision: formData.ppoProvision ?? false,
+                  ppoCtc: formData.ppoCtc || "",
                 }}
                 selectionProcess={{
                   rounds: formData.selectionRounds || [],
@@ -948,13 +710,13 @@ export default function AdminJnfDetailPage() {
           }}
         >
           {/* Phase 2: float an accepted form to students (M5.3) */}
-          {jnf && (
+          {inf && (
             <Box sx={{ mt: 2 }}>
-              <FloatDialog formType="jnf" formId={jnf.id} formStatus={jnf.status} />
+              <FloatDialog formType="inf" formId={inf.id} formStatus={inf.status} />
             </Box>
           )}
           <Card sx={{ my: 2 }}>
-            <Box sx={{ px: 2, py: 1.5, bgcolor: "primary.main", color: "white" }}>
+            <Box sx={{ px: 2, py: 1.5, bgcolor: "secondary.main", color: "white" }}>
               <Typography variant="subtitle1" fontWeight={600}>Admin Actions</Typography>
             </Box>
             <CardContent>
@@ -962,9 +724,9 @@ export default function AdminJnfDetailPage() {
                 <Box>
                   <Typography variant="caption" color="text.secondary">Current Status</Typography>
                   <Chip
-                    icon={getStatusIcon(jnf?.status ?? "") || undefined}
-                    label={(jnf?.status ?? "").replace("_", " ").toUpperCase()}
-                    color={statusColor(jnf?.status ?? "") as "success" | "warning" | "info" | "error" | "default"}
+                    icon={getStatusIcon(inf?.status ?? "") || undefined}
+                    label={(inf?.status ?? "").replace("_", " ").toUpperCase()}
+                    color={statusColor(inf?.status ?? "")}
                     sx={{ mt: 0.5, width: "100%" }}
                   />
                 </Box>
@@ -1006,7 +768,7 @@ export default function AdminJnfDetailPage() {
                   <Button
                     variant="outlined"
                     onClick={() => void updateStatus("under_review")}
-                    disabled={updating || reviewMarked || jnf?.status === "under_review"}
+                    disabled={updating || reviewMarked || inf?.status === "under_review"}
                     fullWidth
                   >
                     Grant Edit Access
@@ -1037,28 +799,28 @@ export default function AdminJnfDetailPage() {
                   </Button>
                 )}
 
-                {!reviewMarked && jnf?.status !== "draft" && (
+                {!reviewMarked && inf?.status !== "draft" && (
                   <>
                     <Button
                       variant="contained"
                       color="success"
                       onClick={() => void updateStatus("accepted")}
-                      disabled={updating || jnf?.status === "accepted"}
+                      disabled={updating || inf?.status === "accepted"}
                       fullWidth
                       startIcon={<CheckCircleIcon />}
                     >
-                      Accept JNF
+                      Accept INF
                     </Button>
 
                     <Button
                       variant="contained"
                       color="error"
                       onClick={() => void updateStatus("rejected")}
-                      disabled={updating || jnf?.status === "rejected"}
+                      disabled={updating || inf?.status === "rejected"}
                       fullWidth
                       startIcon={<CancelIcon />}
                     >
-                      Reject JNF
+                      Reject INF
                     </Button>
                   </>
                 )}

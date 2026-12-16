@@ -6,8 +6,6 @@ import {
   Alert,
   Box,
   Button,
-  Card,
-  CardContent,
   Chip,
   Dialog,
   DialogActions,
@@ -40,29 +38,19 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import { adminApi } from "@/lib/adminapi";
 
-interface PolicyDocument {
-  id: number;
-  title: string;
-  type: "pdf" | "link";
-  url: string;
-  is_visible_jnf: boolean;
-  is_visible_inf: boolean;
-  created_at: string;
-}
-
 export default function AdminPolicyDocumentsPage() {
-  const [documents, setDocuments] = useState<PolicyDocument[]>([]);
+  const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
 
   // Form dialog state
   const [openDialog, setOpenDialog] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState(null);
   const [title, setTitle] = useState("");
-  const [type, setType] = useState<"pdf" | "link">("link");
+  const [type, setType] = useState("link");
   const [url, setUrl] = useState("");
-  const [file, setFile] = useState<File | null>(null);
+  const [file, setFile] = useState(null);
   const [isVisibleJnf, setIsVisibleJnf] = useState(true);
   const [isVisibleInf, setIsVisibleInf] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -70,7 +58,7 @@ export default function AdminPolicyDocumentsPage() {
   const fetchDocuments = async () => {
     setLoading(true);
     try {
-      const data = await adminApi<PolicyDocument[]>("/admin/policy-documents");
+      const data = await adminApi("/admin/policy-documents");
       setDocuments(data);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load policy documents.");
@@ -89,7 +77,7 @@ export default function AdminPolicyDocumentsPage() {
     setOpenDialog(true);
   };
 
-  const handleOpenEdit = (doc: PolicyDocument) => {
+  const handleOpenEdit = (doc) => {
     setTitle(doc.title);
     setType(doc.type);
     setUrl(doc.type === "link" ? doc.url : "");
@@ -109,7 +97,7 @@ export default function AdminPolicyDocumentsPage() {
     setIsVisibleInf(true);
   };
 
-  const handleSaveDocument = async (e: React.FormEvent) => {
+  const handleSaveDocument = async (e) => {
     e.preventDefault();
     if (!title.trim()) {
       setError("Document title is required.");
@@ -163,7 +151,7 @@ export default function AdminPolicyDocumentsPage() {
       });
 
       if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { message?: string };
+        const data = (await res.json().catch(() => ({})));
         throw new Error(data.message ?? "Failed to save policy document.");
       }
 
@@ -178,7 +166,7 @@ export default function AdminPolicyDocumentsPage() {
     }
   };
 
-  const handleDelete = async (id: number, docTitle: string) => {
+  const handleDelete = async (id, docTitle) => {
     if (!window.confirm(`Are you sure you want to delete "${docTitle}"?`)) {
       return;
     }
@@ -197,7 +185,7 @@ export default function AdminPolicyDocumentsPage() {
     }
   };
 
-  const handleToggleVisibility = async (doc: PolicyDocument, formType: "jnf" | "inf") => {
+  const handleToggleVisibility = async (doc, formType) => {
     setError(null);
     setSuccess(null);
 
@@ -343,7 +331,7 @@ export default function AdminPolicyDocumentsPage() {
                 <Select
                   value={type}
                   label="Type"
-                  onChange={(e) => setType(e.target.value as "pdf" | "link")}
+                  onChange={(e) => setType(e.target.value)}
                   disabled={saving}
                 >
                   <MenuItem value="link">External URL Link</MenuItem>

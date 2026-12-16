@@ -16,7 +16,6 @@ import {
   MenuItem,
   Paper,
   Select,
-  SelectChangeEvent,
   Stack,
   Table,
   TableBody,
@@ -43,19 +42,7 @@ import DownloadIcon from "@mui/icons-material/Download";
 import { adminApi, adminDownload } from "@/lib/adminapi";
 import { statusColor } from "@/lib/statuscolors";
 
-type JnfItem = {
-  id: number;
-  job_title: string;
-  status: string;
-  review_marked?: boolean;
-  updated_at: string;
-  created_at: string;
-  company?: { name: string; logo_url?: string | null };
-  edit_access_requested_at?: string | null;
-  graduating_batch?: string;
-};
-
-const getStatusIcon = (status: string) => {
+const getStatusIcon = (status) => {
   switch (status) {
     case "accepted": return <CheckCircleIcon fontSize="small" />;
     case "submitted": return <HourglassEmptyIcon fontSize="small" />;
@@ -68,11 +55,11 @@ const getStatusIcon = (status: string) => {
 function JnfQueueContent() {
   const searchParams = useSearchParams();
   const initialStatus = searchParams.get("status") || "all";
-  const [jnfs, setJnfs] = useState<JnfItem[]>([]);
-  const [status, setStatus] = useState<string>(initialStatus);
-  const [selectedYear, setSelectedYear] = useState<string>("all");
+  const [jnfs, setJnfs] = useState([]);
+  const [status, setStatus] = useState(initialStatus);
+  const [selectedYear, setSelectedYear] = useState("all");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     const run = async () => {
@@ -82,7 +69,7 @@ function JnfQueueContent() {
       const query = status === "all" ? "?status=all" : (status === "pending" ? "" : `?status=${encodeURIComponent(status)}`);
 
       try {
-        const response = await adminApi<{ jnfs: JnfItem[] }>(`/admin/jnfs${query}`);
+        const response = await adminApi(`/admin/jnfs${query}`);
         setJnfs(response.jnfs);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Failed to load JNF queue.");
@@ -94,13 +81,13 @@ function JnfQueueContent() {
     void run();
   }, [status]);
 
-  const handleStatusChange = (event: SelectChangeEvent<string>) => {
+  const handleStatusChange = (event) => {
     setStatus(event.target.value);
   };
 
   const currentYear = new Date().getFullYear();
   const staticYears = Array.from({ length: 4 }, (_, i) => String(currentYear + i));
-  const existingYears = jnfs.map((jnf) => jnf.graduating_batch).filter((b): b is string => !!b && b !== "Unknown Batch");
+  const existingYears = jnfs.map((jnf) => jnf.graduating_batch).filter((b) => !!b && b !== "Unknown Batch");
   const availableYears = Array.from(new Set([...staticYears, ...existingYears])).sort((a, b) => b.localeCompare(a));
 
   const filteredJnfs = jnfs.filter(jnf => {
@@ -115,7 +102,7 @@ function JnfQueueContent() {
     }
     acc[batch].push(jnf);
     return acc;
-  }, {} as Record<string, JnfItem[]>);
+  }, {});
 
   // Sort batches descending
   const sortedBatches = Object.keys(groupedJnfs).sort((a, b) => b.localeCompare(a));
@@ -264,7 +251,7 @@ function JnfQueueContent() {
                                 icon={getStatusIcon(jnf.status) || undefined}
                                 label={jnf.status.replace("_", " ")}
                                 size="small"
-                                color={statusColor(jnf.status) as "success" | "warning" | "info" | "error" | "default"}
+                                color={statusColor(jnf.status)}
                                 variant="outlined"
                               />
                               {jnf.review_marked && (

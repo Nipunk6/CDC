@@ -16,7 +16,6 @@ import {
   MenuItem,
   Paper,
   Select,
-  SelectChangeEvent,
   Stack,
   Table,
   TableBody,
@@ -43,19 +42,7 @@ import DownloadIcon from "@mui/icons-material/Download";
 import { adminApi, adminDownload } from "@/lib/adminapi";
 import { statusColor } from "@/lib/statuscolors";
 
-type InfItem = {
-  id: number;
-  internship_title: string;
-  status: string;
-  review_marked?: boolean;
-  updated_at: string;
-  created_at: string;
-  company?: { name: string; logo_url?: string | null };
-  edit_access_requested_at?: string | null;
-  graduating_batch?: string;
-};
-
-const getStatusIcon = (status: string) => {
+const getStatusIcon = (status) => {
   switch (status) {
     case "accepted": return <CheckCircleIcon fontSize="small" />;
     case "submitted": return <HourglassEmptyIcon fontSize="small" />;
@@ -68,11 +55,11 @@ const getStatusIcon = (status: string) => {
 function InfQueueContent() {
   const searchParams = useSearchParams();
   const initialStatus = searchParams.get("status") || "all";
-  const [infs, setInfs] = useState<InfItem[]>([]);
-  const [status, setStatus] = useState<string>(initialStatus);
-  const [selectedYear, setSelectedYear] = useState<string>("all");
+  const [infs, setInfs] = useState([]);
+  const [status, setStatus] = useState(initialStatus);
+  const [selectedYear, setSelectedYear] = useState("all");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     const run = async () => {
@@ -82,7 +69,7 @@ function InfQueueContent() {
       const query = status === "all" ? "?status=all" : (status === "pending" ? "" : `?status=${encodeURIComponent(status)}`);
 
       try {
-        const response = await adminApi<{ infs: InfItem[] }>(`/admin/infs${query}`);
+        const response = await adminApi(`/admin/infs${query}`);
         setInfs(response.infs);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Failed to load INF queue.");
@@ -94,13 +81,13 @@ function InfQueueContent() {
     void run();
   }, [status]);
 
-  const handleStatusChange = (event: SelectChangeEvent<string>) => {
+  const handleStatusChange = (event) => {
     setStatus(event.target.value);
   };
 
   const currentYear = new Date().getFullYear();
   const staticYears = Array.from({ length: 4 }, (_, i) => String(currentYear + i));
-  const existingYears = infs.map((inf) => inf.graduating_batch).filter((b): b is string => !!b && b !== "Unknown Batch");
+  const existingYears = infs.map((inf) => inf.graduating_batch).filter((b) => !!b && b !== "Unknown Batch");
   const availableYears = Array.from(new Set([...staticYears, ...existingYears])).sort((a, b) => b.localeCompare(a));
 
   const filteredInfs = infs.filter(inf => {
@@ -115,7 +102,7 @@ function InfQueueContent() {
     }
     acc[batch].push(inf);
     return acc;
-  }, {} as Record<string, InfItem[]>);
+  }, {});
 
   // Sort batches descending
   const sortedBatches = Object.keys(groupedInfs).sort((a, b) => b.localeCompare(a));
@@ -264,7 +251,7 @@ function InfQueueContent() {
                                 icon={getStatusIcon(inf.status) || undefined}
                                 label={inf.status.replace("_", " ")}
                                 size="small"
-                                color={statusColor(inf.status) as "success" | "warning" | "info" | "error" | "default"}
+                                color={statusColor(inf.status)}
                                 variant="outlined"
                               />
                               {inf.review_marked && (

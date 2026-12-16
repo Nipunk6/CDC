@@ -16,30 +16,19 @@ import {
 import BusinessIcon from "@mui/icons-material/Business";
 import { adminApi } from "@/lib/adminapi";
 
-type CompanyItem = {
-  id: number;
-  name: string;
-  industry: string | null;
-  hr_name: string;
-  hr_email: string;
-  jnfs_count: number;
-  infs_count: number;
-  logo_url?: string | null;
-};
-
 export default function AdminCompaniesPage() {
-  const [companies, setCompanies] = useState<CompanyItem[]>([]);
+  const [companies, setCompanies] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
 
-  const runSearch = async (query?: string) => {
+  const runSearch = async (query) => {
     setLoading(true);
     setError(null);
 
     try {
       const suffix = query ? `?q=${encodeURIComponent(query)}` : "";
-      const response = await adminApi<{ companies: CompanyItem[] }>(
+      const response = await adminApi(
         `/admin/companies${suffix}`,
       );
       setCompanies(response.companies);

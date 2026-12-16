@@ -15,35 +15,24 @@ import * as yup from "yup";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { adminApi } from "@/lib/adminapi";
 
-type AddAdminModalProps = {
-  open: boolean;
-  onClose: () => void;
-  onSuccess: () => void;
-};
-
-type FormData = {
-  name: string;
-  email: string;
-};
-
 const schema = yup.object({
   name: yup.string().required("Name is required"),
   email: yup.string().email("Must be a valid email").required("Email is required"),
 });
 
-export default function AddAdminModal({ open, onClose, onSuccess }: AddAdminModalProps) {
-  const [error, setError] = useState<string | null>(null);
+export default function AddAdminModal({ open, onClose, onSuccess }) {
+  const [error, setError] = useState(null);
 
   const {
     register,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<FormData>({
+  } = useForm({
     resolver: yupResolver(schema),
   });
 
-  const onSubmit = async (data: FormData) => {
+  const onSubmit = async (data) => {
     try {
       setError(null);
       await adminApi("/admin/manage-admins", {
