@@ -31,35 +31,6 @@ export async function companyApi(path, init) {
   return (await response.json());
 }
 
-export async function companyFileUpload(file) {
-  const session = await getSession();
-  const token = session?.accessToken;
-
-  if (!token) {
-    throw new Error("Not authenticated.");
-  }
-
-  const formData = new FormData();
-  formData.append("file", file);
-
-  const response = await fetch(`${API_BASE}/company/uploads`, {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      Authorization: `Bearer ${token}`,
-    },
-    body: formData,
-  });
-
-  if (!response.ok) {
-    signOutOnUnauthorized(response.status, "/auth/login/recruiter");
-    const payload = (await response.json().catch(() => ({})));
-    throw apiError(response.status, payload, "Upload failed.");
-  }
-
-  return (await response.json());
-}
-
 export async function companyLogoUpload(
   file
 ) {
