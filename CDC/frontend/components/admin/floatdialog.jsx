@@ -66,9 +66,8 @@ export default function FloatDialog({ formType, formId, formStatus, compact = fa
   const [announcement, setAnnouncement] = useState(defaultAnnouncement);
 
   // Picking a cycle sets the role: an internship cycle is always "Internship"; a placement cycle starts on Full-Time.
-  const chooseCycle = (id, list) => {
+  const chooseCycle = (id) => {
     setCycleId(id);
-    const cycle = list.find((c) => String(c.id) === String(id));
     setOfferType(""); // the first category of the cycle is used until another is picked
   };
 
@@ -96,7 +95,7 @@ export default function FloatDialog({ formType, formId, formStatus, compact = fa
         // "Add New Job" (S6.1) lands here with ?cycle=<id>: pre-select that placement.
         const remembered = new URLSearchParams(window.location.search).get("cycle");
         const preselect = remembered && usable.some((c) => String(c.id) === remembered) ? remembered : usable.length === 1 ? String(usable[0].id) : "";
-        if (preselect) chooseCycle(preselect, usable);
+        if (preselect) chooseCycle(preselect);
       })
       .catch((e) => setError(e.message));
   }, [open]);
@@ -195,7 +194,7 @@ export default function FloatDialog({ formType, formId, formStatus, compact = fa
           )}
           <FormControl fullWidth>
             <InputLabel id="float-cycle">Choose cycle</InputLabel>
-            <Select labelId="float-cycle" label="Choose cycle" value={cycleId} onChange={(e) => chooseCycle(e.target.value, cycles)}>
+            <Select labelId="float-cycle" label="Choose cycle" value={cycleId} onChange={(e) => chooseCycle(e.target.value)}>
               {cycles.map((cycle) => (
                 <MenuItem key={cycle.id} value={String(cycle.id)}>
                   {cycle.name} · {cycle.type === "internship" ? "Internship" : "Placement"} ({cycle.enrolled_students_count} enrolled)

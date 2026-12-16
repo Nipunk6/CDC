@@ -24,7 +24,6 @@ import {
   Toolbar,
   Typography,
   alpha,
-  useTheme,
 } from "@mui/material";
 import MenuIcon from "@mui/icons-material/Menu";
 import { brand } from "@/lib/theme";
@@ -55,7 +54,6 @@ const programmes = [
 
 export default function Home() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const theme = useTheme();
 
   const navLinks = [
     { label: "Student Login", href: "/auth/login/student", variant: "outlined" },
@@ -339,7 +337,6 @@ export default function Home() {
               >
                 Career Development
                 {" "}
-                {/* <br /> */}
                 Centre
               </Typography>
 

@@ -7,53 +7,17 @@ import {
   Avatar,
   Box,
   Button,
-  Card,
-  CardContent,
   Chip,
-  Grid2,
   LinearProgress,
   Paper,
   Stack,
   Typography,
-  alpha,
 } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import SchoolIcon from "@mui/icons-material/School";
 import { companyApi } from "@/lib/companyapi";
 import { InfPreview } from "@/components/forms/shared/formpreview";
 import { statusColor } from "@/lib/statuscolors";
-
-const getCurrencySymbol = (currency) => {
-  switch (currency) {
-    case "USD": return "$";
-    case "EUR": return "€";
-    case "GBP": return "£";
-    default: return "₹";
-  }
-};
-
-function SectionCard({ title, icon, children }) {
-  return (
-    <Card sx={{ mb: 2 }}>
-      <Box sx={{ px: 2, py: 1.5, bgcolor: alpha("#9c27b0", 0.05), borderBottom: "1px solid", borderColor: "divider" }}>
-        <Stack direction="row" spacing={1} alignItems="center">
-          {icon}
-          <Typography variant="subtitle1" fontWeight={600}>{title}</Typography>
-        </Stack>
-      </Box>
-      <CardContent>{children}</CardContent>
-    </Card>
-  );
-}
-
-function DataRow({ label, value }) {
-  return (
-    <Grid2 size={{ xs: 12, sm: 6, md: 4 }}>
-      <Typography variant="caption" color="text.secondary" display="block">{label}</Typography>
-      <Typography variant="body2" fontWeight={500}>{value || "-"}</Typography>
-    </Grid2>
-  );
-}
 
 export default function ViewInfPage({ params }) {
   const { id } = use(params);
@@ -135,13 +99,6 @@ export default function ViewInfPage({ params }) {
       : inf.form_data
     : {};
 
-  const symbol = getCurrencySymbol(formData.currency);
-  const selectedBranches = (formData.eligibility ?? []).flatMap((p) =>
-    p.branches.filter((b) => b.selected).map((b) => `${b.branch} (${p.programme})`)
-  );
-  const enabledStipends = (formData.programmeStipends ?? []).filter((s) => s.enabled);
-  const enabledRounds = (formData.selectionRounds ?? []).filter((r) => r.enabled);
-  const companyProfile = formData.companyProfile;
 
   return (
     <Box>

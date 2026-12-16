@@ -157,7 +157,6 @@ function PasswordStrengthIndicator({ password, confirmation }) {
     strengthPercent <= 25 ? "Weak" : strengthPercent <= 50 ? "Fair" : strengthPercent < 100 ? "Good" : "Strong";
 
   const confirmMatches = confirmation.length > 0 && password === confirmation;
-  const confirmMismatch = confirmation.length > 0 && password !== confirmation;
 
   if (!password) return null;
 

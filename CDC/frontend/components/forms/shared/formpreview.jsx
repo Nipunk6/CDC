@@ -629,13 +629,6 @@ export function InfPreview({
   readOnly = false,
 }) {
   const symbol = getCurrencySymbol(stipend.currency);
-  const formatCurrency = (val) => {
-    if (!val) return "-";
-    if (/^\d+$/.test(val.trim())) {
-      return `${symbol}${parseInt(val.trim(), 10).toLocaleString()}`;
-    }
-    return val;
-  };
   const selectedBranches = eligibility.flatMap((p) =>
     p.branches.filter((b) => b.selected).map((b) => `${b.branch} (${getDisplayName(p.programme)})${backlogCapLabel(b)}`)
   );

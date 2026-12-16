@@ -60,7 +60,6 @@ export default function CompanyDashboard() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [menuAnchor, setMenuAnchor] = useState(null);
   const [duplicateDialog, setDuplicateDialog] = useState(null);
   const [deleteDialog, setDeleteDialog] = useState(null);
   const [requestingEditAccess, setRequestingEditAccess] = useState(null);

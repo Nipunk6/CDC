@@ -51,15 +51,6 @@ const getStatusIcon = (status) => {
   }
 };
 
-const getCurrencySymbol = (currency) => {
-  switch (currency) {
-    case "USD": return "$";
-    case "EUR": return "€";
-    case "GBP": return "£";
-    default: return "₹";
-  }
-};
-
 function SectionCard({ title, icon, children }) {
   return (
     <Card sx={{ mb: 2 }}>
@@ -264,13 +255,6 @@ export default function AdminInfDetailPage() {
       : inf.form_data
     : {};
 
-  const displayData = editMode ? editFormData : formData;
-  const symbol = getCurrencySymbol(formData.currency);
-  const selectedBranches = (displayData.eligibility ?? []).flatMap((p) =>
-    p.branches.filter((b) => b.selected).map((b) => `${b.branch} (${p.programme})`)
-  );
-  const enabledStipends = (formData.programmeStipends ?? []).filter((s) => s.enabled);
-  const enabledRounds = (formData.selectionRounds ?? []).filter((r) => r.enabled);
   const companyProfile = formData.companyProfile;
   const isDraftFlow = (inf?.status ?? "") === "draft" || reviewMarked;
   const draftNotes = statusHistory.filter((entry) => typeof entry.remarks === "string" && entry.remarks.startsWith("NOTE:"));
