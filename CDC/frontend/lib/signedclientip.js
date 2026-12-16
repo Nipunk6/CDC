@@ -12,7 +12,7 @@ const IP_PATTERN = /^[0-9a-fA-F:.]{2,45}$/;
  * @param {Headers | undefined | null} headers
  * @returns {string | null}
  */
-export function clientIpFromHeaders(headers) {
+function clientIpFromHeaders(headers) {
   const hops = Number.parseInt(process.env.CLIENT_IP_PROXY_HOPS ?? "1", 10);
   const forwarded = (headers?.get?.("x-forwarded-for") ?? "")
     .split(",")

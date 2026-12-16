@@ -25,7 +25,7 @@ import DeleteIcon from "@mui/icons-material/DeleteOutline";
 import { adminApi } from "@/lib/adminapi";
 import useCatalogue from "@/lib/usecatalogue";
 
-export const AUDIENCE_LABELS = {
+const AUDIENCE_LABELS = {
   all: "All students",
   branches: "Programmes / branches",
   cycle: "Students enrolled in a placement",

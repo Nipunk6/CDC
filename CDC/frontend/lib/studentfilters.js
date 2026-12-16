@@ -2,8 +2,8 @@
 // placement's enrolled list (both kept in the URL, and passed on to their "Download as Excel"); the backend rules live
 // in App\Support\StudentDirectoryFilters.
 
-export const ARRAY_KEYS = ["programmes", "branches", "batches", "genders"];
-export const VALUE_KEYS = [
+const ARRAY_KEYS = ["programmes", "branches", "batches", "genders"];
+const VALUE_KEYS = [
   "tenth_min",
   "tenth_max",
   "twelfth_min",

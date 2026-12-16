@@ -26,14 +26,14 @@ import CampaignIcon from "@mui/icons-material/Campaign";
 import { adminApi } from "@/lib/adminapi";
 import useCatalogue from "@/lib/usecatalogue";
 
-export const ANNOUNCE_AUDIENCES = [
+const ANNOUNCE_AUDIENCES = [
   { value: "eligible", label: "Only eligible students" },
   { value: "all", label: "All students" },
   { value: "branches", label: "Specific branches" },
   { value: "programmes", label: "Specific courses" },
 ];
 
-export const defaultTitle = (company, title) => `${company || "The company"}'s ${title || "job profile"} is open for applications`;
+const defaultTitle = (company, title) => `${company || "The company"}'s ${title || "job profile"} is open for applications`;
 
 /** A fresh choice: both channels on, only eligible students (owner request 2026-10-19). */
 export const defaultAnnouncement = () => ({
@@ -42,7 +42,7 @@ export const defaultAnnouncement = () => ({
 });
 
 /** The choice stored on a job profile, ready for the form. */
-export const announcementFrom = (stored) => {
+const announcementFrom = (stored) => {
   const base = defaultAnnouncement();
   if (!stored) return base;
   const channel = (key) => ({

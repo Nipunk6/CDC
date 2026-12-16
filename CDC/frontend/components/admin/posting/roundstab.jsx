@@ -36,7 +36,7 @@ import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import { adminApi } from "@/lib/adminapi";
 import { formatDateTime, fromLocalInput, statusColor, titleCase, toLocalInput } from "@/lib/format";
 
-export const ROUND_TYPES = {
+const ROUND_TYPES = {
   ppt: "Pre-Placement Talk",
   resume: "Resume Shortlisting",
   written_test: "Written Test",

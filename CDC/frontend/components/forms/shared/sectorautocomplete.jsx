@@ -144,5 +144,3 @@ export default function SectorAutocomplete({
     </Box>
   );
 }
-
-export { SECTOR_OPTIONS };

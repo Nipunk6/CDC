@@ -34,10 +34,10 @@ import { useTrackNavigation } from "@/lib/backnavigation";
 //   768-1199px icon rail; the menu button opens the full sidebar as a drawer
 //   < 768px    no sidebar; the menu button opens it as a drawer
 
-export const SIDEBAR_WIDTH = 260;
-export const RAIL_WIDTH = 72;
-export const TOPBAR_HEIGHT = 56;
-export const CONTENT_MAX_WIDTH = 1440;
+const SIDEBAR_WIDTH = 260;
+const RAIL_WIDTH = 72;
+const TOPBAR_HEIGHT = 56;
+const CONTENT_MAX_WIDTH = 1440;
 
 const FROM_TABLET = "@media (min-width:768px)";
 const TABLET_ONLY = "@media (min-width:768px) and (max-width:1199.98px)";
@@ -47,7 +47,7 @@ const RECENT_LIMIT = 5;
 const matches = (item, pathname) => (item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`));
 
 /** The nav item for this path: the longest matching href wins ("/admin/students/invitations" over "/admin/students"). */
-export function findActive(navSections, pathname) {
+function findActive(navSections, pathname) {
   let best = null;
   for (const section of navSections) {
     for (const item of section.items) {

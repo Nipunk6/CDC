@@ -8,7 +8,7 @@ import { adminApi } from "@/lib/adminapi";
 // Staff roles: the signed-in admin's own access (GET /admin/me/access), re-read on every page change so a super
 // admin's change applies at once. The server enforces everything; this only hides what would be refused.
 
-export const LEVEL_RANK = { none: 0, read: 1, verify: 2, write: 3 };
+const LEVEL_RANK = { none: 0, read: 1, verify: 2, write: 3 };
 export const LEVEL_LABELS = { none: "None", read: "Read", verify: "Read and verify", write: "Read and write" };
 
 // Admin pages and the permission each needs to open (longest prefix wins). "super" = super admins only.

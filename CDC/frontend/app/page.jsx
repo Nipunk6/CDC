@@ -38,6 +38,7 @@ import LocationOnIcon from "@mui/icons-material/LocationOn";
 
 import LanguageIcon from "@mui/icons-material/Language";
 import FormatQuoteIcon from "@mui/icons-material/FormatQuote";
+import { CDC_EMAIL, INSTITUTE_URL } from "@/lib/constants";
 
 const programmes = [
   "B.Tech (4 Year)",
@@ -134,7 +135,7 @@ export default function Home() {
             >
               <Box
                 component={Link}
-                href="https://www.iitism.ac.in/"
+                href={INSTITUTE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 sx={{
@@ -153,7 +154,7 @@ export default function Home() {
               </Box>
               <Box
                 component={Link}
-                href="https://www.iitism.ac.in/"
+                href={INSTITUTE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 sx={{
@@ -944,7 +945,7 @@ export default function Home() {
               <Stack spacing={1} mt={1}>
                 <Stack direction="row" spacing={1} alignItems="center">
                   <EmailIcon sx={{ fontSize: 16, color: brand.gold }} />
-                  <Typography variant="body2">cdc@iitism.ac.in</Typography>
+                  <Typography variant="body2">{CDC_EMAIL}</Typography>
                 </Stack>
                 <Stack direction="row" spacing={1} alignItems="center">
                   <PhoneIcon sx={{ fontSize: 16, color: brand.gold }} />

@@ -24,7 +24,7 @@ import SearchIcon from "@mui/icons-material/Search";
  * @typedef {string} Currency
  */
 
-export const currencies = [
+const currencies = [
   { code: "INR", symbol: "₹", name: "Indian Rupee" },
   { code: "USD", symbol: "$", name: "US Dollar" },
   { code: "EUR", symbol: "€", name: "Euro" },

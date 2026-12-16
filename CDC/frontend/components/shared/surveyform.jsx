@@ -29,7 +29,7 @@ import { RichTextEditor } from "@/components/forms/shared";
 import { plainText } from "@/lib/plaintext";
 import { UPLOADS } from "@/lib/constants";
 
-export const FILE_MAX_BYTES = UPLOADS.survey_answer.maxBytes;
+const FILE_MAX_BYTES = UPLOADS.survey_answer.maxBytes;
 
 // Starting answers: a Sequence starts in the listed order, so the student only reorders what they want to move.
 export const initialAnswers = (questions, previous = {}) => {

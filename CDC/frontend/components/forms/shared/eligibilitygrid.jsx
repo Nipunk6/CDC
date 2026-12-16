@@ -276,7 +276,7 @@ export const mergeCustomBranchesIntoProgrammes = (
 };
 
 /** Blank = no cap; otherwise a whole number ≥ 0. */
-export const isValidBacklogCap = (value) => !value || /^\d{1,3}$/.test(value.trim());
+const isValidBacklogCap = (value) => !value || /^\d{1,3}$/.test(value.trim());
 
 /** Blank = no cutoff; otherwise 0–100 with at most two decimals. */
 export const isValidPercent = (value) =>
