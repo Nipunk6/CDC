@@ -535,7 +535,7 @@ class S1StudentAccountsTest extends TestCase
         $this->assertSame($wrongPassword->json(), $this->postJson('/api/auth/login', ['roll_no' => '22JE0100', 'password' => 'Nope12345'])->json());
         $student->user->update(['is_active' => true]);
 
-        // Recorded API behaviour (cross-portal guard is in the frontend auth.ts):
+        // Recorded API behaviour (cross-portal guard is in the frontend auth.js):
         User::factory()->create(['role' => 'admin', 'email' => 'ad@qa.io', 'password' => Hash::make('Kx7-Tmq9-Zr42')]);
         User::factory()->create(['role' => 'company', 'email' => 'co@qa.io', 'password' => Hash::make('Kx7-Tmq9-Zr42')]);
         // an admin / company email typed into the roll-number field does not log in

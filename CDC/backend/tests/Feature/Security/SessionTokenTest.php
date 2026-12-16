@@ -41,7 +41,7 @@ class SessionTokenTest extends TestCase
 
     /**
      * SEC-015 (P-1.12): the NextAuth session must not outlive the 7-day API token. Static check of the frontend source:
-     * the lifetime constant equals Sanctum's expiration, auth.ts uses it as the session maxAge and expires the session
+     * the lifetime constant equals Sanctum's expiration, auth.js uses it as the session maxAge and expires the session
      * from it, and the admin and company API helpers sign out on 401.
      */
     public function test_T4_5_frontend_session_does_not_outlive_api_token(): void
@@ -53,11 +53,11 @@ class SessionTokenTest extends TestCase
         preg_match('/export const API_TOKEN_LIFETIME_SECONDS = (\d+);/', $lifetime, $m);
         $this->assertSame(config('sanctum.expiration') * 60, (int) $m[1], 'same lifetime as config/sanctum.php');
 
-        $auth = file_get_contents($frontend.'/auth.ts');
+        $auth = file_get_contents($frontend.'/auth.js');
         $this->assertStringContainsString('maxAge: API_TOKEN_LIFETIME_SECONDS', $auth);
         $this->assertStringContainsString('apiTokenExpired(', $auth);
 
-        foreach (['lib/adminapi.ts', 'lib/companyapi.ts', 'lib/adminupload.js', 'lib/companydownload.js'] as $helper) {
+        foreach (['lib/adminapi.js', 'lib/companyapi.js', 'lib/adminupload.js', 'lib/companydownload.js'] as $helper) {
             $this->assertStringContainsString('signOutOnUnauthorized(', file_get_contents($frontend.'/'.$helper), $helper);
         }
     }

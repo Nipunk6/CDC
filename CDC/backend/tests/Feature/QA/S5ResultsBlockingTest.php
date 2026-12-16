@@ -547,7 +547,7 @@ class S5ResultsBlockingTest extends TestCase
 
     public function test_T5_4_ctc_prefilled_per_programme_with_name_normalisation_manual_edit_persists_stipend_for_inf(): void
     {
-        // The PHP port of getDisplayName() (salarygrid.tsx).
+        // The PHP port of getDisplayName() (salarygrid.jsx).
         $this->assertTrue(ProgrammeCatalogue::sameProgramme(self::MTECH, 'M.Tech'));
         $this->assertTrue(ProgrammeCatalogue::sameProgramme(self::MTECH, 'M.Tech (2 Year)'));
         $this->assertTrue(ProgrammeCatalogue::sameProgramme(self::BTECH, 'B.Tech / Double Major / Dual Degree'));
