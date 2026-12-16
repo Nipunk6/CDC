@@ -59,6 +59,7 @@ return [
                 $item('mail_log', 'Mail Log', '/admin/mail-logs', 'mail', ['permission' => 'super', 'locked' => true]),
                 $item('upload_log', 'Upload Log', '/admin/uploads', 'upload', ['permission' => 'super', 'locked' => true]),
                 $item('menus', 'Menus', '/admin/menus', 'menu', ['permission' => 'super', 'locked' => true]),
+                $item('archive', 'Archive', '/admin/archive', 'archive', ['permission' => 'super', 'locked' => true]),
                 $item('users', 'Users & Roles', '/admin/users', 'manage_accounts', ['permission' => 'super', 'locked' => true]),
             ],
         ],

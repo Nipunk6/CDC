@@ -18,6 +18,7 @@ const PAGE_PERMISSIONS = [
   ["/admin/mail-logs", "super"],
   ["/admin/uploads", "super"],
   ["/admin/menus", "super"],
+  ["/admin/archive", "super"],
   ["/admin/notifications", null],
   ["/admin/analytics", "dashboard"],
   ["/admin/calendar", "calendar"],

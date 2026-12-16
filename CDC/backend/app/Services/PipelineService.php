@@ -35,7 +35,7 @@ class PipelineService
         $normalised = array_values(array_unique(array_filter(array_map(fn ($r) => strtoupper(trim((string) $r)), $rollNumbers))));
 
         $applications = $posting->applications()
-            ->with('studentProfile:id,roll_no,full_name')
+            ->with('studentProfile:id,roll_no,full_name,branch')
             ->whereHas('studentProfile', fn ($q) => $q->whereIn('roll_no', $normalised))
             ->get()
             ->keyBy(fn (Application $a) => $a->studentProfile->roll_no);

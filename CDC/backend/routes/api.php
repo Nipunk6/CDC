@@ -226,6 +226,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin', 'staff', 'menu'])->pr
     Route::get('/students/{studentProfile}/categories', [AdminStudentCategoryController::class, 'forStudent']);
     // SCPT registry and SPOC assignment (P10.1, P10.2)
     Route::get('/scpt', [AdminScptController::class, 'index']);
+    Route::get('/scpt/search', [AdminScptController::class, 'search']); // upgrade 4.10a
     Route::post('/scpt', [AdminScptController::class, 'store']);
     Route::patch('/scpt/{scptMember}', [AdminScptController::class, 'update']);
     Route::delete('/scpt/{scptMember}', [AdminScptController::class, 'destroy']);
@@ -314,6 +315,11 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin', 'staff', 'menu'])->pr
     Route::get('/uploads/{fileUpload}/download', [\App\Http\Controllers\AdminUploadLogController::class, 'download']);
     Route::get('/menus', [\App\Http\Controllers\MenuController::class, 'index']); // super admin only (upgrade 3.9)
     Route::patch('/menus/{menuItem}', [\App\Http\Controllers\MenuController::class, 'update']);
+    // Archive and export (upgrade 4.12), super admin only
+    Route::get('/archives', [\App\Http\Controllers\AdminArchiveController::class, 'index']);
+    Route::post('/archives', [\App\Http\Controllers\AdminArchiveController::class, 'store']);
+    Route::get('/archives/{archiveExport}/download', [\App\Http\Controllers\AdminArchiveController::class, 'download']);
+    Route::post('/archives/{archiveExport}/purge', [\App\Http\Controllers\AdminArchiveController::class, 'purge']);
     Route::get('/login-logs/export', [\App\Http\Controllers\AdminLoginLogController::class, 'export']);
 
     Route::get('/settings', [AdminSettingsController::class, 'index']);

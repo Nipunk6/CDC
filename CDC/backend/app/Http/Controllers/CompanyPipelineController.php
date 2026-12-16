@@ -253,7 +253,8 @@ class CompanyPipelineController extends Controller
         }
 
         $counts = ['shortlist' => count($report['shortlist']), 'waitlist' => count($report['waitlist'])];
-        $answer = ['shortlisted' => $counts['shortlist'], 'on_hold' => $counts['waitlist'], 'blank' => $report['blank'], 'errors' => $report['errors']];
+        $answer = ['shortlisted' => $counts['shortlist'], 'on_hold' => $counts['waitlist'], 'blank' => $report['blank'], 'errors' => $report['errors'],
+            'match' => app(\App\Services\UploadMatchService::class)->report($jobPosting, $postingRound, app(\App\Services\SpreadsheetImportService::class)->rows($request->file('file')), forCompany: true)];
         if ($counts['shortlist'] + $counts['waitlist'] === 0) {
             return response()->json(['message' => 'Nothing to send: no row is marked Shortlisted or On Hold for a student of this stage.'] + $answer, 422);
         }
@@ -302,7 +303,8 @@ class CompanyPipelineController extends Controller
         } catch (Throwable $exception) {
             return response()->json(['message' => $exception->getMessage()], 422);
         }
-        $answer = ['students' => count($report['rolls']), 'errors' => $report['errors']];
+        $answer = ['students' => count($report['rolls']), 'errors' => $report['errors'],
+            'match' => app(\App\Services\UploadMatchService::class)->report($jobPosting, $postingRound, app(\App\Services\SpreadsheetImportService::class)->rows($request->file('file')), forCompany: true)];
         if ($report['rolls'] === []) {
             return response()->json(['message' => 'Nothing to send: no roll number in the file is an applicant of this job profile.'] + $answer, 422);
         }

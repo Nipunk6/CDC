@@ -22,9 +22,14 @@ use App\Services\FileUploadService;
  * P10.1 SCPT registry and P10.2 SPOC assignment (owner decisions 2026-10-19, P3-D50). SCPT membership is per placement
  * cycle; a job profile may have several SPOCs, chosen from its cycle's SCPT. Being eligible for the job profile only
  * raises a warning. Every write is audited; every SPOC change mails the SPOC (SpocService).
+ * Upgrade 4.10: the SCPT is the SPOC pool. Admins search any student to add (search), pick SPOCs only from the pool
+ * with branch / batch / name filters, and see a CONFLICT when the SPOC's own branch and year are open for the job
+ * profile (EligibilityService::spocConflict).
  */
 class AdminScptController extends Controller
 {
+    public const SEARCH_LIMIT = 25;
+
     public function __construct(
         private readonly AuditService $audit,
         private readonly EligibilityService $eligibility,
@@ -53,6 +58,38 @@ class AdminScptController extends Controller
 
         return response()->json([
             'members' => $members->map(fn (ScptMember $m) => $this->memberPayload($m))->all(),
+        ]);
+    }
+
+    /**
+     * Upgrade 4.10a: find students to add to a placement's SCPT pool, by name or roll number, branch and passout batch.
+     * Active student accounts only; `in_pool` marks those already in it.
+     */
+    public function search(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'placement_cycle_id' => ['required', 'integer', 'exists:placement_cycles,id'],
+            'q' => ['nullable', 'string', 'max:100'],
+            'branch' => ['nullable', 'string', 'max:100'],
+            'batch' => ['nullable', 'integer'],
+        ]);
+        $q = trim((string) ($validated['q'] ?? ''));
+        if ($q === '' && empty($validated['branch']) && empty($validated['batch'])) {
+            return response()->json(['students' => []]);
+        }
+
+        $inPool = ScptMember::query()->where('placement_cycle_id', $validated['placement_cycle_id'])->pluck('student_profile_id')->flip();
+        $students = StudentProfile::query()
+            ->whereHas('user', fn ($u) => $u->where('is_active', true))
+            ->when($q !== '', fn ($s) => Like::whereContains($s, ['roll_no', 'full_name'], $q))
+            ->when($validated['branch'] ?? null, fn ($s, $branch) => $s->where('branch', $branch))
+            ->when($validated['batch'] ?? null, fn ($s, $batch) => $s->where('graduating_batch', $batch))
+            ->orderBy('roll_no')
+            ->limit(self::SEARCH_LIMIT)
+            ->get(['id', 'roll_no', 'full_name', 'programme', 'branch', 'graduating_batch']);
+
+        return response()->json([
+            'students' => $students->map(fn (StudentProfile $s) => $s->only(['id', 'roll_no', 'full_name', 'programme', 'branch', 'graduating_batch']) + ['in_pool' => $inPool->has($s->id)])->all(),
         ]);
     }
 
@@ -150,21 +187,39 @@ class AdminScptController extends Controller
 
     /**
      * The job profile's SPOCs, and every SCPT member of its cycle with their own eligibility for it, so the CDC sees
-     * who is also a candidate (a warning, not a block).
+     * who is also a candidate (a warning, not a block). Upgrade 4.10: `conflict` (own branch + year open for this job
+     * profile) and filters by branch, passout batch and name / roll number; `filters` lists the pool's branches and
+     * batches. Assigned SPOCs are always listed, whatever the filters.
      */
-    public function candidates(JobPosting $jobPosting): JsonResponse
+    public function candidates(Request $request, JobPosting $jobPosting): JsonResponse
     {
+        $validated = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'branch' => ['nullable', 'string', 'max:100'],
+            'batch' => ['nullable', 'integer'],
+        ]);
+        $q = strtolower(trim((string) ($validated['q'] ?? '')));
         $assigned = $jobPosting->spocs()->pluck('id', 'scpt_member_id');
-        $members = ScptMember::query()
+        $pool = ScptMember::query()
             ->where('placement_cycle_id', $jobPosting->placement_cycle_id)
             ->with(['studentProfile.user', 'studentProfile.cycleEnrollments'])
-            ->get()
+            ->get();
+        $members = $pool
+            ->filter(fn (ScptMember $m) => $assigned->has($m->id) || (
+                (empty($validated['branch']) || $m->studentProfile?->branch === $validated['branch'])
+                && (empty($validated['batch']) || (int) $m->studentProfile?->graduating_batch === (int) $validated['batch'])
+                && ($q === '' || str_contains(strtolower($m->studentProfile?->roll_no.' '.$m->studentProfile?->full_name), $q))
+            ))
             ->sortBy(fn (ScptMember $m) => $m->studentProfile?->roll_no)
             ->values();
         $applied = $jobPosting->applications()->where('status', 'applied')->pluck('student_profile_id')->flip();
 
         return response()->json([
             'placement_cycle' => $jobPosting->placementCycle?->only(['id', 'name']),
+            'filters' => [
+                'branches' => $pool->map(fn (ScptMember $m) => $m->studentProfile?->branch)->filter()->unique()->sort()->values(),
+                'batches' => $pool->map(fn (ScptMember $m) => $m->studentProfile?->graduating_batch)->filter()->unique()->sort()->values(),
+            ],
             'candidates' => $members->map(function (ScptMember $m) use ($jobPosting, $assigned, $applied) {
                 $student = $m->studentProfile;
                 $check = $student ? $this->eligibility->check($student, $jobPosting) : ['eligible' => false, 'reasons' => []];
@@ -175,6 +230,7 @@ class AdminScptController extends Controller
                     'designation' => $m->designation,
                     'student' => $student?->only(['id', 'roll_no', 'full_name', 'programme', 'branch', 'graduating_batch', 'phone', 'institute_email']),
                     'eligible' => (bool) $check['eligible'],
+                    'conflict' => $student ? $this->eligibility->spocConflict($student, $jobPosting) : false,
                     'reasons' => array_values($check['reasons']),
                     'applied' => $student ? $applied->has($student->id) : false,
                 ];
@@ -253,6 +309,7 @@ class AdminScptController extends Controller
                 'job_posting_id' => $s->job_posting_id,
                 'title' => $s->jobPosting?->title(),
                 'company' => $s->jobPosting?->company()?->name,
+                'conflict' => $s->jobPosting && $m->studentProfile ? $this->eligibility->spocConflict($m->studentProfile, $s->jobPosting) : false,
             ])->values()->all(),
             'created_at' => $m->created_at,
         ];

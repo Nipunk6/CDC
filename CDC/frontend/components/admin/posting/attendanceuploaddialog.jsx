@@ -19,6 +19,7 @@ import UploadFileIcon from "@mui/icons-material/UploadFile";
 import { adminDownload } from "@/lib/adminapi";
 import { adminUpload } from "@/lib/adminupload";
 import { UPLOADS } from "@/lib/constants";
+import MatchReport from "@/components/shared/matchreport";
 
 /**
  * P6.2 stage attendance by Excel: download the stage's sheet (its students, with attendance already marked), fill
@@ -94,6 +95,7 @@ export default function AttendanceUploadDialog({ postingId, round, open, onClose
               again.
             </Alert>
           )}
+          {preview?.match && <MatchReport match={preview.match} />}
           {preview && (preview.present + preview.absent > 0 || preview.errors.length > 0) && (
             <Alert severity={preview.errors.length ? "warning" : "info"}>
               <AlertTitle>

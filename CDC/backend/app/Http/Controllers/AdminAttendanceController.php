@@ -80,6 +80,7 @@ class AdminAttendanceController extends Controller
         $dryRun = $request->boolean('dry_run');
         $report = $this->attendance->apply($jobPosting, $postingRound, $marks, $dryRun);
         $report['errors'] = array_merge($parseErrors, $report['errors']);
+        $report['match'] = app(\App\Services\UploadMatchService::class)->report($jobPosting, $postingRound, $this->spreadsheets->rows($request->file('file'))); // upgrade 4.11
 
         if ($dryRun) {
             return response()->json([
@@ -125,6 +126,7 @@ class AdminAttendanceController extends Controller
             'corrected' => $report['corrected'],
             'errors' => $report['errors'],
             'warnings' => $report['warnings'],
+            'match' => $report['match'] ?? null,
         ];
     }
 }

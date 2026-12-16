@@ -48,4 +48,14 @@ return [
         ],
     ],
 
+    /*
+     * Upgrade 4.12: archive ZIPs (kept on the private disk under `dir`) and the database backup taken right before a
+     * placement's data is deleted (`backup_dir`, never inside the public folder; `mysqldump` = the program to run).
+     */
+    'archive' => [
+        'dir' => 'archives',
+        'backup_dir' => env('CDC_BACKUP_DIR', storage_path('app/private/db-backups')),
+        'mysqldump' => env('MYSQLDUMP_PATH', 'mysqldump'),
+    ],
+
 ];

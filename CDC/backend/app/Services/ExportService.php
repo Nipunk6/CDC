@@ -659,6 +659,19 @@ class ExportService
      */
     public function tableWorkbook(string $title, array $headers, iterable $rows, string $fileName, string $sheetTitle = 'Report'): StreamedResponse
     {
+        return $this->stream($this->tableSpreadsheet($title, $headers, $rows, $sheetTitle), $fileName);
+    }
+
+    /** The same table saved to a file (upgrade 4.12: the archive ZIP). */
+    public function saveTable(string $path, string $title, array $headers, iterable $rows, string $sheetTitle = 'Report'): void
+    {
+        $spreadsheet = $this->tableSpreadsheet($title, $headers, $rows, $sheetTitle);
+        (new Xlsx($spreadsheet))->save($path);
+        $spreadsheet->disconnectWorksheets();
+    }
+
+    private function tableSpreadsheet(string $title, array $headers, iterable $rows, string $sheetTitle): Spreadsheet
+    {
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle(Str::limit(str_replace(['\\', '/', '?', '*', '[', ']', ':'], ' ', $sheetTitle), 28, ''));
@@ -679,7 +692,7 @@ class ExportService
 
         $this->finish($sheet, count($headers), 'A3:'.Coordinate::stringFromColumnIndex(max(1, count($headers))).max(3, $rowNumber - 1));
 
-        return $this->stream($spreadsheet, $fileName);
+        return $spreadsheet;
     }
 
     /**

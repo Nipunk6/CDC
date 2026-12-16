@@ -146,6 +146,7 @@ final class StaffPermissions
         ['GET', 'branch-changes', 'branch_changes', 'read'],
         ['*', 'branch-changes/*', 'branch_changes', 'verify'],
         ['GET', 'scpt', 'scpt', 'read'],
+        ['GET', 'scpt/search', 'scpt', 'read'],
         ['*', 'scpt*', 'scpt', 'write'],
         ['GET', 'student-categories*', 'student_categories', 'read'],
         ['*', 'student-categories*', 'student_categories', 'write'],
@@ -192,6 +193,7 @@ final class StaffPermissions
         ['*', 'mail-logs*', self::SUPER, 'read'],
         ['*', 'uploads*', self::SUPER, 'read'],
         ['*', 'menus*', self::SUPER, 'write'], // upgrade 3.9: Settings > Menus
+        ['*', 'archives*', self::SUPER, 'write'], // upgrade 4.12: Settings > Archive
         ['GET', 'login-logs/export', self::SUPER, 'read'],
         ['GET', 'login-logs*', 'login_log', 'read'],
     ];

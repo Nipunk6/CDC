@@ -298,4 +298,63 @@ class ScptSpocTest extends TestCase
         $this->as($none)->getJson("/api/admin/scpt?placement_cycle_id={$this->cycle->id}")->assertForbidden();
         $this->as($this->s['student']->user)->getJson("/api/admin/scpt?placement_cycle_id={$this->cycle->id}")->assertForbidden();
     }
+
+    // ---------------------------------------------------------------- upgrade 4.10: pool search, filters, conflict
+
+    public function test_admin_searches_active_students_to_add_to_the_pool(): void
+    {
+        $this->addToScpt(['22JE0001']);
+        $suspended = $this->student('22JE0099', ['full_name' => 'Aman Suspended'], true);
+        $suspended->user->update(['is_active' => false]);
+        $ece = $this->student('23JE0100', ['full_name' => 'Aman Rao', 'branch' => 'Electronics & Communication Engineering', 'graduating_batch' => 2028], false);
+
+        $found = $this->as($this->admin)->getJson("/api/admin/scpt/search?placement_cycle_id={$this->cycle->id}&q=aman")->assertOk()->json('students');
+        $this->assertSame(['22JE0001', '23JE0100'], array_column($found, 'roll_no'), 'active students only, in roll order');
+        $this->assertSame([true, false], array_column($found, 'in_pool'));
+
+        $this->assertSame(['23JE0100'], array_column($this->getJson("/api/admin/scpt/search?placement_cycle_id={$this->cycle->id}&branch=".urlencode($ece->branch))->json('students'), 'roll_no'));
+        $this->assertSame(['23JE0002', '23JE0100'], array_column($this->getJson("/api/admin/scpt/search?placement_cycle_id={$this->cycle->id}&batch=2028")->json('students'), 'roll_no'));
+        $this->assertSame([], $this->getJson("/api/admin/scpt/search?placement_cycle_id={$this->cycle->id}")->json('students'), 'no criteria, no list');
+    }
+
+    public function test_a_spoc_whose_own_branch_and_year_are_open_for_the_job_profile_is_a_conflict(): void
+    {
+        $ece = $this->student('22JE0101', ['full_name' => 'Esha Nair', 'branch' => 'Electronics & Communication Engineering'], true);
+        $this->addToScpt(['22JE0001', '23JE0002', '22JE0003', '22JE0101']);
+
+        $rows = collect($this->as($this->admin)->getJson("/api/admin/postings/{$this->posting->id}/spocs")->assertOk()->json('candidates'))->keyBy('student.roll_no');
+        $this->assertTrue($rows['22JE0001']['conflict'], 'CSE, final year (enrolled in this placement): conflict');
+        $this->assertFalse($rows['23JE0002']['conflict'], 'CSE, pre-final year: no conflict');
+        $this->assertTrue($rows['22JE0003']['conflict'], 'CGPA does not matter: own branch and year are open');
+        $this->assertFalse($rows['22JE0003']['eligible']);
+        $this->assertFalse($rows['22JE0101']['conflict'], 'a branch the job profile does not take: no conflict');
+
+        // A form that names a passout batch decides the year itself.
+        $this->posting->update(['eligibility_snapshot' => ['graduatingBatch' => '2028'] + $this->posting->eligibilityRules()]);
+        $rows = collect($this->getJson("/api/admin/postings/{$this->posting->id}/spocs")->json('candidates'))->keyBy('student.roll_no');
+        $this->assertFalse($rows['22JE0001']['conflict']);
+        $this->assertTrue($rows['23JE0002']['conflict']);
+
+        // The job profile's SPOC list (the SCPT page) shows the conflict too.
+        $this->postJson("/api/admin/postings/{$this->posting->id}/spocs", ['scpt_member_ids' => [$this->member('prefinal')->id]])->assertOk();
+        $members = collect($this->getJson("/api/admin/scpt?placement_cycle_id={$this->cycle->id}")->json('members'))->keyBy('student.roll_no');
+        $this->assertTrue($members['23JE0002']['spoc_for'][0]['conflict']);
+    }
+
+    public function test_spoc_candidates_filter_by_branch_batch_and_name_but_always_list_assigned_spocs(): void
+    {
+        $this->student('22JE0101', ['full_name' => 'Esha Nair', 'branch' => 'Electronics & Communication Engineering'], true);
+        $this->addToScpt(['22JE0001', '23JE0002', '22JE0003', '22JE0101']);
+        $this->as($this->admin)->postJson("/api/admin/postings/{$this->posting->id}/spocs", ['scpt_member_ids' => [$this->member('lowcgpa')->id]])->assertOk();
+        $url = "/api/admin/postings/{$this->posting->id}/spocs";
+
+        $response = $this->getJson($url)->assertOk();
+        $this->assertSame(['Computer Science & Engineering', 'Electronics & Communication Engineering'], $response->json('filters.branches'));
+        $this->assertSame([2027, 2028], $response->json('filters.batches'));
+        $rolls = fn (string $query) => collect($this->getJson($url.$query)->json('candidates'))->pluck('student.roll_no')->sort()->values()->all();
+        $this->assertSame(['22JE0003', '22JE0101'], $rolls('?branch='.urlencode('Electronics & Communication Engineering')));
+        $this->assertSame(['22JE0003', '23JE0002'], $rolls('?batch=2028'));
+        $this->assertSame(['22JE0001', '22JE0003'], $rolls('?q=aman'));
+        $this->assertSame(['22JE0003', '22JE0101'], $rolls('?q=22je0101'));
+    }
 }

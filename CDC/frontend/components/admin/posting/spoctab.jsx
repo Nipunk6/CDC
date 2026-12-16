@@ -10,6 +10,7 @@ import {
   Chip,
   IconButton,
   LinearProgress,
+  MenuItem,
   Stack,
   Table,
   TableBody,
@@ -17,11 +18,13 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  TextField,
   Tooltip,
   Typography,
   alpha,
 } from "@mui/material";
 import PersonRemoveIcon from "@mui/icons-material/PersonRemove";
+import ReportIcon from "@mui/icons-material/Report";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 
 import ConfirmDialog from "@/components/admin/engagement/confirmdialog";
@@ -32,6 +35,8 @@ import { useAccess } from "@/lib/access";
 /**
  * Job profile → SPOC tab (P10.2): every SCPT member of this job profile's placement, with whether they are themselves
  * eligible for it (a warning only). The CDC picks one or more SPOCs; each is mailed with the current HR details.
+ * Upgrade 4.10: filters by branch, passout batch and name / roll number (applied by the backend), and a CONFLICT
+ * when the member's own branch and year are open for this job profile (computed by the backend).
  */
 export default function SpocTab({ posting, onMessage }) {
   const canWrite = useAccess().can("scpt", "write");
@@ -42,15 +47,24 @@ export default function SpocTab({ posting, onMessage }) {
   const [removing, setRemoving] = useState(null);
   const [busy, setBusy] = useState(false);
   const [sendEmail, setSendEmail] = useState(true);
+  const [filters, setFilters] = useState({ q: "", branch: "", batch: "" });
+  const [query, setQuery] = useState(filters);
+
+  // Typing waits a moment before it asks the server; the menus ask at once.
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(filters), filters.q === query.q ? 0 : 300);
+    return () => clearTimeout(timer);
+  }, [filters, query.q]);
 
   const load = useCallback(async () => {
     try {
-      setData(await adminApi(`/admin/postings/${posting.id}/spocs`));
+      const params = new URLSearchParams(Object.entries(query).filter(([, value]) => value !== ""));
+      setData(await adminApi(`/admin/postings/${posting.id}/spocs${params.size ? `?${params}` : ""}`));
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load the SCPT.");
     }
-  }, [posting.id]);
+  }, [posting.id, query]);
 
   useEffect(() => {
     void load();
@@ -61,6 +75,8 @@ export default function SpocTab({ posting, onMessage }) {
   const chosen = others.filter((c) => selected.includes(c.scpt_member_id));
   const eligibleChosen = chosen.filter((c) => c.eligible);
   const appliedChosen = chosen.filter((c) => c.applied);
+  const conflictChosen = chosen.filter((c) => c.conflict);
+  const filtered = Object.values(query).some((value) => value !== "");
 
   const toggle = (id) => setSelected((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
 
@@ -138,9 +154,38 @@ export default function SpocTab({ posting, onMessage }) {
             </Button>
           )}
         </Stack>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ mb: 1.5 }}>
+          <TextField
+            size="small"
+            label="Search name or roll number"
+            value={filters.q}
+            onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))}
+            sx={{ flex: 1 }}
+          />
+          <TextField select size="small" label="Branch" value={filters.branch} onChange={(e) => setFilters((f) => ({ ...f, branch: e.target.value }))} sx={{ minWidth: 200 }}>
+            <MenuItem value="">All branches</MenuItem>
+            {(data?.filters?.branches ?? []).map((branch) => (
+              <MenuItem key={branch} value={branch}>
+                {branch}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField select size="small" label="Passout year" value={filters.batch} onChange={(e) => setFilters((f) => ({ ...f, batch: e.target.value }))} sx={{ minWidth: 140 }}>
+            <MenuItem value="">All years</MenuItem>
+            {(data?.filters?.batches ?? []).map((batch) => (
+              <MenuItem key={batch} value={String(batch)}>
+                {batch}
+              </MenuItem>
+            ))}
+          </TextField>
+        </Stack>
         {others.length === 0 ? (
           <Alert severity="info">
-            {data?.candidates?.length ? "Every SCPT member of this placement is already a SPOC here." : "This placement has no SCPT members yet."}{" "}
+            {filtered
+              ? "No SCPT member matches these filters."
+              : data?.candidates?.length
+                ? "Every SCPT member of this placement is already a SPOC here."
+                : "This placement has no SCPT members yet."}{" "}
             <Link href="/admin/scpt">Manage the SCPT</Link>
           </Alert>
         ) : (
@@ -155,6 +200,9 @@ export default function SpocTab({ posting, onMessage }) {
           sendEmail
             ? "Each SPOC gets a mail with the company, the role and the current HR details. Students of this job profile will see their name, phone and email."
             : "Each SPOC is told in the portal (no email). Students of this job profile will see their name, phone and email.",
+          conflictChosen.length > 0
+            ? `CONFLICT: the branch and year of ${conflictChosen.map((c) => c.student?.full_name).join(", ")} ${conflictChosen.length === 1 ? "is" : "are"} open for this job profile.`
+            : "",
           eligibleChosen.length > 0
             ? `Warning: ${eligibleChosen.map((c) => c.student?.full_name).join(", ")} ${eligibleChosen.length === 1 ? "is" : "are"} also eligible for this job profile.`
             : "",
@@ -245,6 +293,11 @@ function MemberTable({ rows, selectable = false, selected = [], onToggle, render
               </TableCell>
               <TableCell>
                 <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+                  {row.conflict && (
+                    <Tooltip title="Conflict: this student's own branch and year are open for this job profile.">
+                      <Chip size="small" color="error" icon={<ReportIcon />} label="CONFLICT" sx={{ fontWeight: 700, letterSpacing: 0.5 }} />
+                    </Tooltip>
+                  )}
                   {row.eligible ? (
                     <Tooltip title="This SCPT member can apply to this job profile.">
                       <Chip size="small" color="warning" icon={<WarningAmberIcon />} label="Eligible" />

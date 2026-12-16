@@ -23,6 +23,7 @@ import UploadFileIcon from "@mui/icons-material/UploadFile";
 import { companyDownload } from "@/lib/companydownload";
 import { companyUpload } from "@/lib/companyupload";
 import { UPLOADS } from "@/lib/constants";
+import MatchReport from "@/components/shared/matchreport";
 
 const KIND_LABELS = { shortlist: "Shortlist", waitlist: "On Hold", addendum: "Addendum", replacement_request: "Replacement request" };
 
@@ -181,6 +182,7 @@ export default function ProposalUploadDialog({ posting, completed, open, onClose
             </Button>
           </Box>
 
+          {preview?.match && <MatchReport match={preview.match} />}
           {preview && (
             <Alert severity={usable ? (preview.errors?.length ? "warning" : "info") : "error"}>
               <AlertTitle>{usable ? 'Preview — check it, then click "Send to CDC"' : "Nothing can be sent from this file"}</AlertTitle>

@@ -19,6 +19,7 @@ import {
   Typography,
 } from "@mui/material";
 
+import MatchReport from "@/components/shared/matchreport";
 import { adminApi } from "@/lib/adminapi";
 import { adminUpload } from "@/lib/adminupload";
 import { UPLOADS } from "@/lib/constants";
@@ -36,7 +37,8 @@ const SUBMIT_LABELS = { selected: "Add students to Shortlist", waitlisted: "Hold
 /**
  * "Bulk Shortlist / Reject / Hold" for one stage (Superset parity S1.3). Writes DRAFT results through
  * POST …/rounds/{r}/results; unknown and withdrawn entries come back in `errors`, outside-the-pool entries in `warnings`
- * (or `errors` with the strict check on).
+ * (or `errors` with the strict check on). Upgrade 4.11: the list is checked first (dry_run: the matching report and
+ * nothing saved); the save button appears only after that check, and any change to the list asks for a new check.
  */
 export default function BulkShortlistDialog({ postingId, round, open, onClose, onDone }) {
   const [result, setResult] = useState("selected");
@@ -45,18 +47,24 @@ export default function BulkShortlistDialog({ postingId, round, open, onClose, o
   const [strict, setStrict] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [check, setCheck] = useState(null);
 
   const entries = splitIdentifiers(text);
+  const changed = (setter) => (value) => {
+    setter(value);
+    setCheck(null);
+  };
 
   const close = () => {
     if (busy) return;
     setText("");
     setFile(null);
     setError(null);
+    setCheck(null);
     onClose();
   };
 
-  const submit = async () => {
+  const submit = async (dryRun) => {
     setBusy(true);
     setError(null);
     try {
@@ -67,10 +75,16 @@ export default function BulkShortlistDialog({ postingId, round, open, onClose, o
         body.append("file", file);
         body.append("result", result);
         body.append("strict", strict ? "1" : "0");
+        body.append("dry_run", dryRun ? "1" : "0");
         response = await adminUpload(path, body);
       } else {
-        response = await adminApi(path, { method: "POST", body: JSON.stringify({ roll_nos: entries, result, strict }) });
+        response = await adminApi(path, { method: "POST", body: JSON.stringify({ roll_nos: entries, result, strict, dry_run: dryRun }) });
       }
+      if (dryRun) {
+        setCheck(response);
+        return;
+      }
+      setCheck(null);
       setText("");
       setFile(null);
       onDone(response);
@@ -89,7 +103,7 @@ export default function BulkShortlistDialog({ postingId, round, open, onClose, o
           {error && <Alert severity="error">{error}</Alert>}
           <FormControl size="small">
             <InputLabel id="bulk-kind">Mark students as</InputLabel>
-            <Select labelId="bulk-kind" label="Mark students as" value={result} onChange={(e) => setResult(e.target.value)}>
+            <Select labelId="bulk-kind" label="Mark students as" value={result} onChange={(e) => changed(setResult)(e.target.value)}>
               <MenuItem value="selected">Add to shortlist</MenuItem>
               <MenuItem value="waitlisted">Hold at current stage</MenuItem>
               <MenuItem value="rejected">Remove from shortlist</MenuItem>
@@ -102,7 +116,7 @@ export default function BulkShortlistDialog({ postingId, round, open, onClose, o
             helperText="Separated by a new line, a comma or a space."
             value={text}
             disabled={Boolean(file)}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => changed(setText)(e.target.value)}
           />
           {!file && (
             <Typography variant="body2" color={entries.length ? "primary.main" : "text.secondary"} fontWeight={600}>
@@ -111,25 +125,37 @@ export default function BulkShortlistDialog({ postingId, round, open, onClose, o
           )}
           <Button variant="outlined" component="label">
             {file ? file.name : "…or upload .xlsx/.csv (roll number or email, result)"}
-            <input hidden type="file" accept={UPLOADS.spreadsheet_import.accept} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+            <input hidden type="file" accept={UPLOADS.spreadsheet_import.accept} onChange={(e) => changed(setFile)(e.target.files?.[0] ?? null)} />
           </Button>
           <FormControlLabel
-            control={<Checkbox checked={strict} onChange={(e) => setStrict(e.target.checked)} />}
+            control={<Checkbox checked={strict} onChange={(e) => changed(setStrict)(e.target.checked)} />}
             label="Strict check on current stage (refuse students who are not in this stage's pool)"
           />
           <Typography variant="caption" color="text.secondary">
             Decisions are saved as drafts. Nobody sees them until you publish the stage. Unknown or withdrawn students are listed afterwards,
             never skipped silently.
           </Typography>
+          {check && <MatchReport match={check.match} />}
+          {check?.errors?.length > 0 && (
+            <Alert severity="error">
+              {check.errors.length} entr{check.errors.length === 1 ? "y" : "ies"} will not be saved: {check.errors.map((e) => e.roll_no).join(", ")}
+            </Alert>
+          )}
         </Stack>
       </DialogContent>
       <DialogActions>
         <Button onClick={close} disabled={busy}>
           Cancel
         </Button>
-        <Button variant="contained" onClick={submit} disabled={busy || (!file && entries.length === 0)}>
-          {SUBMIT_LABELS[result]}
-        </Button>
+        {check ? (
+          <Button variant="contained" onClick={() => submit(false)} disabled={busy}>
+            {SUBMIT_LABELS[result]}
+          </Button>
+        ) : (
+          <Button variant="contained" onClick={() => submit(true)} disabled={busy || (!file && entries.length === 0)}>
+            Check the list
+          </Button>
+        )}
       </DialogActions>
     </Dialog>
   );

@@ -167,6 +167,24 @@ final class EligibilityService
     }
 
     /**
+     * Upgrade 4.10c: a SPOC conflict. The SPOC's own programme + branch is open for this job profile, and so is their
+     * year: the form's passout batch when it names one, otherwise their enrolment in the job profile's placement (a
+     * placement is run for one year of students). CGPA, backlogs and the like do not matter here.
+     */
+    public function spocConflict(StudentProfile $student, JobPosting $posting): bool
+    {
+        if (! $this->offersBranch($student, $posting)) {
+            return false;
+        }
+        $rules = $posting->eligibilityRules();
+        $batches = $this->batchesFor($rules, $this->findProgramme($rules, (string) $student->programme), (string) $student->programme);
+
+        return $batches !== []
+            ? in_array((string) $student->graduating_batch, $batches, true)
+            : $student->cycleEnrollments()->where('placement_cycle_id', $posting->placement_cycle_id)->exists();
+    }
+
+    /**
      * Every eligible student for a posting, as a query (float-time E2 audience, admin lists, exports).
      * Works for an unsaved JobPosting too (the float dialog's preview).
      */

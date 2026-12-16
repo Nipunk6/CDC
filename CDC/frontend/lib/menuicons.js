@@ -28,6 +28,7 @@ import ManageAccountsIcon from "@mui/icons-material/ManageAccountsOutlined";
 import MailIcon from "@mui/icons-material/MailOutlined";
 import UploadFileIcon from "@mui/icons-material/UploadFileOutlined";
 import MenuOpenIcon from "@mui/icons-material/MenuOpenOutlined";
+import ArchiveIcon from "@mui/icons-material/Inventory2Outlined";
 import InboxIcon from "@mui/icons-material/InboxOutlined";
 import PersonIcon from "@mui/icons-material/PersonOutline";
 import SupportAgentIcon from "@mui/icons-material/SupportAgentOutlined";
@@ -65,6 +66,7 @@ export const MENU_ICONS = {
   mail: MailIcon,
   upload: UploadFileIcon,
   menu: MenuOpenIcon,
+  archive: ArchiveIcon,
   inbox: InboxIcon,
   person: PersonIcon,
   support: SupportAgentIcon,

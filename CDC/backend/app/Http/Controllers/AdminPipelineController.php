@@ -137,11 +137,14 @@ class AdminPipelineController extends Controller
             'file' => array_merge(['sometimes'], FileUploadService::rules('spreadsheet_import')),
             // Strict check on the current stage: entries outside the stage's pool are refused instead of warned (B2-12).
             'strict' => ['nullable', 'boolean'],
+            // Upgrade 4.11: report only (the matching check), save nothing.
+            'dry_run' => ['nullable', 'boolean'],
         ]);
+        $dryRun = $request->boolean('dry_run');
 
         try {
             if ($request->hasFile('file')) {
-                app(\App\Services\FileUploadService::class)->keep($request->file('file'), $jobPosting, 'Stage results: '.$postingRound->name); // upgrade 2.7
+                app(\App\Services\FileUploadService::class)->keep($request->file('file'), $jobPosting, 'Stage results: '.$postingRound->name.($dryRun ? ' (preview)' : '')); // upgrade 2.7
             }
             $entries = $this->collectEntries($request);
         } catch (Throwable $exception) {
@@ -151,6 +154,9 @@ class AdminPipelineController extends Controller
         if ($entries === []) {
             return response()->json(['message' => 'No roll numbers were found in the input.'], 422);
         }
+
+        $match = app(\App\Services\UploadMatchService::class)->report($jobPosting, $postingRound,
+            $request->hasFile('file') ? $this->spreadsheets->rows($request->file('file')) : [], array_column($entries, 'roll_no'));
 
         [$entries, $emailErrors] = $this->pipeline->resolveEmails($jobPosting, $entries);
         [$found, $unknown] = $this->pipeline->resolveApplicants($jobPosting, array_column($entries, 'roll_no'));
@@ -193,6 +199,16 @@ class AdminPipelineController extends Controller
             $drafts[] = ['application' => $application] + $entry;
         }
 
+        if ($dryRun) {
+            return response()->json([
+                'message' => sprintf('Check: %d of %d student(s) match the previous stage. Nothing is saved yet.', $match['matched'], $match['rows']),
+                'dry_run' => true,
+                'match' => $match,
+                'errors' => $unknown,
+                'warnings' => $warnings,
+            ]);
+        }
+
         $report = $this->pipeline->writeDrafts($postingRound, $drafts, $request->user());
         $this->reportChangedDecisions($request, $jobPosting, $postingRound, $report['changed']);
         foreach ($report['restored'] as $undo) {
@@ -221,6 +237,7 @@ class AdminPipelineController extends Controller
             'changed' => $changedCount,
             'errors' => array_merge($unknown, $report['skipped']),
             'warnings' => $warnings,
+            'match' => $match,
         ]);
     }
 

@@ -151,3 +151,56 @@ API may only be called from that page.
 **U-D21. Who it applies to.** Only super admins change menus (Settings > Menus, audited as `menu.enable` /
 `menu.disable`). Super admins are never blocked, so they can always undo a change. Dashboards (every role), the
 mentor Home and the super-admin pages (Mail Log, Upload Log, Menus, Users & Roles) are `locked`: always on.
+
+## Phase 4 — Placement features
+
+**U-D22. The SPOC pool is the existing per-placement SCPT, open to any active student.** The SCPT list
+(`scpt_members`) was already the pool SPOCs are picked from, and assigning already refused anyone outside it, so no
+new table. "Enrolled students" means students registered on the portal (active accounts), not students enrolled in
+that placement: a 3rd-year SPOC is never enrolled in a 4th-year placement. `GET /api/admin/scpt/search` finds them by
+name / roll number, branch and passout year (25 at most, marks who is already in the pool); adding uses the existing
+add call, so it is audited and reported the same way.
+
+**U-D23. CONFLICT = own branch and own year are open for the job profile.** `EligibilityService::spocConflict()`
+reuses the eligibility check's own pieces: the branch part is `offersBranch()` (programme + branch open); the year
+part is the form's passout batch when it names one, otherwise the student's enrolment in the job profile's placement
+(a placement is run for one passout year; in the owner's example, a 4th-year CSE student is enrolled in the 4th-year
+placement, a 3rd-year CSE student is not). CGPA, backlogs, gender and the like do not matter: a student who cannot
+apply because of CGPA still sits with the batch that does. It is a warning, not a block (the CDC may still choose
+them, as with "Eligible"); it shows as a red CONFLICT chip in the picker, in the confirm message, and on the SCPT
+page's "SPOC for" list. The picker's branch / year / name filters are applied by the backend; assigned SPOCs are
+always listed whatever the filters.
+
+**U-D24. One matching check for every roll-list upload.** `UploadMatchService::report()` compares a list with the
+stage's pool (`PipelineService::pool()`: the students who passed the previous stage, or every applicant at the first
+stage) and the students' records, and returns: added since the previous stage, unknown / invalid, duplicates, and
+Name / Branch columns that differ from the record (found by their header; case, spaces, dots and "&" / "and" are
+ignored). It is used by admin stage results (paste or sheet), admin attendance, the company decision sheet and the
+company roll-list upload. Admin results gained `dry_run`; the dialog now has "Check the list" first and shows the
+save button only after the report; any change asks for a new check. The other three already had a preview step and
+now show the same report in it (`components/shared/matchreport.jsx`). The report does not block a save: the CDC
+decides (an addendum, for example, is added on purpose).
+
+**U-D25. A company never sees other students' records in the report.** For a company, "added since the previous
+stage" gives the roll number only (no name), unknown students read "Not an applicant of this job profile." (no
+withdrawn hint, as before, D88), and Name / Branch differences are checked only for students in the company's own
+stage.
+
+**U-D26. Archive = a ZIP of Excel sheets plus the uploaded originals, kept privately.** Super admins only
+(Settings > Archive, `/admin/archive`; SUPER staff rule `archives*`). Scope: one placement, a date range (IST, by when
+each record was made: applied, published, announced, sent, uploaded), or both. Sheets: the six standard reports and
+enrolled students and SPOCs (placement archives), applications, stage results, offers, mail log, and the list of
+uploaded files, whose originals are in `files/`. The ZIP is stored on the private disk (`storage/app/private/archives`),
+never the public one, with its size and SHA-256 in `archive_exports`. `downloaded_at` is set only when the whole file
+was sent. Making, downloading and deleting are audited (`archive.create`, `archive.download`, `archive.purge`).
+
+**U-D27. Nothing is deleted automatically; deleting a placement's data has five locks.** The delete button exists only
+on an archive of one whole placement (a date-range archive is download-only). The server refuses unless: that archive
+was downloaded, the placement is closed, the super admin typed its name exactly, and it was not deleted already. Then
+(owner's review point) `DatabaseBackupService` takes a full `mysqldump` right before the delete, every time, into
+`CDC_BACKUP_DIR` (default `storage/app/private/db-backups`); if the dump fails or is incomplete (no "Dump completed"
+line) nothing is deleted and the message says so. The delete removes the placement row; its job profiles,
+applications, stages, results, offers, blocks, enrolments and SCPT go by the existing cascades, and its uploaded
+files are removed after the commit. Student profiles, users and companies have no cascade from a placement and are
+never touched: `ArchiveTest` proves that a student and a company used in another placement keep their accounts,
+enrolment and offer there. The backup's path is stored on the archive row and in the audit log.

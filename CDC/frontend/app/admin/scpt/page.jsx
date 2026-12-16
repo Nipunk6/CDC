@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Alert,
@@ -28,6 +28,8 @@ import {
   Typography,
 } from "@mui/material";
 import EditIcon from "@mui/icons-material/Edit";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import ReportIcon from "@mui/icons-material/Report";
 import PersonRemoveIcon from "@mui/icons-material/PersonRemove";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
 
@@ -39,10 +41,13 @@ import { adminApi } from "@/lib/adminapi";
 import { adminUpload } from "@/lib/adminupload";
 import { useAccess } from "@/lib/access";
 import { UPLOADS } from "@/lib/constants";
+import useCatalogue from "@/lib/usecatalogue";
 
 /**
  * SCPT (Student Coordinators for Placement Team) of each placement (P10.1). Members chosen here can be made SPOC of a
- * job profile from its "SPOC" tab.
+ * job profile from its "SPOC" tab. Upgrade 4.10: this is the SPOC pool; any active student can be found and added
+ * (a 3rd-year SPOC is not in a 4th-year placement), and a CONFLICT marks a SPOC whose own branch and year are open
+ * for that job profile.
  */
 export default function ScptPage() {
   const canWrite = useAccess().can("scpt", "write");
@@ -158,6 +163,18 @@ export default function ScptPage() {
           </Card>
 
           {canWrite && cycleId && (
+            <FindStudents
+              cycleId={cycleId}
+              version={version}
+              onAdded={(message) => {
+                setSuccess(message);
+                reload();
+              }}
+              onError={setError}
+            />
+          )}
+
+          {canWrite && cycleId && (
             <AddMembers
               cycleId={cycleId}
               onAdded={(message) => {
@@ -223,15 +240,18 @@ export default function ScptPage() {
                             ) : (
                               <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
                                 {m.spoc_for.map((p) => (
-                                  <Chip
-                                    key={p.job_posting_id}
-                                    size="small"
-                                    variant="outlined"
-                                    component={Link}
-                                    href={`/admin/postings/${p.job_posting_id}`}
-                                    clickable
-                                    label={`${p.company ?? ""} · ${p.title ?? ""}`}
-                                  />
+                                  <Tooltip key={p.job_posting_id} title={p.conflict ? "Conflict: this student's own branch and year are open for this job profile." : ""}>
+                                    <Chip
+                                      size="small"
+                                      variant="outlined"
+                                      color={p.conflict ? "error" : "default"}
+                                      icon={p.conflict ? <ReportIcon /> : undefined}
+                                      component={Link}
+                                      href={`/admin/postings/${p.job_posting_id}`}
+                                      clickable
+                                      label={`${p.conflict ? "CONFLICT · " : ""}${p.company ?? ""} · ${p.title ?? ""}`}
+                                    />
+                                  </Tooltip>
                                 ))}
                               </Stack>
                             )}
@@ -305,6 +325,111 @@ export default function ScptPage() {
   );
 }
 
+/** Find any active student by name / roll number, branch or passout year, and add them to the pool. */
+function FindStudents({ cycleId, version, onAdded, onError }) {
+  const catalogue = useCatalogue(adminApi);
+  const branches = useMemo(() => [...new Set(Object.values(catalogue).flat())].sort(), [catalogue]);
+  const [criteria, setCriteria] = useState({ q: "", branch: "", batch: "" });
+  const [results, setResults] = useState(null);
+  const [adding, setAdding] = useState(null);
+  const searching = Object.values(criteria).some((value) => value.trim() !== "");
+
+  useEffect(() => {
+    if (!searching) {
+      setResults(null);
+      return undefined;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      const params = new URLSearchParams({ placement_cycle_id: cycleId, ...Object.fromEntries(Object.entries(criteria).filter(([, v]) => v.trim() !== "")) });
+      adminApi(`/admin/scpt/search?${params}`)
+        .then((r) => !cancelled && setResults(r.students))
+        .catch((e) => !cancelled && onError(e.message));
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [cycleId, criteria, searching, version, onError]);
+
+  const add = async (student) => {
+    setAdding(student.id);
+    try {
+      const response = await adminApi("/admin/scpt", { method: "POST", body: JSON.stringify({ placement_cycle_id: Number(cycleId), roll_nos: [student.roll_no] }) });
+      onAdded(response.message);
+    } catch (e) {
+      onError(e instanceof Error ? e.message : "Could not add the student.");
+    } finally {
+      setAdding(null);
+    }
+  };
+
+  return (
+    <Card>
+      <CardContent>
+        <Typography variant="subtitle1" fontWeight={700}>
+          Find students
+        </Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+          Any active student can join the pool, including juniors who are not in this placement.
+        </Typography>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
+          <TextField size="small" label="Name or roll number" value={criteria.q} onChange={(e) => setCriteria((c) => ({ ...c, q: e.target.value }))} sx={{ flex: 1 }} />
+          <TextField select size="small" label="Branch" value={criteria.branch} onChange={(e) => setCriteria((c) => ({ ...c, branch: e.target.value }))} sx={{ minWidth: 220 }}>
+            <MenuItem value="">All branches</MenuItem>
+            {branches.map((branch) => (
+              <MenuItem key={branch} value={branch}>
+                {branch}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            size="small"
+            label="Passout year"
+            placeholder="Ex. 2028"
+            value={criteria.batch}
+            onChange={(e) => setCriteria((c) => ({ ...c, batch: e.target.value.replace(/\D/g, "").slice(0, 4) }))}
+            inputProps={{ inputMode: "numeric" }}
+            sx={{ width: { sm: 130 } }}
+          />
+        </Stack>
+        {results && results.length === 0 && (
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+            No active student matches.
+          </Typography>
+        )}
+        {results && results.length > 0 && (
+          <TableContainer sx={{ mt: 1.5, border: 1, borderColor: "divider", borderRadius: 1 }}>
+            <Table size="small">
+              <TableBody>
+                {results.map((s) => (
+                  <TableRow key={s.id} hover>
+                    <TableCell>{s.roll_no}</TableCell>
+                    <TableCell>{s.full_name}</TableCell>
+                    <TableCell sx={{ display: { xs: "none", md: "table-cell" } }}>
+                      {s.branch}
+                      {s.graduating_batch ? ` · ${s.graduating_batch}` : ""}
+                    </TableCell>
+                    <TableCell align="right">
+                      {s.in_pool ? (
+                        <Chip size="small" label="In the pool" />
+                      ) : (
+                        <Button size="small" startIcon={<PersonAddIcon />} disabled={adding === s.id} onClick={() => add(s)}>
+                          Add
+                        </Button>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 function AddMembers({ cycleId, onAdded, onError }) {
   const [text, setText] = useState("");
   const [file, setFile] = useState(null);
@@ -343,7 +468,7 @@ function AddMembers({ cycleId, onAdded, onError }) {
     <Card>
       <CardContent>
         <Typography variant="subtitle1" fontWeight={700} gutterBottom>
-          Add members
+          Add by roll numbers
         </Typography>
         <Stack spacing={1.5}>
           <TextField

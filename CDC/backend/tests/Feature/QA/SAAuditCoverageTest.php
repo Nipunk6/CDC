@@ -344,6 +344,24 @@ class SAAuditCoverageTest extends TestCase
             'PATCH api/admin/proposals/{shortlistProposal}' => fn () => ['PATCH', "/api/admin/proposals/{$w['proposal']->id}", ['status' => 'approved']],
             'PATCH api/admin/settings' => fn () => ['PATCH', '/api/admin/settings', ['mail_mode' => 'sync']],
             'PATCH api/admin/settings/mis-api' => fn () => ['PATCH', '/api/admin/settings/mis-api', ['mis' => ['api' => ['auth_type' => 'bearer']]]],
+            'POST api/admin/archives' => function () {
+                \Illuminate\Support\Facades\Storage::fake('local');
+
+                return ['POST', '/api/admin/archives', ['from' => '2026-01-01', 'to' => '2026-12-31']];
+            },
+            'POST api/admin/archives/{archiveExport}/purge' => function () {
+                \Illuminate\Support\Facades\Storage::fake('local');
+                app()->instance(\App\Services\DatabaseBackupService::class, new class extends \App\Services\DatabaseBackupService {
+                    public function dump(string $label): string
+                    {
+                        return '/backups/qa.sql';
+                    }
+                });
+                $cycle = \App\Models\PlacementCycle::create(['name' => 'QA purge cycle', 'type' => 'fulltime', 'starts_on' => '2025-07-01', 'ends_on' => '2026-06-30', 'status' => 'closed', 'allowed_programmes' => []]);
+                $archive = \App\Models\ArchiveExport::create(['placement_cycle_id' => $cycle->id, 'cycle_name' => $cycle->name, 'path' => 'archives/qa.zip', 'size' => 1, 'sha256' => str_repeat('0', 64), 'downloaded_at' => now()]);
+
+                return ['POST', "/api/admin/archives/{$archive->id}/purge", ['confirm_name' => 'QA purge cycle']];
+            },
             'PATCH api/admin/menus/{menuItem}' => fn () => ['PATCH', '/api/admin/menus/'.\App\Models\MenuItem::where('locked', false)->value('id'), ['enabled' => false]],
             'PATCH api/admin/branch-changes/{branchChangeRequest}' => fn () => ['PATCH', "/api/admin/branch-changes/{$w['branchChange']->id}", ['status' => 'approved']],
 
