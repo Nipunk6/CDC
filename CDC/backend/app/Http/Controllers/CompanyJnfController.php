@@ -9,7 +9,6 @@ use App\Mail\FormSubmittedMail;
 use App\Models\FormStatusHistory;
 use App\Models\Jnf;
 use App\Models\PortalNotification;
-use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;

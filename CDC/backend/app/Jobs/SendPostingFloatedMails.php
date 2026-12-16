@@ -5,7 +5,6 @@ namespace App\Jobs;
 use App\Mail\BroadcastMail;
 use App\Mail\PostingFloatedMail;
 use App\Models\JobPosting;
-use App\Models\StudentProfile;
 use App\Services\AuditService;
 use App\Services\EligibilityService;
 use App\Services\JobProfileAnnouncementService;

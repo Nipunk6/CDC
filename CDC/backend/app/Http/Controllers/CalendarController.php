@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\CampusEvent;
 use App\Models\JobPosting;
 use App\Models\PostingRound;
-use App\Models\StudentProfile;
 use App\Services\EligibilityService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
