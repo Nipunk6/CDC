@@ -204,3 +204,31 @@ applications, stages, results, offers, blocks, enrolments and SCPT go by the exi
 files are removed after the commit. Student profiles, users and companies have no cascade from a placement and are
 never touched: `ArchiveTest` proves that a student and a company used in another placement keep their accounts,
 enrolment and offer there. The backup's path is stored on the archive row and in the audit log.
+
+## Phase 5 — Performance
+
+**U-D28. How the indexes were chosen.** Every page was opened as every role (the 101-page crawl) against the MySQL
+dev database with `performance_schema` statement statistics reset first; the 49 query shapes MySQL ran without an
+index were then checked against the indexes that already exist (the earlier `add_performance_indexes` migration and
+the foreign keys already cover most columns). Only columns with no usable index went into one migration,
+`2026_12_16_000061_add_phase5_indexes` (reversible; `IndexesTest` checks it adds and removes them). EXPLAIN before
+and after was run on the same queries (MySQL 9.6):
+
+| Index | Query it serves | Before | After |
+|---|---|---|---|
+| `applications (job_posting_id, status)` | Live applicants of a job profile: the job-profile list counts (applied / withdrawn), every stage's pool, eligibility and pipeline steps (42 places filter `status = 'applied'` per job profile). Applications is the largest table. | lookup on `(job_posting_id, student_profile_id)`, then reads each row to check `status` | covering index lookup: counted from the index alone |
+| `job_postings (visit_date)` | The calendar feed every role loads (`visit_date BETWEEN` a month) | table scan | index range scan |
+| `job_postings (floated_at)` | Job-profile lists for admins, students and companies (`ORDER BY floated_at DESC, id DESC`) | table scan + sort | index scan, no sort (MySQL picks it once the table outgrows a few rows; checked with FORCE INDEX) |
+| `audit_logs (action)` | Audit Log filter by action (`action LIKE 'menu.%'`) and its action list (`DISTINCT action ORDER BY action`); the audit log grows with every admin change | full scan; temporary table + sort for the list | index range scan; covering index scan, no sort |
+| `email_logs (status)` | Mail Log filter by status (sent / failed / queued); grows with every mail | scan of the whole log by id | index lookup |
+| `notice_audiences (audience_type)` | `AudienceService`: on each student's Notices page, the "only eligible students of a job profile" notices (`audience_type = 'posting_eligible'`) | table scan | index lookup |
+| `survey_audiences (audience_type)` | The same for Surveys | table scan | index lookup |
+| `companies (name)` | Company pickers and lists sorted by name | table scan + sort | index scan, no sort (same note as `floated_at`) |
+
+**U-D29. Left without a new index on purpose.** `placement_cycles.starts_on` (a handful of rows, one per placement)
+and `programme_branches (is_custom, is_active)` (the fixed programme catalogue, about a hundred rows): a scan of so
+few rows is as fast as an index. Name / roll-number searches use "contains" (`LIKE '%…%'`), which no ordinary index
+can serve; they stay as they are. `student_profiles ORDER BY roll_no`, `users.role`, `notifications (user_id,
+read_at)`, `cycle_enrollments`, `offers`, `placement_blocks`, `posting_rounds`, `application_round_results`,
+`login_logs`, `file_uploads` and `menu_items` already have indexes that fit their queries; MySQL scanned some of them
+in the dev crawl only because the dev tables are tiny.
