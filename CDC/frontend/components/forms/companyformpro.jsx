@@ -47,11 +47,15 @@ import {
   eligibilityNumbersValid,
   isValidPercent,
   SelectionProcessBuilder,
+  SalaryGrid,
   StipendGrid,
   DeclarationChecklist,
+  JnfPreview,
   InfPreview,
   defaultProgrammes,
   defaultRounds,
+  defaultProgrammeSalaries,
+  defaultSalaryComponents,
   defaultProgrammeStipends,
   mergeCustomBranchesIntoProgrammes,
   RichTextEditor,
@@ -59,6 +63,116 @@ import {
 import { companyApi } from "@/lib/companyapi";
 import SectorAutocomplete from "./shared/sectorautocomplete";
 import GraduatingBatchDialog from "./shared/graduatingbatchdialog";
+
+/**
+ * @typedef {Object} JnfFormData
+ * @property {Object} companyProfile - Company Profile
+ * @property {string} companyProfile.name
+ * @property {string} companyProfile.website
+ * @property {string} companyProfile.sector
+ * @property {string} companyProfile.employeeCount
+ * @property {string} companyProfile.postalAddress
+ * @property {string} companyProfile.categoryOrgType
+ * @property {string} companyProfile.dateOfEstablishment
+ * @property {string} companyProfile.annualTurnover
+ * @property {string} companyProfile.linkedinUrl
+ * @property {string} companyProfile.industrySectorTags
+ * @property {string} companyProfile.mncHqCountryCity
+ * @property {string} companyProfile.natureOfBusiness
+ * @property {string} companyProfile.companyDescription
+ * @property {string | null} [companyProfile.logoUrl]
+ * @property {string} jobTitle - Job Details
+ * @property {string} jobDesignation
+ * @property {string} jobLocation
+ * @property {"onsite" | "remote" | "hybrid"} workMode
+ * @property {string} expectedHires
+ * @property {string} minimumHires
+ * @property {string} joiningMonth
+ * @property {string[]} skills
+ * @property {string} jobDescription
+ * @property {string} additionalInfo
+ * @property {string} registrationLink
+ * @property {ProgrammeEligibility[]} eligibility - Eligibility
+ * @property {string} globalCgpa
+ * @property {boolean} globalBacklogs
+ * @property {"all" | "male" | "female"} genderFilter
+ * @property {string} slpRequirement
+ * @property {string} minTenthPercent
+ * @property {string} minTwelfthPercent
+ * @property {string} graduatingBatch
+ * @property {Currency} currency - Salary
+ * @property {boolean} salarySameForAll
+ * @property {ProgrammeSalary[]} programmeSalaries
+ * @property {SalaryComponents} salaryComponents
+ * @property {SelectionRound[]} selectionRounds - Selection Process
+ * @property {Object} declarations - Declaration
+ * @property {boolean} declarations.aipc
+ * @property {boolean} declarations.shortlistCriteria
+ * @property {boolean} declarations.infoVerified
+ * @property {boolean} declarations.consentLogo
+ * @property {boolean} declarations.confirmAccuracy
+ * @property {boolean} declarations.resultsViaCdc
+ * @property {Object} signatory
+ * @property {string} signatory.name
+ * @property {string} signatory.designation
+ * @property {string} signatory.date
+ */
+
+const jnfInitialFormData = {
+  companyProfile: {
+    name: "",
+    website: "",
+    sector: "",
+    employeeCount: "",
+    postalAddress: "",
+    categoryOrgType: "",
+    dateOfEstablishment: "",
+    annualTurnover: "",
+    linkedinUrl: "",
+    industrySectorTags: "",
+    mncHqCountryCity: "",
+    natureOfBusiness: "",
+    companyDescription: "",
+    logoUrl: null,
+  },
+  jobTitle: "",
+  jobDesignation: "",
+  jobLocation: "",
+  workMode: "onsite",
+  expectedHires: "",
+  minimumHires: "",
+  joiningMonth: "",
+  skills: [],
+  jobDescription: "",
+  additionalInfo: "",
+  registrationLink: "",
+  eligibility: defaultProgrammes,
+  globalCgpa: "7.0",
+  globalBacklogs: false,
+  genderFilter: "all",
+  slpRequirement: "",
+  minTenthPercent: "",
+  minTwelfthPercent: "",
+  graduatingBatch: "",
+  currency: "INR",
+  salarySameForAll: false,
+  programmeSalaries: defaultProgrammeSalaries,
+  salaryComponents: defaultSalaryComponents,
+  selectionRounds: defaultRounds,
+  declarations: {
+    aipc: false,
+    shortlistCriteria: false,
+    infoVerified: false,
+    consentLogo: false,
+    confirmAccuracy: false,
+    resultsViaCdc: false,
+  },
+  signatory: {
+    name: "",
+    designation: "",
+    date: new Date().toISOString().split("T")[0],
+  },
+};
 
 /**
  * @typedef {Object} InfFormData
@@ -116,7 +230,7 @@ import GraduatingBatchDialog from "./shared/graduatingbatchdialog";
  * @property {string} signatory.date
  */
 
-const initialFormData = {
+const infInitialFormData = {
   companyProfile: {
     name: "",
     website: "",
@@ -174,24 +288,122 @@ const initialFormData = {
   },
 };
 
-const tabs = [
+const tabsFor = (k) => [
   { label: "Company Profile", icon: <BusinessIcon /> },
-  { label: "Internship Details", icon: <WorkIcon /> },
+  { label: k.text.detailsTab, icon: <WorkIcon /> },
   { label: "Eligibility", icon: <SchoolIcon /> },
-  { label: "Stipend", icon: <PaidIcon /> },
+  { label: k.text.payTab, icon: <PaidIcon /> },
   { label: "Selection", icon: <AssignmentIcon /> },
   { label: "Declaration", icon: <DescriptionIcon /> },
   { label: "Preview & Submit", icon: <CheckCircleIcon /> },
 ];
+
+const toSafeString = (value) => {
+  if (typeof value === "string") {
+    return value;
+  }
+
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+
+  return "";
+};
 
 const hasContent = (html) => {
   if (!html) return false;
   return html.replace(/<[^>]*>/g, '').trim().length > 0;
 };
 
+/** What differs between the JNF and INF wizards: keys, API columns, pay fields, wording and colours. */
+const KINDS = {
+  jnf: {
+    initial: jnfInitialFormData,
+    keys: { title: "jobTitle", description: "jobDescription", location: "jobLocation", designation: "jobDesignation" },
+    columns: { title: "job_title", description: "job_description", location: "job_location" },
+    location: (value) => toSafeString(value),
+    hasPay: (formData) => formData.programmeSalaries.some((s) => s.ctcAnnual),
+    payPayload: (formData) => ({
+      ctc_min: formData.programmeSalaries.find((s) => s.ctcAnnual)?.ctcAnnual || null,
+      ctc_max: formData.programmeSalaries.find((s) => s.ctcAnnual)?.ctcAnnual || null,
+    }),
+    accent: "#1976d2",
+    nextColor: "primary",
+    // The second number field next to the expected hires.
+    extraNumber: { key: "minimumHires", label: "Minimum Hires", placeholder: "e.g., 5", helperText: "Guaranteed minimum hires" },
+    text: {
+      emoji: "💼",
+      name: "Job Notification Form",
+      detailsTab: "Job Details",
+      payTab: "Compensation",
+      basicTitle: "Basic Job Information",
+      titleLabel: "Job Title / Profile Name",
+      titlePlaceholder: "e.g., Software Development Engineer",
+      designationLabel: "Job Designation (Formal)",
+      designationPlaceholder: "e.g., SDE-1, Associate Engineer",
+      designationHelper: "Official designation in offer letter",
+      locationPlaceholder: "e.g., Bangalore, Mumbai, Hybrid",
+      hiresLabel: "Expected Hires",
+      hiresHelper: "Estimated number of hires",
+      monthLabel: "Tentative Joining Month",
+      descriptionTitle: "Job Description & Requirements",
+      descriptionLabel: "Job Description",
+      descriptionPlaceholder: "Describe the role, responsibilities, and expectations...",
+      additionalPlaceholder: "Any other relevant details about the role...",
+      additionalHelper: "Optional - Max 1000 characters",
+      registrationHelper: "If students need to register on your portal",
+      payTitle: "Compensation & Salary Details",
+      paySubtitle: "Provide CTC breakdown for each programme level",
+      selectionSubtitle: "Configure your hiring process - tests, interviews, and stages",
+    },
+  },
+  inf: {
+    initial: infInitialFormData,
+    keys: { title: "internshipTitle", description: "internshipDescription", location: "internshipLocation", designation: "internshipDesignation" },
+    columns: { title: "internship_title", description: "internship_description", location: "internship_location" },
+    location: (value) => value,
+    hasPay: (formData) => formData.programmeStipends.some((s) => s.baseStipend),
+    payPayload: (formData) => ({
+      stipend: formData.programmeStipends.find((s) => s.baseStipend)?.baseStipend
+        ? parseInt(formData.programmeStipends.find((s) => s.baseStipend).baseStipend)
+        : null,
+      internship_duration_weeks: formData.duration ? parseInt(formData.duration) : null,
+    }),
+    accent: "#ff6f00",
+    nextColor: "secondary",
+    extraNumber: { key: "duration", label: "Internship Duration (weeks)", placeholder: "e.g., 8", helperText: "Duration in weeks" },
+    text: {
+      emoji: "🎓",
+      name: "Internship Notification Form",
+      detailsTab: "Internship Details",
+      payTab: "Stipend",
+      basicTitle: "Basic Internship Information",
+      titleLabel: "Internship Title / Profile Name",
+      titlePlaceholder: "e.g., Software Development Intern",
+      designationLabel: "Designation (Formal)",
+      designationPlaceholder: "e.g., Summer Intern, Research Intern",
+      designationHelper: undefined,
+      locationPlaceholder: "e.g., Bangalore, Mumbai, Remote",
+      hiresLabel: "Expected Interns",
+      hiresHelper: undefined,
+      monthLabel: "Tentative Start Month",
+      descriptionTitle: "Internship Description & Requirements",
+      descriptionLabel: "Internship Description",
+      descriptionPlaceholder: "Describe the internship role, projects, learning opportunities...",
+      additionalPlaceholder: "Any other relevant details about the internship...",
+      additionalHelper: undefined,
+      registrationHelper: undefined,
+      payTitle: "Stipend Details",
+      paySubtitle: "Provide stipend breakdown and PPO information",
+      selectionSubtitle: "Configure your selection process - tests, interviews, and stages",
+    },
+  },
+};
+
 /**
- * @typedef {Object} InfFormProProps
- * @property {Partial<InfFormData> & { id?: number }} [initialData]
+ * @typedef {Object} CompanyFormProProps
+ * @property {"jnf" | "inf"} kind
+ * @property {Partial<JnfFormData> | Partial<InfFormData> & { id?: number }} [initialData]
  * @property {(id: number) => void} [onSaved]
  * @property {() => void} [onCancel]
  * @property {<T>(path: string, init?: RequestInit) => Promise<T>} [api] - Admin "Add New Job" (S6.1) reuses the wizard with adminApi and /admin/form-builder/{company}.
@@ -199,19 +411,23 @@ const hasContent = (html) => {
  * @property {string} [presetBatch] - Admin "Add New Job" from inside a placement that covers a single passout batch: that batch is filled in and the batch question is skipped. Ignored when the form already has a batch.
  */
 
-export default function InfFormPro({ initialData, onSaved, onCancel, api = companyApi, apiPrefix = "/company", presetBatch }) {
+/** The company JNF / INF wizard (also used by the admin "Add New Job"). */
+export default function CompanyFormPro({ kind, initialData, onSaved, onCancel, api = companyApi, apiPrefix = "/company", presetBatch }) {
+  const k = KINDS[kind];
+  const label = kind.toUpperCase();
+  const Preview = kind === "jnf" ? JnfPreview : InfPreview;
   const router = useRouter();
   const [activeTab, setActiveTab] = useState(0);
   const [formData, setFormData] = useState(() => {
     const data = {
-      ...initialFormData,
+      ...k.initial,
       ...initialData,
     };
-    if (data.internshipTitle === "Untitled INF Draft") {
-      data.internshipTitle = "";
+    if (data[k.keys.title] === `Untitled ${label} Draft`) {
+      data[k.keys.title] = "";
     }
-    if (data.internshipDescription === "Draft in progress." || !hasContent(data.internshipDescription)) {
-      data.internshipDescription = "";
+    if (data[k.keys.description] === "Draft in progress." || !hasContent(data[k.keys.description])) {
+      data[k.keys.description] = "";
     }
     data.signatory.date = new Date().toLocaleDateString('en-CA');
     if (presetBatch && !data.graduatingBatch) {
@@ -244,23 +460,23 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
   const saveDraftInstantly = async (updatedFormData) => {
     setSaving(true);
     try {
-      const normalizedTitle = updatedFormData.internshipTitle.trim();
-      const normalizedDescription = hasContent(updatedFormData.internshipDescription) ? updatedFormData.internshipDescription.trim() : "";
+      const normalizedTitle = updatedFormData[k.keys.title].trim();
+      const normalizedDescription = hasContent(updatedFormData[k.keys.description]) ? updatedFormData[k.keys.description].trim() : "";
 
       const payload = {
         id: draftId,
-        internship_title: normalizedTitle || "Untitled INF Draft",
-        internship_description: normalizedDescription || "Draft in progress.",
-        internship_location: updatedFormData.internshipLocation,
+        [k.columns.title]: normalizedTitle || `Untitled ${label} Draft`,
+        [k.columns.description]: normalizedDescription || "Draft in progress.",
+        [k.columns.location]: k.location(updatedFormData[k.keys.location]),
         form_data: JSON.stringify(updatedFormData),
         status: "draft",
       };
 
       const response = await api(
-        `${apiPrefix}/infs/autosave`,
+        `${apiPrefix}/${kind}s/autosave`,
         { method: "POST", body: JSON.stringify(payload) }
       );
-      setDraftId(response.inf.id);
+      setDraftId(response[kind].id);
       setSnackbar({ open: true, message: "Draft saved", severity: "info" });
     } catch (e) {
       console.error("Auto-save failed:", e);
@@ -290,7 +506,6 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
     setShowBatchDialog(false);
     void saveDraftInstantly(newFormData);
   };
-
   useEffect(() => {
     const fetchCompanyProfile = async () => {
       try {
@@ -334,12 +549,12 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
           };
         });
       } catch (e) {
-        console.error("Failed to load company profile for INF:", e);
+        console.error(`Failed to load company profile for ${label}:`, e);
       }
     };
 
     fetchCompanyProfile();
-  }, [api, apiPrefix]);
+  }, [api, apiPrefix, label]);
 
   // Auto-save debounce
   const autoSave = useCallback(async () => {
@@ -349,23 +564,23 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
 
     setSaving(true);
     try {
-      const normalizedTitle = formData.internshipTitle.trim();
-      const normalizedDescription = hasContent(formData.internshipDescription) ? formData.internshipDescription.trim() : "";
+      const normalizedTitle = formData[k.keys.title].trim();
+      const normalizedDescription = hasContent(formData[k.keys.description]) ? formData[k.keys.description].trim() : "";
 
       const payload = {
         id: draftId,
-        internship_title: normalizedTitle || "Untitled INF Draft",
-        internship_description: normalizedDescription || "Draft in progress.",
-        internship_location: formData.internshipLocation,
+        [k.columns.title]: normalizedTitle || `Untitled ${label} Draft`,
+        [k.columns.description]: normalizedDescription || "Draft in progress.",
+        [k.columns.location]: k.location(formData[k.keys.location]),
         form_data: JSON.stringify(formData),
         status: "draft",
       };
 
       const response = await api(
-        `${apiPrefix}/infs/autosave`,
+        `${apiPrefix}/${kind}s/autosave`,
         { method: "POST", body: JSON.stringify(payload) }
       );
-      setDraftId(response.inf.id);
+      setDraftId(response[kind].id);
       setSnackbar({ open: true, message: "Draft saved", severity: "info" });
     } catch (e) {
       console.error("Auto-save failed:", e);
@@ -378,7 +593,7 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
     } finally {
       setSaving(false);
     }
-  }, [formData, draftId, submitting, submitted, api, apiPrefix]);
+  }, [formData, draftId, submitting, submitted, api, apiPrefix, k, kind, label]);
 
   // Debounced auto-save
   useEffect(() => {
@@ -430,7 +645,7 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
 
   const handleSubmit = async () => {
     // Validate required fields
-    if (!formData.internshipTitle || !formData.internshipDescription) {
+    if (!formData[k.keys.title] || !formData[k.keys.description]) {
       setError("Please fill in all required fields");
       setActiveTab(1);
       return;
@@ -454,19 +669,16 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
 
     try {
       const payload = {
-        internship_title: formData.internshipTitle,
-        internship_description: formData.internshipDescription,
-        internship_location: formData.internshipLocation,
-        stipend: formData.programmeStipends.find((s) => s.baseStipend)?.baseStipend
-          ? parseInt(formData.programmeStipends.find((s) => s.baseStipend).baseStipend)
-          : null,
-        internship_duration_weeks: formData.duration ? parseInt(formData.duration) : null,
+        [k.columns.title]: formData[k.keys.title],
+        [k.columns.description]: formData[k.keys.description],
+        [k.columns.location]: k.location(formData[k.keys.location]),
+        ...k.payPayload(formData),
         vacancies: formData.expectedHires ? parseInt(formData.expectedHires) : null,
         form_data: JSON.stringify(formData),
         status: "submitted",
       };
 
-      const path = draftId ? `${apiPrefix}/infs/${draftId}` : `${apiPrefix}/infs`;
+      const path = draftId ? `${apiPrefix}/${kind}s/${draftId}` : `${apiPrefix}/${kind}s`;
       const method = draftId ? "PUT" : "POST";
 
       const response = await api(path, {
@@ -474,10 +686,10 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
         body: JSON.stringify(payload),
       });
 
-      setDraftId(response.inf.id);
+      setDraftId(response[kind].id);
       setSubmitted(true);
-      setSnackbar({ open: true, message: "INF submitted successfully!", severity: "success" });
-      onSaved?.(response.inf.id);
+      setSnackbar({ open: true, message: `${label} submitted successfully!`, severity: "success" });
+      onSaved?.(response[kind].id);
     } catch (e) {
       const message = e instanceof Error ? e.message : "Submission failed";
       setError(message);
@@ -491,7 +703,7 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
       case 0:
         return true;
       case 1:
-        return !!formData.internshipTitle && hasContent(formData.internshipDescription);
+        return !!formData[k.keys.title] && hasContent(formData[k.keys.description]);
       case 2:
         return (
           formData.eligibility.some((p) => p.branches.some((b) => b.selected)) &&
@@ -499,7 +711,7 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
           eligibilityNumbersValid(formData.eligibility, formData.minTenthPercent, formData.minTwelfthPercent)
         );
       case 3:
-        return formData.programmeStipends.some((s) => s.baseStipend);
+        return k.hasPay(formData);
       case 4: {
         const todayStr = new Date().toLocaleDateString('en-CA');
         return (
@@ -512,7 +724,7 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
       default:
         return true;
     }
-  }, [activeTab, formData]);
+  }, [activeTab, formData, k]);
 
   return (
     <Box>
@@ -522,10 +734,10 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
         onConfirm={handleBatchConfirm}
         onBack={handleCancel}
         initialBatch={formData.graduatingBatch || initialData?.graduatingBatch || ""}
-        formType="INF"
+        formType={label}
       />
 
-      {/* Lock warning dialog for existing INF */}
+      {/* Lock warning dialog for existing JNF */}
       <Dialog
         open={showLockWarning}
         onClose={() => setShowLockWarning(false)}
@@ -538,7 +750,7 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
           <DialogContentText>
             You have selected passout batch <strong>{formData.graduatingBatch}</strong>.
             <br /><br />
-            The passout batch for this INF is locked and cannot be modified. If you need to hire for a different batch, you will need to create a new INF.
+            The passout batch for this JNF is locked and cannot be modified. If you need to hire for a different batch, you will need to create a new JNF.
           </DialogContentText>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
@@ -559,13 +771,13 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
       >
         <Stack direction="row" justifyContent="space-between" alignItems="center">
           <Box>
-            {formData.internshipTitle && (
+            {formData[k.keys.title] && (
               <Typography variant="h6" fontWeight={700} sx={{ textTransform: "uppercase", fontSize: "1.1rem", mb: 0.5 }}>
-                🎓 {formData.internshipTitle}
+                {`${k.text.emoji} ${formData[k.keys.title]}`}
               </Typography>
             )}
             <Typography variant="h5" fontWeight={600}>
-              Internship Notification Form (INF)
+              {`${k.text.name} (${label})`}
             </Typography>
             <Typography variant="body2" color="text.secondary">
               IIT (ISM) Dhanbad — Career Development Centre
@@ -613,7 +825,7 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
             borderColor: "info.light",
           }}
         >
-          You are currently Hiring for Passout Batch <strong>{formData.graduatingBatch}</strong>. This choice is locked for this INF. If you need to hire for a different batch, you will need to create a new INF.
+          You are currently Hiring for Passout Batch <strong>{formData.graduatingBatch}</strong>. This choice is locked for this JNF. If you need to hire for a different batch, you will need to create a new JNF.
         </Alert>
       )}
 
@@ -632,14 +844,14 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
             },
           }}
         >
-          {tabs.map((tab) => (
+          {tabsFor(k).map((tab) => (
             <Tab
               key={tab.label}
               icon={tab.icon}
               label={tab.label}
               iconPosition="start"
               sx={{
-                "&.Mui-selected": { bgcolor: alpha("#ff6f00", 0.08) },
+                "&.Mui-selected": { bgcolor: alpha(k.accent, 0.08) },
               }}
             />
           ))}
@@ -771,31 +983,32 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
           </Stack>
         )}
 
-        {/* Tab 1: Internship Details */}
+        {/* Tab 1: Job / Internship Details */}
         {activeTab === 1 && (
           <Stack spacing={3}>
-            <FormSection title="Basic Internship Information" icon={<WorkIcon />} required>
+            <FormSection title={k.text.basicTitle} icon={<WorkIcon />} required>
               <Stack spacing={3}>
                 <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
                   <TextField
                     fullWidth
-                    label="Internship Title / Profile Name"
-                    value={formData.internshipTitle}
+                    label={k.text.titleLabel}
+                    value={formData[k.keys.title]}
                     onChange={(e) => {
-                      updateFormData("internshipTitle", e.target.value);
+                      updateFormData(k.keys.title, e.target.value);
                     }}
                     required
-                    placeholder="e.g., Software Development Intern"
+                    placeholder={k.text.titlePlaceholder}
                     helperText="This will be displayed to students"
                   />
                   <TextField
                     fullWidth
-                    label="Designation (Formal)"
-                    value={formData.internshipDesignation}
+                    label={k.text.designationLabel}
+                    value={formData[k.keys.designation]}
                     onChange={(e) => {
-                      updateFormData("internshipDesignation", e.target.value);
+                      updateFormData(k.keys.designation, e.target.value);
                     }}
-                    placeholder="e.g., Summer Intern, Research Intern"
+                    placeholder={k.text.designationPlaceholder}
+                    helperText={k.text.designationHelper}
                   />
                 </Stack>
 
@@ -803,11 +1016,11 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
                   <TextField
                     fullWidth
                     label="Place of Posting"
-                    value={formData.internshipLocation}
+                    value={formData[k.keys.location]}
                     onChange={(e) => {
-                      updateFormData("internshipLocation", e.target.value);
+                      updateFormData(k.keys.location, e.target.value);
                     }}
-                    placeholder="e.g., Bangalore, Mumbai, Remote"
+                    placeholder={k.text.locationPlaceholder}
                   />
                   <FormControl fullWidth>
                     <InputLabel>Work Mode</InputLabel>
@@ -827,28 +1040,29 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
                   <TextField
                     fullWidth
                     type="number"
-                    label="Expected Interns"
+                    label={k.text.hiresLabel}
                     value={formData.expectedHires}
                     onChange={(e) => {
                       updateFormData("expectedHires", e.target.value);
                     }}
                     placeholder="e.g., 10"
+                    helperText={k.text.hiresHelper}
                   />
                   <TextField
                     fullWidth
                     type="number"
-                    label="Internship Duration (weeks)"
-                    value={formData.duration}
+                    label={k.extraNumber.label}
+                    value={formData[k.extraNumber.key]}
                     onChange={(e) => {
-                      updateFormData("duration", e.target.value);
+                      updateFormData(k.extraNumber.key, e.target.value);
                     }}
-                    placeholder="e.g., 8"
-                    helperText="Duration in weeks"
+                    placeholder={k.extraNumber.placeholder}
+                    helperText={k.extraNumber.helperText}
                   />
                   <TextField
                     fullWidth
                     type="month"
-                    label="Tentative Start Month"
+                    label={k.text.monthLabel}
                     value={formData.joiningMonth}
                     onChange={(e) => {
                       updateFormData("joiningMonth", e.target.value);
@@ -868,14 +1082,14 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
               </Stack>
             </FormSection>
 
-            <FormSection title="Internship Description & Requirements" icon={<DescriptionIcon />} required>
+            <FormSection title={k.text.descriptionTitle} icon={<DescriptionIcon />} required>
               <Stack spacing={3}>
                 <RichTextEditor
-                  label="Internship Description"
-                  value={formData.internshipDescription}
-                  onChange={(val) => updateFormData("internshipDescription", val)}
-                  placeholder="Describe the internship role, projects, learning opportunities..."
-                  helperText={`${formData.internshipDescription.replace(/<[^>]*>?/gm, '').length}/5000 characters`}
+                  label={k.text.descriptionLabel}
+                  value={formData[k.keys.description]}
+                  onChange={(val) => updateFormData(k.keys.description, val)}
+                  placeholder={k.text.descriptionPlaceholder}
+                  helperText={`${formData[k.keys.description].replace(/<[^>]*>?/gm, '').length}/5000 characters`}
                 />
 
                 <SkillsTagInput
@@ -891,7 +1105,8 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
                   label="Additional Information"
                   value={formData.additionalInfo}
                   onChange={(e) => updateFormData("additionalInfo", e.target.value)}
-                  placeholder="Any other relevant details about the internship..."
+                  placeholder={k.text.additionalPlaceholder}
+                  helperText={k.text.additionalHelper}
                 />
 
                 <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
@@ -901,6 +1116,7 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
                     value={formData.registrationLink}
                     onChange={(e) => updateFormData("registrationLink", e.target.value)}
                     placeholder="https://..."
+                    helperText={k.text.registrationHelper}
                   />
                 </Stack>
               </Stack>
@@ -983,14 +1199,27 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
           </FormSection>
         )}
 
-        {/* Tab 3: Stipend */}
+        {/* Tab 3: Compensation (JNF) / Stipend (INF) */}
         {activeTab === 3 && (
           <FormSection
-            title="Stipend Details"
-            subtitle="Provide stipend breakdown and PPO information"
+            title={k.text.payTitle}
+            subtitle={k.text.paySubtitle}
             icon={<PaidIcon />}
             required
           >
+            {kind === "jnf" ? (
+            <SalaryGrid
+              currency={formData.currency}
+              onCurrencyChange={(v) => updateFormData("currency", v)}
+              sameForAll={formData.salarySameForAll}
+              onSameForAllChange={(v) => updateFormData("salarySameForAll", v)}
+              programmeSalaries={formData.programmeSalaries}
+              onProgrammeSalariesChange={(v) => updateFormData("programmeSalaries", v)}
+              salaryComponents={formData.salaryComponents}
+              onSalaryComponentsChange={(v) => updateFormData("salaryComponents", v)}
+              eligibleProgrammes={formData.eligibility}
+            />
+            ) : (
             <StipendGrid
               currency={formData.currency}
               onCurrencyChange={(v) => updateFormData("currency", v)}
@@ -1004,6 +1233,7 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
               onPpoCtcChange={(v) => updateFormData("ppoCtc", v)}
               eligibleProgrammes={formData.eligibility}
             />
+            )}
           </FormSection>
         )}
 
@@ -1012,7 +1242,7 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
           <Stack spacing={3}>
             <FormSection
               title="Selection Process"
-              subtitle="Configure your selection process - tests, interviews, and stages"
+              subtitle={k.text.selectionSubtitle}
               icon={<AssignmentIcon />}
               required
             >
@@ -1033,7 +1263,7 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
             required
           >
             <DeclarationChecklist
-              formType="inf"
+              formType={kind}
               draftId={draftId}
               api={api}
               apiPrefix={apiPrefix}
@@ -1045,21 +1275,50 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
 
         {/* Tab 6: Preview & Submit */}
         {activeTab === 6 && (
-          <InfPreview
+          <Preview
             companyProfile={formData.companyProfile}
-            internshipDetails={{
-              title: formData.internshipTitle,
-              designation: formData.internshipDesignation,
-              location: formData.internshipLocation,
-              workMode: formData.workMode,
-              expectedHires: formData.expectedHires,
-              duration: formData.duration,
-              joiningMonth: formData.joiningMonth,
-              skills: formData.skills,
-              description: formData.internshipDescription,
-              registrationLink: formData.registrationLink,
-              additionalInfo: formData.additionalInfo,
-            }}
+            {...(kind === "jnf"
+              ? {
+                  jobDetails: {
+                    title: formData.jobTitle,
+                    designation: formData.jobDesignation,
+                    location: formData.jobLocation,
+                    workMode: formData.workMode,
+                    expectedHires: formData.expectedHires,
+                    minimumHires: formData.minimumHires,
+                    joiningMonth: formData.joiningMonth,
+                    skills: formData.skills,
+                    description: formData.jobDescription,
+                    registrationLink: formData.registrationLink,
+                    additionalInfo: formData.additionalInfo,
+                  },
+                  salary: {
+                    currency: formData.currency,
+                    programmeSalaries: formData.programmeSalaries,
+                    components: formData.salaryComponents,
+                  },
+                }
+              : {
+                  internshipDetails: {
+                    title: formData.internshipTitle,
+                    designation: formData.internshipDesignation,
+                    location: formData.internshipLocation,
+                    workMode: formData.workMode,
+                    expectedHires: formData.expectedHires,
+                    duration: formData.duration,
+                    joiningMonth: formData.joiningMonth,
+                    skills: formData.skills,
+                    description: formData.internshipDescription,
+                    registrationLink: formData.registrationLink,
+                    additionalInfo: formData.additionalInfo,
+                  },
+                  stipend: {
+                    currency: formData.currency,
+                    programmeStipends: formData.programmeStipends,
+                    ppoProvision: formData.ppoProvision,
+                    ppoCtc: formData.ppoCtc,
+                  },
+                })}
             eligibility={formData.eligibility}
             globalCgpa={formData.globalCgpa}
             globalBacklogs={formData.globalBacklogs}
@@ -1068,12 +1327,6 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
             minTenthPercent={formData.minTenthPercent}
             minTwelfthPercent={formData.minTwelfthPercent}
             graduatingBatch={formData.graduatingBatch}
-            stipend={{
-              currency: formData.currency,
-              programmeStipends: formData.programmeStipends,
-              ppoProvision: formData.ppoProvision,
-              ppoCtc: formData.ppoCtc,
-            }}
             selectionProcess={{
               rounds: formData.selectionRounds,
             }}
@@ -1110,7 +1363,7 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
             {activeTab < 6 ? (
               <Button
                 variant="contained"
-                color="secondary"
+                color={k.nextColor}
                 onClick={() => setActiveTab((t) => t + 1)}
                 disabled={!canProceed}
               >
@@ -1124,7 +1377,7 @@ export default function InfFormPro({ initialData, onSaved, onCancel, api = compa
                 onClick={handleSubmit}
                 disabled={submitting}
               >
-                {submitting ? "Submitting..." : "Submit INF"}
+                {submitting ? "Submitting..." : `Submit ${label}`}
               </Button>
             )}
           </Stack>

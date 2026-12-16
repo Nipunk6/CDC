@@ -114,6 +114,7 @@ for (const k of KINDS) {
       const saved = (await (await request.get(`${API}/company/${k.plural}/${formId}`, { headers: headers(companyToken) })).json())[k.kind];
       expect(saved.status).toBe("submitted");
       expect(saved[k.titleKey]).toBe(title);
+      expect(saved[k.kind === "jnf" ? "ctc_min" : "stipend"]).toBe(k.kind === "jnf" ? 1200000 : 50000);
     });
 
     test("admin sends it back for edits", async ({ page }) => {

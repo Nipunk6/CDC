@@ -26,8 +26,7 @@ import BusinessIcon from "@mui/icons-material/Business";
 import AddBusinessIcon from "@mui/icons-material/AddBusiness";
 
 import PageHeader from "@/components/shared/pageheader";
-import JnfFormPro from "@/components/forms/jnfformpro";
-import InfFormPro from "@/components/forms/infformpro";
+import CompanyFormPro from "@/components/forms/companyformpro";
 import CompanyFormsPreview from "@/components/admin/companyformspreview";
 import AcceptedFormsGrid from "@/components/admin/acceptedformsgrid";
 import { adminApi } from "@/lib/adminapi";
@@ -286,7 +285,8 @@ function AddNewJob() {
       {started && company && (
         <Box sx={{ maxWidth: 1200, mx: "auto" }}>
           {formType === "inf" ? (
-            <InfFormPro
+            <CompanyFormPro
+              kind="inf"
               key={`inf-${company.id}-${initialData?.id ?? "new"}`}
               api={adminApi}
               presetBatch={presetBatch}
@@ -296,7 +296,8 @@ function AddNewJob() {
               onCancel={closeWizard}
             />
           ) : (
-            <JnfFormPro
+            <CompanyFormPro
+              kind="jnf"
               key={`jnf-${company.id}-${initialData?.id ?? "new"}`}
               api={adminApi}
               presetBatch={presetBatch}

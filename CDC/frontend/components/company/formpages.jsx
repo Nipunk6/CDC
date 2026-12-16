@@ -19,8 +19,7 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import SchoolIcon from "@mui/icons-material/School";
 import WorkIcon from "@mui/icons-material/Work";
 import { companyApi } from "@/lib/companyapi";
-import InfFormPro from "@/components/forms/infformpro";
-import JnfFormPro from "@/components/forms/jnfformpro";
+import CompanyFormPro from "@/components/forms/companyformpro";
 import KindPreview from "@/components/forms/shared/kindpreview";
 import { statusColor } from "@/lib/statuscolors";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -28,7 +27,6 @@ import { formatDate, formatDateTime } from "@/lib/format";
 /** What differs between a company's JNF and INF pages. */
 const KINDS = {
   jnf: {
-    form: JnfFormPro,
     icon: WorkIcon,
     color: "primary",
     titleKey: "jobTitle",
@@ -44,7 +42,6 @@ const KINDS = {
     }),
   },
   inf: {
-    form: InfFormPro,
     icon: SchoolIcon,
     color: "secondary",
     titleKey: "internshipTitle",
@@ -240,11 +237,11 @@ export function FormDetailsPage({ kind, params }) {
 /** A new JNF or INF. */
 export function NewFormPage({ kind }) {
   const router = useRouter();
-  const FormPro = KINDS[kind].form;
 
   return (
     <Box sx={{ maxWidth: 1200, mx: "auto" }}>
-      <FormPro
+      <CompanyFormPro
+        kind={kind}
         onSaved={(id) => router.push(KINDS[kind].afterSave(id))}
         onCancel={() => router.push("/company")}
       />
@@ -269,7 +266,6 @@ function parseFormData(data) {
 export function EditFormPage({ kind, params }) {
   const k = KINDS[kind];
   const label = kind.toUpperCase();
-  const FormPro = k.form;
   const { id } = use(params);
   const [form, setForm] = useState(null);
   const [error, setError] = useState(null);
@@ -329,7 +325,8 @@ export function EditFormPage({ kind, params }) {
     <Box sx={{ maxWidth: 1200, mx: "auto" }}>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {form && (
-        <FormPro
+        <CompanyFormPro
+          kind={kind}
           initialData={initialData}
           onSaved={(savedId) => router.push(k.afterSave(savedId))}
           onCancel={() => router.push("/company")}
