@@ -1,7 +1,7 @@
 // SEC-005: where to go after login. A callbackUrl from the query string is used only when it is a plain path on this
 // site — one leading "/", not "//" or "/\", no control characters, nothing that decodes to another origin, and not a
 // login page. Anything else falls back to the role's home page, so a crafted link cannot send a user to another site
-// right after a genuine login. Shared by app/auth/login/page.tsx and app/auth/login/[type]/page.tsx.
+// right after a genuine login. Shared by app/auth/login/page.jsx and app/auth/login/[type]/page.jsx.
 
 const BASE = "http://callback.invalid";
 

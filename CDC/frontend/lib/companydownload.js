@@ -3,7 +3,7 @@ import { signOutOnUnauthorized } from "@/lib/signoutonunauthorized";
 
 const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
-// Company twin of adminDownload (lib/adminapi.ts): bearer fetch + Content-Disposition filename parsing.
+// Company twin of adminDownload (lib/adminapi.js): bearer fetch + Content-Disposition filename parsing.
 export async function companyDownload(path, fallbackFileName) {
   const session = await getSession();
   const token = session?.accessToken;

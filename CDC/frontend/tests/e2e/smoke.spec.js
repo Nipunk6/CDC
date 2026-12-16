@@ -19,7 +19,7 @@ test.describe("Public route smoke", () => {
 
   test("pages send a Content-Security-Policy and load without violations (SEC-009)", async ({ page }) => {
     test.setTimeout(90_000);
-    const violations: string[] = [];
+    const violations = [];
     page.on("console", (message) => {
       if (message.type() === "error" && /Content Security Policy/i.test(message.text())) violations.push(message.text());
     });

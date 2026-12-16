@@ -21,6 +21,21 @@ class MentorOnlyError extends CredentialsSignin {
   code = "mentor_only";
 }
 
+/**
+ * Fields this app adds to the Auth.js session (formerly the types/next-auth.d.ts augmentation).
+ * The JWT carries role, isSuperAdmin, companyId, rollNo, accessToken and accessTokenIssuedAt.
+ * @typedef {Object} AppSession
+ * @property {string} [accessToken] - Laravel Sanctum bearer token
+ * @property {Object} user
+ * @property {string} user.id
+ * @property {"admin" | "company" | "student" | "mentor"} user.role
+ * @property {boolean} [user.isSuperAdmin]
+ * @property {number | null} [user.companyId]
+ * @property {string | null} [user.rollNo]
+ * @property {string | null} [user.name]
+ * @property {string | null} [user.email]
+ * @property {string | null} [user.image]
+ */
 export const { handlers, signIn, signOut, auth } = NextAuth({
   // Self-hosted (not Vercel): without this, `next start` rejects every request with UntrustedHost.
   trustHost: true,
@@ -50,7 +65,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             // SEC-008: the real client IP, signed, so Laravel's login limits and logs are per user, not per server.
             ...(await signedClientIpHeaders(request?.headers)),
             // Phase 3 N4: the browser's own name for the login log (this call is made by the Next.js server).
-            ...(request?.headers?.get("user-agent") ? { "X-CDC-Client-User-Agent": request.headers.get("user-agent") as string } : {}),
+            ...(request?.headers?.get("user-agent") ? { "X-CDC-Client-User-Agent": request.headers.get("user-agent") } : {}),
           },
           body: JSON.stringify({
             ...(credentials.rollNo
@@ -119,13 +134,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     async session({ session, token }) {
       if (session.user) {
         session.user.id = token.sub ?? "";
-        session.user.role = token.role as "admin" | "company" | "student" | "mentor";
+        session.user.role = token.role;
         session.user.isSuperAdmin = Boolean(token.isSuperAdmin);
-        session.user.companyId = token.companyId as number | null;
-        session.user.rollNo = (token.rollNo as string | null | undefined) ?? null;
+        session.user.companyId = token.companyId;
+        session.user.rollNo = token.rollNo ?? null;
       }
 
-      session.accessToken = token.accessToken as string | undefined;
+      session.accessToken = token.accessToken;
 
       return session;
     },

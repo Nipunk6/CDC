@@ -4,7 +4,7 @@ import { signOutOnUnauthorized } from "@/lib/signoutonunauthorized";
 const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
 // Multipart and binary helpers for Phase 2 admin pages. `adminApi` always sends
-// JSON, and lib/adminapi.ts is a frozen Phase 1 file, so these live here (D29).
+// JSON, and lib/adminapi.js is a frozen Phase 1 file, so these live here (D29).
 
 async function bearer() {
   const session = await getSession();

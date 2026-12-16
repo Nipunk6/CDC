@@ -1,11 +1,5 @@
 import { expect, test } from "@playwright/test";
 
-type NavTiming = {
-  domContentLoadedEventEnd: number;
-  loadEventEnd: number;
-  responseStart: number;
-};
-
 const routes = ["/", "/auth/login", "/company/register"];
 
 for (const route of routes) {
@@ -13,7 +7,7 @@ for (const route of routes) {
     await page.goto(route);
 
     const nav = await page.evaluate(() => {
-      const entry = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+      const entry = performance.getEntriesByType("navigation")[0];
       if (!entry) {
         return null;
       }
@@ -27,7 +21,7 @@ for (const route of routes) {
 
     expect(nav).not.toBeNull();
 
-    const timings = nav as NavTiming;
+    const timings = nav;
 
     // Keep broad limits to avoid flaky CI while still catching major regressions.
     expect(timings.responseStart).toBeLessThan(3000);

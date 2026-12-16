@@ -1,4 +1,3 @@
-import type { NextConfig } from "next";
 import path from "path";
 import { contentSecurityPolicy } from "./lib/csp.js";
 
@@ -36,11 +35,12 @@ const contentSecurityPolicyHeader = {
   }),
 };
 
-const nextConfig: NextConfig = {
+/** @type {import("next").NextConfig} */
+const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   turbopack: {
-    root: path.resolve(__dirname),
+    root: path.resolve(import.meta.dirname),
   },
   images: {
     remotePatterns: [
