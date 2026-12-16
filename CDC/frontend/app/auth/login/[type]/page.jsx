@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, use, Suspense } from "react";
+import { useState, use, Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -44,8 +44,6 @@ const apiBase =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ??
   "http://127.0.0.1:8000/api";
 
-type LoginVariant = "admin" | "recruiter" | "student" | "mentor";
-
 // `identifier` is the email (admin/recruiter) or the roll number (student); `$isStudent` comes from the
 // form's validation context. Keeping it a single required field keeps the yup/react-hook-form types aligned.
 const schema = yup.object({
@@ -60,8 +58,6 @@ const schema = yup.object({
     }),
   password: yup.string().required("Password is required"),
 });
-
-type LoginFormValues = yup.InferType<typeof schema>;
 
 const recruiterFeatures = [
   {
@@ -151,26 +147,22 @@ const mentorFeatures = [
   },
 ];
 
-type PageProps = {
-  params: Promise<{ type: string }>;
-};
-
-function LoginForm({ type }: { type: string }) {
+function LoginForm({ type }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   // SEC-005: only a same-site path is honoured after login (see lib/safecallbackurl.js).
   const callbackUrl = searchParams.get("callbackUrl");
 
   // Validate the type parameter
-  const variant: LoginVariant = type === "admin" ? "admin" : type === "student" ? "student" : type === "mentor" ? "mentor" : "recruiter";
+  const variant = type === "admin" ? "admin" : type === "student" ? "student" : type === "mentor" ? "mentor" : "recruiter";
   const isAdmin = variant === "admin";
   const isStudent = variant === "student";
   const isMentor = variant === "mentor";
   const displayType = isAdmin ? "Admin" : isStudent ? "Student" : isMentor ? "Mentor" : "Recruiter";
 
-  const [error, setError] = useState<string | null>(null);
-  const [resetMessage, setResetMessage] = useState<string | null>(null);
-  const [resetError, setResetError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
+  const [resetMessage, setResetMessage] = useState(null);
+  const [resetError, setResetError] = useState(null);
   const [isSendingReset, setIsSendingReset] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -179,12 +171,12 @@ function LoginForm({ type }: { type: string }) {
     handleSubmit,
     watch,
     formState: { errors, isSubmitting },
-  } = useForm<LoginFormValues>({
+  } = useForm({
     resolver: yupResolver(schema),
     context: { isStudent },
   });
 
-  const onSubmit = async (values: LoginFormValues) => {
+  const onSubmit = async (values) => {
     setError(null);
 
     const result = await signIn("credentials", {
@@ -646,7 +638,7 @@ function LoginForm({ type }: { type: string }) {
   );
 }
 
-export default function LoginPage({ params }: PageProps) {
+export default function LoginPage({ params }) {
   const { type } = use(params);
   return (
     <Suspense fallback={

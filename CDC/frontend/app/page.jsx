@@ -29,7 +29,6 @@ import {
 import MenuIcon from "@mui/icons-material/Menu";
 import { brand } from "@/lib/theme";
 import VerifiedIcon from "@mui/icons-material/Verified";
-import RocketLaunchIcon from "@mui/icons-material/RocketLaunch";
 import EngineeringIcon from "@mui/icons-material/Engineering";
 import WorkIcon from "@mui/icons-material/Work";
 import GroupsIcon from "@mui/icons-material/Groups";
@@ -59,11 +58,11 @@ export default function Home() {
   const theme = useTheme();
 
   const navLinks = [
-    { label: "Student Login", href: "/auth/login/student", variant: "outlined" as const },
-    { label: "Recruiter Login", href: "/auth/login/recruiter", variant: "outlined" as const },
-    { label: "Alumni", href: "/alumni", variant: "outlined" as const },
-    { label: "Admin Login", href: "/auth/login/admin", variant: "outlined" as const },
-    { label: "Register Now", href: "/company/register", variant: "contained" as const },
+    { label: "Student Login", href: "/auth/login/student", variant: "outlined" },
+    { label: "Recruiter Login", href: "/auth/login/recruiter", variant: "outlined" },
+    { label: "Alumni", href: "/alumni", variant: "outlined" },
+    { label: "Admin Login", href: "/auth/login/admin", variant: "outlined" },
+    { label: "Register Now", href: "/company/register", variant: "contained" },
   ];
 
   return (

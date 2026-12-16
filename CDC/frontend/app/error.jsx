@@ -6,9 +6,6 @@ import { Box, Button, Stack, Typography } from "@mui/material";
 export default function GlobalRouteError({
   error,
   reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
 }) {
   useEffect(() => {
     console.error("Route error boundary caught an error:", error);

@@ -17,27 +17,23 @@ import * as yup from "yup";
 
 const apiBase = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://127.0.0.1:8000/api";
 
-type ForgotPasswordFormValues = {
-  email: string;
-};
-
 const schema = yup.object({
   email: yup.string().email("Enter a valid email").required("Email is required"),
 });
 
 export default function ForgotPasswordPage() {
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
 
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<ForgotPasswordFormValues>({
+  } = useForm({
     resolver: yupResolver(schema),
   });
 
-  const onSubmit = async (values: ForgotPasswordFormValues) => {
+  const onSubmit = async (values) => {
     setError(null);
     setSuccess(null);
 

@@ -23,24 +23,6 @@ import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 
 const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api";
 
-type AlumniPayload = {
-  full_name: string;
-  email: string;
-  phone: string;
-  graduation_year: string;
-  programme: string;
-  department: string;
-  current_organization: string;
-  current_designation: string;
-  city: string;
-  country: string;
-  linkedin_url: string;
-  willing_to_mentor: boolean;
-  willing_to_refer: boolean;
-  message: string;
-  general_comments: string;
-};
-
 import PhoneInputPro from "@/components/forms/shared/phoneinputpro";
 import RichTextEditor from "@/components/forms/shared/richtexteditor";
 import { isValidPhoneNumber } from "libphonenumber-js";
@@ -54,7 +36,7 @@ const degreeOptions = [
   "Other",
 ];
 
-const initialForm: AlumniPayload = {
+const initialForm = {
   full_name: "",
   email: "",
   phone: "",
@@ -73,11 +55,11 @@ const initialForm: AlumniPayload = {
 };
 
 export default function AlumniPage() {
-  const [form, setForm] = useState<AlumniPayload>(initialForm);
+  const [form, setForm] = useState(initialForm);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
-  const [linkedinError, setLinkedinError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
+  const [linkedinError, setLinkedinError] = useState(null);
 
   const currentYear = useMemo(() => new Date().getFullYear(), []);
 
@@ -89,14 +71,14 @@ export default function AlumniPage() {
     setLinkedinError(null);
   }, []);
 
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setError(null);
     setSuccess(null);
     setSubmitting(true);
 
     // Rich-text fields output HTML even when visually empty — strip tags before checking
-    const stripHtml = (html: string) => html.replace(/<[^>]*>/g, "").trim();
+    const stripHtml = (html) => html.replace(/<[^>]*>/g, "").trim();
     if (!stripHtml(form.message)) {
       setError("Areas of Interest is required.");
       setSubmitting(false);
@@ -146,7 +128,7 @@ export default function AlumniPage() {
         body: JSON.stringify(payload),
       });
 
-      const body = (await response.json().catch(() => ({}))) as { message?: string };
+      const body = (await response.json().catch(() => ({})));
 
       if (!response.ok) {
         throw new Error(body.message ?? "Failed to submit outreach form.");
@@ -161,7 +143,7 @@ export default function AlumniPage() {
     }
   };
 
-  const setField = <K extends keyof AlumniPayload>(key: K, value: AlumniPayload[K]) => {
+  const setField = (key, value) => {
     setForm((current) => ({ ...current, [key]: value }));
   };
 

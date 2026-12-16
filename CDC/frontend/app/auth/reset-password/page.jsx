@@ -23,11 +23,6 @@ import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 
 const apiBase = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://127.0.0.1:8000/api";
 
-type ResetPasswordFormValues = {
-  password: string;
-  password_confirmation: string;
-};
-
 const schema = yup.object({
   password: yup
     .string()
@@ -50,8 +45,8 @@ function ResetPasswordHandler() {
 
   const hasValidQuery = useMemo(() => token.length > 0 && email.length > 0, [token, email]);
 
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -59,11 +54,11 @@ function ResetPasswordHandler() {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<ResetPasswordFormValues>({
+  } = useForm({
     resolver: yupResolver(schema),
   });
 
-  const onSubmit = async (values: ResetPasswordFormValues) => {
+  const onSubmit = async (values) => {
     setError(null);
     setSuccess(null);
 

@@ -13,14 +13,12 @@ import theme from "@/lib/theme";
 // on the server during SSR, preventing hydration mismatches.
 export default function ThemeRegistry({
   children,
-}: {
-  children: React.ReactNode;
 }) {
   const [{ cache, flush }] = React.useState(() => {
     const cache = createCache({ key: "mui" });
     cache.compat = true;
     const prevInsert = cache.insert;
-    let inserted: string[] = [];
+    let inserted = [];
     cache.insert = (...args) => {
       const serialized = args[1];
       if (cache.inserted[serialized.name] === undefined) {

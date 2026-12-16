@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { signedClientIpHeaders } from "@/lib/signedclientip";
 
@@ -10,7 +10,7 @@ const apiOrigin = (() => {
   }
 })();
 
-export async function GET(request: NextRequest) {
+export async function GET(request) {
   const session = await auth();
   // Fail closed: on an Auth.js config error `auth()` resolves to a truthy error object, never a user.
   if (!session?.user) {
@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
     return new NextResponse("Missing url parameter", { status: 400 });
   }
 
-  let target: URL;
+  let target;
   try {
     target = new URL(pdfUrl);
   } catch {
