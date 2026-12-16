@@ -32,7 +32,8 @@ import CancelIcon from "@mui/icons-material/Cancel";
 import DownloadIcon from "@mui/icons-material/Download";
 import EditIcon from "@mui/icons-material/Edit";
 import { adminApi, adminDownload } from "@/lib/adminapi";
-import { InfPreview, JnfPreview, stripHtml } from "@/components/forms/shared/formpreview";
+import { stripHtml } from "@/components/forms/shared/formpreview";
+import KindPreview from "@/components/forms/shared/kindpreview";
 import SelectionProcessBuilder from "@/components/forms/shared/selectionprocessbuilder";
 import FloatDialog from "@/components/admin/floatdialog";
 import { statusColor } from "@/lib/statuscolors";
@@ -41,8 +42,8 @@ import { formatDate, formatDateTime } from "@/lib/format";
 
 /** What differs between JNF and INF review pages, besides the edit sections and preview details below. */
 const KINDS = {
-  jnf: { color: "primary", tint: "#1976d2", icon: WorkIcon, titleKey: "jobTitle", titleField: "job_title", descriptionKey: "jobDescription", preview: JnfPreview },
-  inf: { color: "secondary", tint: "#9c27b0", icon: SchoolIcon, titleKey: "internshipTitle", titleField: "internship_title", descriptionKey: "internshipDescription", preview: InfPreview },
+  jnf: { color: "primary", tint: "#1976d2", icon: WorkIcon, titleKey: "jobTitle", titleField: "job_title", descriptionKey: "jobDescription" },
+  inf: { color: "secondary", tint: "#9c27b0", icon: SchoolIcon, titleKey: "internshipTitle", titleField: "internship_title", descriptionKey: "internshipDescription" },
 };
 
 const getHistoryDisplayEmail = (entry) => entry.author_email || "";
@@ -417,72 +418,11 @@ function InfEditSections({ editFormData, formData, updateEditField, toggleBranch
   );
 }
 
-/** The kind-specific details and pay props of the read-only preview. */
-function previewDetails(kind, formData, form) {
-  if (kind === "jnf") {
-    return {
-                jobDetails: {
-                  title: formData.jobTitle || form?.job_title || "",
-                  designation: formData.jobDesignation || "",
-                  location: formData.jobLocation || form?.job_location || "",
-                  workMode: formData.workMode || "onsite",
-                  expectedHires: formData.expectedHires || form?.vacancies?.toString() || "",
-                  minimumHires: formData.minimumHires || "",
-                  joiningMonth: formData.joiningMonth || "",
-                  skills: formData.skills || [],
-                  description: formData.jobDescription || form?.job_description || "",
-                  registrationLink: formData.registrationLink || "",
-                  additionalInfo: formData.additionalInfo || "",
-                },
-                salary: {
-                  currency: (formData.currency) || "INR",
-                  programmeSalaries: formData.programmeSalaries || [],
-                  components: {
-                    joiningBonus: formData.salaryComponents?.joiningBonus || "",
-                    retentionBonus: formData.salaryComponents?.retentionBonus || "",
-                    performanceBonus: formData.salaryComponents?.performanceBonus || "",
-                    esops: formData.salaryComponents?.esops || "",
-                    vestPeriod: formData.salaryComponents?.vestPeriod || "",
-                    relocationAllowance: formData.salaryComponents?.relocationAllowance || "",
-                    medicalAllowance: formData.salaryComponents?.medicalAllowance || "",
-                    deductions: formData.salaryComponents?.deductions || "",
-                    bondAmount: formData.salaryComponents?.bondAmount || "",
-                    bondDuration: formData.salaryComponents?.bondDuration || "",
-                    stocks: formData.salaryComponents?.stocks || "",
-                    ctcBreakup: formData.salaryComponents?.ctcBreakup || "",
-                  },
-                },
-    };
-  }
-  return {
-                internshipDetails: {
-                  title: formData.internshipTitle || form?.internship_title || "",
-                  designation: formData.internshipDesignation || "",
-                  location: formData.internshipLocation || form?.internship_location || "",
-                  workMode: formData.workMode || "onsite",
-                  expectedHires: formData.expectedHires || form?.vacancies?.toString() || "",
-                  duration: formData.duration || form?.internship_duration_weeks?.toString() || "",
-                  joiningMonth: formData.joiningMonth || "",
-                  skills: formData.skills || [],
-                  description: formData.internshipDescription || form?.internship_description || "",
-                  registrationLink: formData.registrationLink || "",
-                  additionalInfo: formData.additionalInfo || "",
-                },
-                stipend: {
-                  currency: (formData.currency) || "INR",
-                  programmeStipends: formData.programmeStipends || [],
-                  ppoProvision: formData.ppoProvision ?? false,
-                  ppoCtc: formData.ppoCtc || "",
-                },
-  };
-}
-
 /** The admin review page of one company form: kind is "jnf" or "inf". */
 export default function FormReview({ kind }) {
   const k = KINDS[kind];
   const label = kind.toUpperCase();
   const KindIcon = k.icon;
-  const KindPreview = k.preview;
   const params = useParams();
   const router = useRouter();
   const [form, setForm] = useState(null);
@@ -892,50 +832,11 @@ export default function FormReview({ kind }) {
 
               {/* Standardized JnfPreview / InfPreview component */}
               <KindPreview
-                readOnly={true}
-                companyLogoUrl={form?.company?.logo_url || formData.companyProfile?.logoUrl || null}
-                companyProfile={{
-                  name: formData.companyProfile?.name || form?.company?.name || "",
-                  website: formData.companyProfile?.website || "",
-                  about: formData.companyProfile?.about || "",
-                  industry: formData.companyProfile?.industry || "",
-                  sector: formData.companyProfile?.sector || "",
-                  employeeCount: formData.companyProfile?.employeeCount || "",
-                  postalAddress: formData.companyProfile?.postalAddress || "",
-                  categoryOrgType: formData.companyProfile?.categoryOrgType || "",
-                  dateOfEstablishment: formData.companyProfile?.dateOfEstablishment || "",
-                  annualTurnover: formData.companyProfile?.annualTurnover || "",
-                  linkedinUrl: formData.companyProfile?.linkedinUrl || "",
-                  industrySectorTags: formData.companyProfile?.industrySectorTags || "",
-                  mncHqCountryCity: formData.companyProfile?.mncHqCountryCity || "",
-                  natureOfBusiness: formData.companyProfile?.natureOfBusiness || "",
-                  companyDescription: formData.companyProfile?.companyDescription || "",
-                }}
-                eligibility={formData.eligibility || []}
-                globalCgpa={formData.globalCgpa || "7.0"}
-                globalBacklogs={formData.globalBacklogs ?? false}
-                genderFilter={formData.genderFilter || "all"}
-                slpRequirement={formData.slpRequirement || ""}
+                kind={kind}
+                form={form}
+                formData={formData}
                 minTenthPercent={formData.minTenthPercent || ""}
                 minTwelfthPercent={formData.minTwelfthPercent || ""}
-                graduatingBatch={formData.graduatingBatch || form?.graduating_batch || ""}
-                {...previewDetails(kind, formData, form)}
-                selectionProcess={{
-                  rounds: formData.selectionRounds || [],
-                }}
-                declarations={formData.declarations || {
-                  aipc: false,
-                  shortlistCriteria: false,
-                  infoVerified: false,
-                  consentLogo: false,
-                  confirmAccuracy: false,
-                  resultsViaCdc: false,
-                }}
-                signatory={formData.signatory || {
-                  name: "",
-                  designation: "",
-                  date: "",
-                }}
               />
             </>
           )}
