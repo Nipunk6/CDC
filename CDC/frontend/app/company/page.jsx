@@ -19,8 +19,6 @@ import {
   Grid2,
   IconButton,
   LinearProgress,
-  Menu,
-  MenuItem,
   Paper,
   Stack,
   Table,
@@ -37,56 +35,17 @@ import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
 import WorkIcon from "@mui/icons-material/Work";
 import SchoolIcon from "@mui/icons-material/School";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import PendingIcon from "@mui/icons-material/Pending";
 import CancelIcon from "@mui/icons-material/Cancel";
 import DraftsIcon from "@mui/icons-material/Drafts";
-import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import BusinessIcon from "@mui/icons-material/Business";
 import { companyApi } from "@/lib/companyapi";
 import { statusColor } from "@/lib/statuscolors";
 
-type DashboardResponse = {
-  stats: {
-    jnf_total: number;
-    jnf_submitted: number;
-    jnf_accepted: number;
-    jnf_rejected: number;
-    jnf_draft: number;
-    inf_total: number;
-    inf_submitted: number;
-    inf_accepted: number;
-    inf_rejected: number;
-    inf_draft: number;
-  };
-  company?: {
-    name: string;
-    logo_url?: string | null;
-  };
-  recent_jnfs?: Array<{
-    id: number;
-    job_title: string;
-    status: string;
-    updated_at: string;
-    edit_access_requested_at?: string | null;
-    edit_access_requested_reason?: string | null;
-    graduating_batch?: string;
-  }>;
-  recent_infs?: Array<{
-    id: number;
-    internship_title: string;
-    status: string;
-    updated_at: string;
-    edit_access_requested_at?: string | null;
-    edit_access_requested_reason?: string | null;
-    graduating_batch?: string;
-  }>;
-};
-
-const getStatusIcon = (status: string) => {
+const getStatusIcon = (status) => {
   switch (status) {
     case "accepted": return <CheckCircleIcon fontSize="small" />;
     case "submitted": case "under_review": return <PendingIcon fontSize="small" />;
@@ -98,17 +57,17 @@ const getStatusIcon = (status: string) => {
 
 export default function CompanyDashboard() {
   const router = useRouter();
-  const [data, setData] = useState<DashboardResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [menuAnchor, setMenuAnchor] = useState<{ el: HTMLElement | null; type: "jnf" | "inf"; id: number } | null>(null);
-  const [duplicateDialog, setDuplicateDialog] = useState<{ open: boolean; type: "jnf" | "inf"; id: number; title: string } | null>(null);
-  const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; type: "jnf" | "inf"; id: number; title: string } | null>(null);
-  const [requestingEditAccess, setRequestingEditAccess] = useState<{ type: "jnf" | "inf"; id: number } | null>(null);
+  const [menuAnchor, setMenuAnchor] = useState(null);
+  const [duplicateDialog, setDuplicateDialog] = useState(null);
+  const [deleteDialog, setDeleteDialog] = useState(null);
+  const [requestingEditAccess, setRequestingEditAccess] = useState(null);
 
   const fetchDashboard = async () => {
     try {
-      const response = await companyApi<DashboardResponse>("/company/dashboard");
+      const response = await companyApi("/company/dashboard");
       setData(response);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load dashboard.");
@@ -129,7 +88,7 @@ export default function CompanyDashboard() {
         ? `/company/jnfs/${duplicateDialog.id}/duplicate`
         : `/company/infs/${duplicateDialog.id}/duplicate`;
       
-      const response = await companyApi<{ id: number }>(endpoint, { method: "POST" });
+      const response = await companyApi(endpoint, { method: "POST" });
       setDuplicateDialog(null);
       router.push(`/company/${duplicateDialog.type}/${response.id}/edit`);
     } catch (e) {
@@ -154,7 +113,7 @@ export default function CompanyDashboard() {
     }
   };
 
-  const handleRequestEditAccess = async (type: "jnf" | "inf", id: number) => {
+  const handleRequestEditAccess = async (type, id) => {
     const reason = window.prompt("Briefly explain why you need edit access again:");
     if (reason === null) return;
 
@@ -344,7 +303,7 @@ export default function CompanyDashboard() {
                             icon={getStatusIcon(jnf.status) || undefined}
                             label={jnf.status.replace("_", " ")}
                             size="small"
-                            color={statusColor(jnf.status) as "success" | "info" | "error" | "default"}
+                            color={statusColor(jnf.status)}
                             variant="outlined"
                           />
                           {jnf.status === "under_review" && (
@@ -476,7 +435,7 @@ export default function CompanyDashboard() {
                             icon={getStatusIcon(inf.status) || undefined}
                             label={inf.status.replace("_", " ")}
                             size="small"
-                            color={statusColor(inf.status) as "success" | "info" | "error" | "default"}
+                            color={statusColor(inf.status)}
                             variant="outlined"
                           />
                           {inf.status === "under_review" && (

@@ -6,21 +6,7 @@ import { Alert, Box, CircularProgress } from "@mui/material";
 import InfFormPro from "@/components/forms/infformpro";
 import { companyApi } from "@/lib/companyapi";
 
-type Inf = {
-  id: number;
-  internship_title: string;
-  internship_description: string;
-  internship_location: string | null;
-  stipend: number | null;
-  internship_duration_weeks: number | null;
-  vacancies: number | null;
-  application_deadline: string | null;
-  admin_remarks: string | null;
-  status: string;
-  form_data?: string | null;
-};
-
-function parseFormData(data: string | object | null | undefined) {
+function parseFormData(data) {
   if (!data) return null;
 
   if (typeof data === "string") {
@@ -34,17 +20,17 @@ function parseFormData(data: string | object | null | undefined) {
   return data;
 }
 
-export default function EditInfPage({ params }: { params: Promise<{ id: string }> }) {
+export default function EditInfPage({ params }) {
   const { id } = use(params);
   const router = useRouter();
-  const [inf, setInf] = useState<Inf | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [inf, setInf] = useState(null);
+  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const run = async () => {
       try {
-        const response = await companyApi<{ inf: Inf }>(`/company/infs/${id}`);
+        const response = await companyApi(`/company/infs/${id}`);
         setInf(response.inf);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Failed to load INF.");
@@ -81,7 +67,7 @@ export default function EditInfPage({ params }: { params: Promise<{ id: string }
   const parsedFormData = parseFormData(inf?.form_data);
   const parsedInf =
     parsedFormData && typeof parsedFormData === "object"
-      ? (parsedFormData as Record<string, unknown>)
+      ? (parsedFormData)
       : null;
   const hasParsedFormData =
     parsedInf !== null &&

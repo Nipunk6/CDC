@@ -12,136 +12,18 @@ import {
   Chip,
   Grid2,
   LinearProgress,
-  List,
-  ListItem,
-  ListItemText,
   Paper,
   Stack,
   Typography,
   alpha,
 } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import BusinessIcon from "@mui/icons-material/Business";
 import WorkIcon from "@mui/icons-material/Work";
-import SchoolIcon from "@mui/icons-material/School";
-import PaidIcon from "@mui/icons-material/Paid";
-import AssignmentIcon from "@mui/icons-material/Assignment";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import DescriptionIcon from "@mui/icons-material/Description";
 import { companyApi } from "@/lib/companyapi";
 import { JnfPreview } from "@/components/forms/shared/formpreview";
-import type { ProgrammeEligibility } from "@/components/forms/shared/eligibilitygrid";
-import type { SelectionRound } from "@/components/forms/shared/selectionprocessbuilder";
-import type { Currency } from "@/components/forms/shared/currencyselector";
 import { statusColor } from "@/lib/statuscolors";
 
-type FormData = {
-  companyProfile?: {
-    name?: string;
-    website?: string;
-    sector?: string;
-    employeeCount?: string;
-    postalAddress?: string;
-    categoryOrgType?: string;
-    dateOfEstablishment?: string;
-    annualTurnover?: string;
-    linkedinUrl?: string;
-    industrySectorTags?: string;
-    mncHqCountryCity?: string;
-    natureOfBusiness?: string;
-    companyDescription?: string;
-    about?: string;
-    industry?: string;
-    logoUrl?: string | null;
-  };
-  jobTitle?: string;
-  jobDesignation?: string;
-  jobLocation?: string;
-  workMode?: string;
-  expectedHires?: string;
-  minimumHires?: string;
-  joiningMonth?: string;
-  skills?: string[];
-  jobDescription?: string;
-  additionalInfo?: string;
-  registrationLink?: string;
-  graduatingBatch?: string;
-  eligibility?: ProgrammeEligibility[];
-  globalCgpa?: string;
-  globalBacklogs?: boolean;
-  genderFilter?: "all" | "male" | "female";
-  slpRequirement?: string;
-  currency?: string;
-  programmeSalaries?: Array<{
-    programme: string;
-    enabled: boolean;
-    ctcAnnual: string;
-    baseSalary: string;
-    takeHome: string;
-  }>;
-  salaryComponents?: {
-    joiningBonus?: string;
-    relocationBonus?: string;
-    retentionBonus?: string;
-    performanceBonus?: string;
-    esops?: string;
-    vestPeriod?: string;
-    stocks?: string;
-    relocationAllowance?: string;
-    medicalAllowance?: string;
-    deductions?: string;
-    bondAmount?: string;
-    bondDuration?: string;
-    bondYears?: string;
-    ctcBreakup?: string;
-  };
-  selectionRounds?: SelectionRound[];
-  teamMembers?: string;
-  roomsRequired?: string;
-  declarations?: {
-    aipc: boolean;
-    shortlistCriteria: boolean;
-    infoVerified: boolean;
-    consentLogo: boolean;
-    confirmAccuracy: boolean;
-    resultsViaCdc: boolean;
-  };
-  signatory?: {
-    name: string;
-    designation: string;
-    date: string;
-  };
-};
-
-type Jnf = {
-  id: number;
-  job_title: string;
-  job_description: string;
-  job_location: string | null;
-  ctc_min: number | null;
-  ctc_max: number | null;
-  vacancies: number | null;
-  application_deadline: string | null;
-  status: string;
-  admin_remarks: string | null;
-  edit_access_requested_at: string | null;
-  edit_access_requested_reason: string | null;
-  form_data?: FormData | string | null;
-  graduating_batch?: string | null;
-  created_at: string;
-  updated_at: string;
-  company?: {
-    name: string;
-    logo_url?: string | null;
-  };
-};
-
-type StatusHistoryEntry = {
-  new_status: string;
-  remarks: string | null;
-};
-
-const getCurrencySymbol = (currency?: string) => {
+const getCurrencySymbol = (currency) => {
   switch (currency) {
     case "USD": return "$";
     case "EUR": return "€";
@@ -150,7 +32,7 @@ const getCurrencySymbol = (currency?: string) => {
   }
 };
 
-function SectionCard({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
+function SectionCard({ title, icon, children }) {
   return (
     <Card sx={{ mb: 2 }}>
       <Box sx={{ px: 2, py: 1.5, bgcolor: alpha("#1976d2", 0.05), borderBottom: "1px solid", borderColor: "divider" }}>
@@ -164,7 +46,7 @@ function SectionCard({ title, icon, children }: { title: string; icon: React.Rea
   );
 }
 
-function DataRow({ label, value }: { label: string; value: React.ReactNode }) {
+function DataRow({ label, value }) {
   return (
     <Grid2 size={{ xs: 12, sm: 6, md: 4 }}>
       <Typography variant="caption" color="text.secondary" display="block">{label}</Typography>
@@ -173,19 +55,19 @@ function DataRow({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-export default function ViewJnfPage({ params }: { params: Promise<{ id: string }> }) {
+export default function ViewJnfPage({ params }) {
   const { id } = use(params);
-  const [jnf, setJnf] = useState<Jnf | null>(null);
-  const [statusHistory, setStatusHistory] = useState<StatusHistoryEntry[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [jnf, setJnf] = useState(null);
+  const [statusHistory, setStatusHistory] = useState([]);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
   const [loading, setLoading] = useState(true);
   const [requestingEditAccess, setRequestingEditAccess] = useState(false);
 
   useEffect(() => {
     const run = async () => {
       try {
-        const response = await companyApi<{ jnf: Jnf; status_history: StatusHistoryEntry[] }>(
+        const response = await companyApi(
           `/company/jnfs/${id}`,
         );
         setJnf(response.jnf);
@@ -223,7 +105,7 @@ export default function ViewJnfPage({ params }: { params: Promise<{ id: string }
     setRequestingEditAccess(true);
 
     try {
-      const response = await companyApi<{ jnf: Jnf }>(`/company/jnfs/${jnf.id}/request-edit-access`, {
+      const response = await companyApi(`/company/jnfs/${jnf.id}/request-edit-access`, {
         method: "POST",
         body: JSON.stringify({ reason: trimmedReason }),
       });
@@ -247,7 +129,7 @@ export default function ViewJnfPage({ params }: { params: Promise<{ id: string }
   }
 
   // Parse form_data
-  const formData: FormData = jnf?.form_data
+  const formData = jnf?.form_data
     ? typeof jnf.form_data === "string"
       ? JSON.parse(jnf.form_data)
       : jnf.form_data
@@ -293,7 +175,7 @@ export default function ViewJnfPage({ params }: { params: Promise<{ id: string }
           <Stack direction="row" spacing={1} alignItems="center">
             <Chip
               label={(jnf?.status ?? "").replace("_", " ").toUpperCase()}
-              color={statusColor(jnf?.status ?? "") as "success" | "warning" | "info" | "error" | "default"}
+              color={statusColor(jnf?.status ?? "")}
               sx={{ fontWeight: 600 }}
             />
             <Button
@@ -387,7 +269,7 @@ export default function ViewJnfPage({ params }: { params: Promise<{ id: string }
         slpRequirement={formData.slpRequirement || ""}
         graduatingBatch={formData.graduatingBatch || jnf?.graduating_batch || ""}
         salary={{
-          currency: (formData.currency as Currency) || "INR",
+          currency: (formData.currency) || "INR",
           programmeSalaries: formData.programmeSalaries || [],
           components: {
             joiningBonus: formData.salaryComponents?.joiningBonus || "",

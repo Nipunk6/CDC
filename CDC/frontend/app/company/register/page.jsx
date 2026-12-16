@@ -43,7 +43,6 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CancelIcon from "@mui/icons-material/Cancel";
 import LanguageIcon from "@mui/icons-material/Language";
 import EmailIcon from "@mui/icons-material/Email";
-import PhoneIcon from "@mui/icons-material/Phone";
 import ApartmentIcon from "@mui/icons-material/Apartment";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
@@ -52,37 +51,6 @@ import HowToRegIcon from "@mui/icons-material/HowToReg";
 import PhoneInputPro from "@/components/forms/shared/phoneinputpro";
 import SectorAutocomplete from "@/components/forms/shared/sectorautocomplete";
 import { isValidPhoneNumber } from "libphonenumber-js";
-
-type RegisterFormValues = {
-  company_name: string;
-  website: string;
-  postal_address: string;
-  employee_count: string;
-  sector: string;
-
-  recruiter_name: string;
-  recruiter_designation: string;
-  hr_email: string;
-  hr_phone: string;
-  hr_alt_phone: string;
-
-  head_name: string;
-  head_designation: string;
-  head_email: string;
-  head_mobile: string;
-  head_landline: string;
-
-  poc2_name: string;
-  poc2_designation: string;
-  poc2_email: string;
-  poc2_mobile: string;
-  poc2_landline: string;
-
-  company_logo: FileList;
-
-  password: string;
-  password_confirmation: string;
-};
 
 const schema = yup.object({
   company_name: yup.string().required("Company name is required"),
@@ -146,7 +114,7 @@ const schema = yup.object({
   poc2_landline: yup.string().default(""),
 
   company_logo: yup
-    .mixed<FileList>()
+    .mixed()
     .required("Company logo is required")
     .test("file-required", "Company logo is required", (value) => {
       return value instanceof FileList && value.length > 0;
@@ -173,13 +141,13 @@ const schema = yup.object({
 
 // Password strength rules for real-time display
 const PASSWORD_RULES = [
-  { label: "At least 8 characters", test: (pw: string) => pw.length >= 8 },
-  { label: "Contains a lowercase letter", test: (pw: string) => /[a-z]/.test(pw) },
-  { label: "Contains an uppercase letter", test: (pw: string) => /[A-Z]/.test(pw) },
-  { label: "Contains a number", test: (pw: string) => /[0-9]/.test(pw) },
+  { label: "At least 8 characters", test: (pw) => pw.length >= 8 },
+  { label: "Contains a lowercase letter", test: (pw) => /[a-z]/.test(pw) },
+  { label: "Contains an uppercase letter", test: (pw) => /[A-Z]/.test(pw) },
+  { label: "Contains a number", test: (pw) => /[0-9]/.test(pw) },
 ];
 
-function PasswordStrengthIndicator({ password, confirmation }: { password: string; confirmation: string }) {
+function PasswordStrengthIndicator({ password, confirmation }) {
   const passedCount = PASSWORD_RULES.filter((r) => r.test(password)).length;
   const strengthPercent = password ? (passedCount / PASSWORD_RULES.length) * 100 : 0;
   const strengthColor =
@@ -212,7 +180,7 @@ function PasswordStrengthIndicator({ password, confirmation }: { password: strin
           <LinearProgress
             variant="determinate"
             value={strengthPercent}
-            color={strengthColor as "error" | "warning" | "info" | "success"}
+            color={strengthColor}
             sx={{ flex: 1, height: 6, borderRadius: 3 }}
           />
         </Stack>
@@ -268,17 +236,17 @@ const steps = ["Registration Details", "Company Profile", "Contact & HR Details"
 function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [success, setSuccess] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState(null);
+  const [error, setError] = useState(null);
   const [activeStep, setActiveStep] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [emailVerificationRequested, setEmailVerificationRequested] = useState(false);
   const [sendingVerificationLink, setSendingVerificationLink] = useState(false);
   const [verificationCooldown, setVerificationCooldown] = useState(0);
-  const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
+  const [verifiedEmail, setVerifiedEmail] = useState(null);
   // SEC-003: the API answers "verified yet?" only with the status token it gave this browser with the link.
-  const [verificationStatusToken, setVerificationStatusToken] = useState<{ email: string; token: string } | null>(null);
+  const [verificationStatusToken, setVerificationStatusToken] = useState(null);
   const [processedVerificationQuery, setProcessedVerificationQuery] = useState(false);
 
   const {
@@ -290,7 +258,7 @@ function RegisterForm() {
     reset,
     trigger,
     formState: { errors, isSubmitting },
-  } = useForm<RegisterFormValues>({
+  } = useForm({
     resolver: yupResolver(schema),
     defaultValues: {
       recruiter_name: "",
@@ -350,12 +318,7 @@ function RegisterForm() {
     try {
       const saved = sessionStorage.getItem(STORAGE_KEY);
       if (!saved) return;
-      const parsed = JSON.parse(saved) as {
-        fields: Partial<RegisterFormValues>;
-        step: number;
-        verifiedEmail?: string | null;
-        verificationStatusToken?: { email: string; token: string } | null;
-      };
+      const parsed = JSON.parse(saved);
       if (parsed.fields) {
         // Use reset to repopulate all fields at once, keeping passwords blank
         reset((prev) => ({ ...prev, ...parsed.fields, password: "", password_confirmation: "" }));
@@ -407,7 +370,7 @@ function RegisterForm() {
   const isRecruiterEmailVerified =
     verifiedEmail !== null && verifiedEmail === normalizedRecruiterEmail;
 
-  const checkRecruiterEmailVerificationStatus = async (emailArg?: string, tokenArg?: string) => {
+  const checkRecruiterEmailVerificationStatus = async (emailArg, tokenArg) => {
     const email = (emailArg ?? normalizedRecruiterEmail).trim().toLowerCase();
     const statusToken = tokenArg ?? (verificationStatusToken?.email === email ? verificationStatusToken.token : null);
 
@@ -433,7 +396,7 @@ function RegisterForm() {
         return;
       }
 
-      const payload = (await response.json()) as { verified?: boolean; email?: string };
+      const payload = (await response.json());
       if (payload.verified) {
         const verified = (payload.email ?? email).trim().toLowerCase();
         setVerifiedEmail(verified);
@@ -563,7 +526,7 @@ function RegisterForm() {
         return;
       }
 
-      const sent = (await response.json().catch(() => ({}))) as { status_token?: string };
+      const sent = (await response.json().catch(() => ({})));
       if (sent.status_token) {
         setVerificationStatusToken({ email, token: sent.status_token });
       }
@@ -578,7 +541,7 @@ function RegisterForm() {
     }
   };
 
-  const validateStep = async (step: number) => {
+  const validateStep = async (step) => {
     switch (step) {
       case 0:
         return trigger([
@@ -634,7 +597,7 @@ function RegisterForm() {
     setActiveStep((prev) => prev - 1);
   };
 
-  const handleStepClick = async (targetStep: number) => {
+  const handleStepClick = async (targetStep) => {
     if (targetStep <= activeStep) {
       setActiveStep(targetStep);
       return;
@@ -658,7 +621,7 @@ function RegisterForm() {
     setActiveStep(targetStep);
   };
 
-  const onSubmit = async (values: RegisterFormValues) => {
+  const onSubmit = async (values) => {
     setSuccess(null);
     setError(null);
 
@@ -1194,7 +1157,7 @@ function RegisterForm() {
                   </Button>
                   {errors.company_logo && (
                     <Typography variant="caption" color="error">
-                      {errors.company_logo.message as string}
+                      {errors.company_logo.message}
                     </Typography>
                   )}
                 </Stack>

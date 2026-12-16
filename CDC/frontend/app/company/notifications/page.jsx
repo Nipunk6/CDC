@@ -12,19 +12,10 @@ import {
 } from "@mui/material";
 import { companyApi } from "@/lib/companyapi";
 
-type NotificationItem = {
-  id: number;
-  title: string;
-  message: string;
-  type: "info" | "success" | "warning" | "error";
-  read_at: string | null;
-  created_at: string;
-};
-
 export default function CompanyNotificationsPage() {
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     const run = async () => {
@@ -32,9 +23,7 @@ export default function CompanyNotificationsPage() {
       setError(null);
 
       try {
-        const response = await companyApi<{
-          notifications: NotificationItem[];
-        }>("/auth/notifications");
+        const response = await companyApi("/auth/notifications");
         setNotifications(response.notifications);
       } catch (e) {
         setError(
@@ -48,7 +37,7 @@ export default function CompanyNotificationsPage() {
     void run();
   }, []);
 
-  const markAsRead = async (id: number) => {
+  const markAsRead = async (id) => {
     try {
       await companyApi(`/auth/notifications/${id}/read`, { method: "PATCH" });
       setNotifications((prev) =>

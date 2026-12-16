@@ -2,35 +2,21 @@
 
 import { useEffect, useState, use } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Box, CircularProgress, Stack } from "@mui/material";
+import { Alert, Box, CircularProgress } from "@mui/material";
 import JnfFormPro from "@/components/forms/jnfformpro";
 import { companyApi } from "@/lib/companyapi";
 
-type Jnf = {
-  id: number;
-  job_title: string;
-  job_description: string;
-  job_location: string | null;
-  ctc_min: number | null;
-  ctc_max: number | null;
-  vacancies: number | null;
-  application_deadline: string | null;
-  admin_remarks: string | null;
-  status: string;
-  form_data?: string | null;
-};
-
-export default function EditJnfPage({ params }: { params: Promise<{ id: string }> }) {
+export default function EditJnfPage({ params }) {
   const { id } = use(params);
-  const [jnf, setJnf] = useState<Jnf | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [jnf, setJnf] = useState(null);
+  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
   useEffect(() => {
     const run = async () => {
       try {
-        const response = await companyApi<{ jnf: Jnf }>(
+        const response = await companyApi(
           `/company/jnfs/${id}`,
         );
         setJnf(response.jnf);
@@ -68,7 +54,7 @@ export default function EditJnfPage({ params }: { params: Promise<{ id: string }
 
   // Parse form_data if available, otherwise use legacy fields
   // form_data may already be parsed by Laravel's cast or still be a string
-  const parseFormData = (data: string | object | null | undefined) => {
+  const parseFormData = (data) => {
     if (!data) return null;
     if (typeof data === "string") {
       try {
@@ -83,7 +69,7 @@ export default function EditJnfPage({ params }: { params: Promise<{ id: string }
   const parsedFormData = parseFormData(jnf?.form_data);
   const parsedJnf =
     parsedFormData && typeof parsedFormData === "object"
-      ? (parsedFormData as Record<string, unknown>)
+      ? (parsedFormData)
       : null;
   const hasParsedFormData =
     parsedJnf !== null &&

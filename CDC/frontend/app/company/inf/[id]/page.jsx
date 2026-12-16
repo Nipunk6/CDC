@@ -12,117 +12,18 @@ import {
   Chip,
   Grid2,
   LinearProgress,
-  List,
-  ListItem,
-  ListItemText,
   Paper,
   Stack,
   Typography,
   alpha,
 } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import BusinessIcon from "@mui/icons-material/Business";
 import SchoolIcon from "@mui/icons-material/School";
-import PaidIcon from "@mui/icons-material/Paid";
-import AssignmentIcon from "@mui/icons-material/Assignment";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import WorkIcon from "@mui/icons-material/Work";
-import DescriptionIcon from "@mui/icons-material/Description";
 import { companyApi } from "@/lib/companyapi";
 import { InfPreview } from "@/components/forms/shared/formpreview";
-import type { ProgrammeEligibility } from "@/components/forms/shared/eligibilitygrid";
-import type { ProgrammeStipend } from "@/components/forms/shared/stipendgrid";
-import type { Currency } from "@/components/forms/shared/currencyselector";
-import type { SelectionRound } from "@/components/forms/shared/selectionprocessbuilder";
 import { statusColor } from "@/lib/statuscolors";
 
-type FormData = {
-  companyProfile?: {
-    name?: string;
-    website?: string;
-    sector?: string;
-    employeeCount?: string;
-    postalAddress?: string;
-    categoryOrgType?: string;
-    dateOfEstablishment?: string;
-    annualTurnover?: string;
-    linkedinUrl?: string;
-    industrySectorTags?: string;
-    mncHqCountryCity?: string;
-    natureOfBusiness?: string;
-    companyDescription?: string;
-    about?: string;
-    industry?: string;
-    logoUrl?: string | null;
-  };
-  internshipTitle?: string;
-  internshipDesignation?: string;
-  internshipLocation?: string;
-  workMode?: string;
-  expectedHires?: string;
-  duration?: string;
-  joiningMonth?: string;
-  skills?: string[];
-  internshipDescription?: string;
-  additionalInfo?: string;
-  registrationLink?: string;
-  graduatingBatch?: string;
-  eligibility?: ProgrammeEligibility[];
-  globalCgpa?: string;
-  globalBacklogs?: boolean;
-  genderFilter?: "all" | "male" | "female";
-  slpRequirement?: string;
-  currency?: string;
-  programmeStipends?: ProgrammeStipend[];
-  ppoProvision?: boolean;
-  ppoCtc?: string;
-  selectionRounds?: SelectionRound[];
-  teamMembers?: string;
-  roomsRequired?: string;
-  declarations?: {
-    aipc: boolean;
-    shortlistCriteria: boolean;
-    infoVerified: boolean;
-    consentLogo: boolean;
-    confirmAccuracy: boolean;
-    resultsViaCdc: boolean;
-  };
-  signatory?: {
-    name: string;
-    designation: string;
-    date: string;
-  };
-};
-
-type Inf = {
-  id: number;
-  internship_title: string;
-  internship_description: string;
-  internship_location: string | null;
-  stipend: number | null;
-  internship_duration_weeks: number | null;
-  vacancies: number | null;
-  application_deadline: string | null;
-  status: string;
-  admin_remarks: string | null;
-  edit_access_requested_at: string | null;
-  edit_access_requested_reason: string | null;
-  form_data?: FormData | string | null;
-  graduating_batch?: string | null;
-  created_at: string;
-  updated_at: string;
-  company?: {
-    name: string;
-    logo_url?: string | null;
-  };
-};
-
-type StatusHistoryEntry = {
-  new_status: string;
-  remarks: string | null;
-};
-
-const getCurrencySymbol = (currency?: string) => {
+const getCurrencySymbol = (currency) => {
   switch (currency) {
     case "USD": return "$";
     case "EUR": return "€";
@@ -131,7 +32,7 @@ const getCurrencySymbol = (currency?: string) => {
   }
 };
 
-function SectionCard({ title, icon, children }: { title: string; icon: React.ReactNode; children: React.ReactNode }) {
+function SectionCard({ title, icon, children }) {
   return (
     <Card sx={{ mb: 2 }}>
       <Box sx={{ px: 2, py: 1.5, bgcolor: alpha("#9c27b0", 0.05), borderBottom: "1px solid", borderColor: "divider" }}>
@@ -145,7 +46,7 @@ function SectionCard({ title, icon, children }: { title: string; icon: React.Rea
   );
 }
 
-function DataRow({ label, value }: { label: string; value: React.ReactNode }) {
+function DataRow({ label, value }) {
   return (
     <Grid2 size={{ xs: 12, sm: 6, md: 4 }}>
       <Typography variant="caption" color="text.secondary" display="block">{label}</Typography>
@@ -154,19 +55,19 @@ function DataRow({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-export default function ViewInfPage({ params }: { params: Promise<{ id: string }> }) {
+export default function ViewInfPage({ params }) {
   const { id } = use(params);
-  const [inf, setInf] = useState<Inf | null>(null);
-  const [statusHistory, setStatusHistory] = useState<StatusHistoryEntry[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [inf, setInf] = useState(null);
+  const [statusHistory, setStatusHistory] = useState([]);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
   const [loading, setLoading] = useState(true);
   const [requestingEditAccess, setRequestingEditAccess] = useState(false);
 
   useEffect(() => {
     const run = async () => {
       try {
-        const response = await companyApi<{ inf: Inf; status_history: StatusHistoryEntry[] }>(
+        const response = await companyApi(
           `/company/infs/${id}`,
         );
         setInf(response.inf);
@@ -204,7 +105,7 @@ export default function ViewInfPage({ params }: { params: Promise<{ id: string }
     setRequestingEditAccess(true);
 
     try {
-      const response = await companyApi<{ inf: Inf }>(`/company/infs/${inf.id}/request-edit-access`, {
+      const response = await companyApi(`/company/infs/${inf.id}/request-edit-access`, {
         method: "POST",
         body: JSON.stringify({ reason: trimmedReason }),
       });
@@ -228,7 +129,7 @@ export default function ViewInfPage({ params }: { params: Promise<{ id: string }
   }
 
   // Parse form_data
-  const formData: FormData = inf?.form_data
+  const formData = inf?.form_data
     ? typeof inf.form_data === "string"
       ? JSON.parse(inf.form_data)
       : inf.form_data
@@ -274,7 +175,7 @@ export default function ViewInfPage({ params }: { params: Promise<{ id: string }
           <Stack direction="row" spacing={1} alignItems="center">
             <Chip
               label={(inf?.status ?? "").replace("_", " ").toUpperCase()}
-              color={statusColor(inf?.status ?? "") as "success" | "warning" | "info" | "error" | "default"}
+              color={statusColor(inf?.status ?? "")}
               sx={{ fontWeight: 600 }}
             />
             <Button
@@ -368,7 +269,7 @@ export default function ViewInfPage({ params }: { params: Promise<{ id: string }
         slpRequirement={formData.slpRequirement || ""}
         graduatingBatch={formData.graduatingBatch || inf?.graduating_batch || ""}
         stipend={{
-          currency: (formData.currency as Currency) || "INR",
+          currency: (formData.currency) || "INR",
           programmeStipends: formData.programmeStipends || [],
           ppoProvision: formData.ppoProvision ?? false,
           ppoCtc: formData.ppoCtc || "",

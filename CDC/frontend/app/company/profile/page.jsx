@@ -24,82 +24,11 @@ import RichTextEditor from "@/components/forms/shared/richtexteditor";
 import SectorAutocomplete from "@/components/forms/shared/sectorautocomplete";
 import { isValidPhoneNumber } from "libphonenumber-js";
 
-type ContactBlock = {
-  name?: string | null;
-  designation?: string | null;
-  email?: string | null;
-  mobile?: string | null;
-  landline?: string | null;
-};
-
-type CompanyProfileResponse = {
-  name: string;
-  industry: string | null;
-  sector: string | null;
-  website: string | null;
-  postal_address: string | null;
-  employee_count: number | null;
-  hr_name: string;
-  hr_designation: string | null;
-  hr_email: string;
-  hr_phone: string | null;
-  hr_alt_phone: string | null;
-  head_talent_contact: ContactBlock | null;
-  primary_contact: ContactBlock | null;
-  secondary_contact: ContactBlock | null;
-  category_org_type: string | null;
-  date_of_establishment: string | null;
-  annual_turnover: string | null;
-  linkedin_url: string | null;
-  industry_sector_tags: string[] | null;
-  mnc_hq_country_city: string | null;
-  nature_of_business: string | null;
-  company_description: string | null;
-  logo_url?: string | null;
-};
-
-type CompanyProfileForm = {
-  name: string;
-  sector: string;
-  industry: string;
-  website: string;
-  postal_address: string;
-  employee_count: string;
-  hr_name: string;
-  hr_designation: string;
-  hr_email: string;
-  hr_phone: string;
-  hr_alt_phone: string;
-  head_name: string;
-  head_designation: string;
-  head_email: string;
-  head_mobile: string;
-  head_landline: string;
-  poc1_name: string;
-  poc1_designation: string;
-  poc1_email: string;
-  poc1_mobile: string;
-  poc1_landline: string;
-  poc2_name: string;
-  poc2_designation: string;
-  poc2_email: string;
-  poc2_mobile: string;
-  poc2_landline: string;
-  category_org_type: string;
-  date_of_establishment: string;
-  annual_turnover: string;
-  linkedin_url: string;
-  industry_sector_tags: string;
-  mnc_hq_country_city: string;
-  nature_of_business: string;
-  company_description: string;
-};
-
-function contactValue(value?: string | null): string {
+function contactValue(value) {
   return value ?? "";
 }
 
-function calculateProfileCompletion(form: CompanyProfileForm): number {
+function calculateProfileCompletion(form) {
   // Secondary Contact (PoC 2) and landline fields are intentionally excluded.
   const fieldsForCompletion = [
     form.name,
@@ -133,7 +62,7 @@ function calculateProfileCompletion(form: CompanyProfileForm): number {
 }
 
 export default function CompanyProfilePage() {
-  const [form, setForm] = useState<CompanyProfileForm>({
+  const [form, setForm] = useState({
     name: "",
     sector: "",
     industry: "",
@@ -172,16 +101,16 @@ export default function CompanyProfilePage() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
-  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [error, setError] = useState(null);
+  const [success, setSuccess] = useState(null);
+  const [logoUrl, setLogoUrl] = useState(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const completionPercentage = calculateProfileCompletion(form);
 
   useEffect(() => {
     const run = async () => {
       try {
-        const response = await companyApi<{ company: CompanyProfileResponse }>(
+        const response = await companyApi(
           "/company/profile",
         );
 
@@ -271,7 +200,7 @@ export default function CompanyProfilePage() {
         website = `https://${website}`;
       }
 
-      await companyApi<{ message: string }>("/company/profile", {
+      await companyApi("/company/profile", {
         method: "PUT",
         body: JSON.stringify({
           name: form.name,
@@ -318,7 +247,7 @@ export default function CompanyProfilePage() {
     }
   };
 
-  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLogoUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 

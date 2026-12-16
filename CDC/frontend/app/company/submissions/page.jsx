@@ -17,44 +17,26 @@ import {
   FormControl,
   Select,
   MenuItem,
-  Paper,
 } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { companyApi } from "@/lib/companyapi";
 
-type JnfItem = {
-  id: number;
-  job_title: string;
-  status: string;
-  updated_at: string;
-  edit_access_requested_at?: string | null;
-  graduating_batch?: string;
-};
-type InfItem = {
-  id: number;
-  internship_title: string;
-  status: string;
-  updated_at: string;
-  edit_access_requested_at?: string | null;
-  graduating_batch?: string;
-};
-
 export default function SubmissionsPage() {
-  const [jnfs, setJnfs] = useState<JnfItem[]>([]);
-  const [infs, setInfs] = useState<InfItem[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [requestingEditAccess, setRequestingEditAccess] = useState<{ type: "jnf" | "inf"; id: number } | null>(null);
-  const [jnfYear, setJnfYear] = useState<string>("all");
-  const [jnfStatus, setJnfStatus] = useState<string>("all");
-  const [infYear, setInfYear] = useState<string>("all");
-  const [infStatus, setInfStatus] = useState<string>("all");
+  const [jnfs, setJnfs] = useState([]);
+  const [infs, setInfs] = useState([]);
+  const [error, setError] = useState(null);
+  const [requestingEditAccess, setRequestingEditAccess] = useState(null);
+  const [jnfYear, setJnfYear] = useState("all");
+  const [jnfStatus, setJnfStatus] = useState("all");
+  const [infYear, setInfYear] = useState("all");
+  const [infStatus, setInfStatus] = useState("all");
 
   useEffect(() => {
     const run = async () => {
       try {
         const [jnfData, infData] = await Promise.all([
-          companyApi<{ jnfs: JnfItem[] }>("/company/jnfs"),
-          companyApi<{ infs: InfItem[] }>("/company/infs"),
+          companyApi("/company/jnfs"),
+          companyApi("/company/infs"),
         ]);
         setJnfs(jnfData.jnfs);
         setInfs(infData.infs);
@@ -68,7 +50,7 @@ export default function SubmissionsPage() {
     void run();
   }, []);
 
-  const handleRequestEditAccess = async (type: "jnf" | "inf", id: number) => {
+  const handleRequestEditAccess = async (type, id) => {
     const reason = window.prompt("Briefly explain why you need edit access again:");
     if (reason === null) return;
 
@@ -92,8 +74,8 @@ export default function SubmissionsPage() {
       });
 
       const [jnfData, infData] = await Promise.all([
-        companyApi<{ jnfs: JnfItem[] }>("/company/jnfs"),
-        companyApi<{ infs: InfItem[] }>("/company/infs"),
+        companyApi("/company/jnfs"),
+        companyApi("/company/infs"),
       ]);
       setJnfs(jnfData.jnfs);
       setInfs(infData.infs);
@@ -107,10 +89,10 @@ export default function SubmissionsPage() {
   const currentYear = new Date().getFullYear();
   const staticYears = Array.from({ length: 4 }, (_, i) => String(currentYear + i));
 
-  const existingJnfYears = jnfs.map((j) => j.graduating_batch).filter((b): b is string => !!b && b !== "Unknown Batch");
+  const existingJnfYears = jnfs.map((j) => j.graduating_batch).filter((b) => !!b && b !== "Unknown Batch");
   const availableJnfYears = Array.from(new Set([...staticYears, ...existingJnfYears])).sort((a, b) => b.localeCompare(a));
 
-  const existingInfYears = infs.map((i) => i.graduating_batch).filter((b): b is string => !!b && b !== "Unknown Batch");
+  const existingInfYears = infs.map((i) => i.graduating_batch).filter((b) => !!b && b !== "Unknown Batch");
   const availableInfYears = Array.from(new Set([...staticYears, ...existingInfYears])).sort((a, b) => b.localeCompare(a));
 
   const filteredJnfs = jnfs.filter(jnf => {
@@ -132,7 +114,7 @@ export default function SubmissionsPage() {
     }
     acc[batch].push(jnf);
     return acc;
-  }, {} as Record<string, JnfItem[]>);
+  }, {});
 
   const sortedJnfBatches = Object.keys(groupedJnfs).sort((a, b) => b.localeCompare(a));
 
@@ -143,7 +125,7 @@ export default function SubmissionsPage() {
     }
     acc[batch].push(inf);
     return acc;
-  }, {} as Record<string, InfItem[]>);
+  }, {});
 
   const sortedInfBatches = Object.keys(groupedInfs).sort((a, b) => b.localeCompare(a));
 
