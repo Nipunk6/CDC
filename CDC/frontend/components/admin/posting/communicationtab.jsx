@@ -5,6 +5,7 @@ import { Alert, Chip, LinearProgress, Pagination, Stack, Table, TableBody, Table
 
 import { adminApi } from "@/lib/adminapi";
 import { formatDateTime, titleCase } from "@/lib/format";
+import { statusColor } from "@/lib/statuscolors";
 
 const KIND_LABELS = {
   opening: "Opened for applications",
@@ -20,7 +21,6 @@ const KIND_LABELS = {
   shortlist_proposal: "Shortlist proposal",
 };
 
-const STATUS_COLORS = { sent: "success", queued: "warning", failed: "error" };
 
 /**
  * Communication Log (Superset parity S6.8): every mail sent for this job profile, one row per message.
@@ -81,7 +81,7 @@ export default function CommunicationTab({ posting }) {
                     <TableCell sx={{ minWidth: 200 }}>{m.subject}</TableCell>
                     <TableCell align="right">{m.recipients}</TableCell>
                     <TableCell>
-                      <Chip size="small" color={STATUS_COLORS[m.status]} variant="outlined" label={titleCase(m.status)} />
+                      <Chip size="small" color={statusColor(m.status)} variant="outlined" label={titleCase(m.status)} />
                     </TableCell>
                   </TableRow>
                 ))}

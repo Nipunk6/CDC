@@ -19,8 +19,8 @@ import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { InfPreview, JnfPreview } from "@/components/forms/shared/formpreview";
 import { adminApi } from "@/lib/adminapi";
 import { formatDate } from "@/lib/format";
+import { statusColor } from "@/lib/statuscolors";
 
-const statusColor = { accepted: "success", submitted: "info", under_review: "warning", rejected: "error", draft: "default" };
 const statusLabel = (status) => String(status ?? "").replace("_", " ").toUpperCase();
 
 const parse = (data) => {
@@ -195,7 +195,7 @@ export default function CompanyFormsPreview({ company, formType, cycleId, onCrea
               <Typography variant="h6" fontWeight={700} sx={{ overflowWrap: "anywhere" }}>
                 {selected.title}
               </Typography>
-              <Chip size="small" color={statusColor[selected.status] ?? "default"} label={statusLabel(selected.status)} />
+              <Chip size="small" color={statusColor(selected.status)} label={statusLabel(selected.status)} />
             </Stack>
             <Typography variant="body2" color="text.secondary">
               {company.name} · {label} · last updated {formatDate(selected.updated_at)}

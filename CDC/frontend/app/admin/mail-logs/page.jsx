@@ -29,14 +29,15 @@ import FilterListIcon from "@mui/icons-material/FilterList";
 import PageHeader from "@/components/shared/pageheader";
 import { adminApi } from "@/lib/adminapi";
 import { formatDateTime } from "@/lib/format";
+import { statusColor } from "@/lib/statuscolors";
 
 // Upgrade 2.5: every email the portal sent or tried to send (super admins only; GET /admin/mail-logs). Same list
 // pattern as the Login Log, so admins find the filters where they expect them.
 
 const STATUS = {
-  sent: { label: "Sent", color: "success", variant: "filled" },
-  queued: { label: "Waiting to send", color: "info", variant: "outlined" },
-  failed: { label: "Failed", color: "error", variant: "outlined" },
+  sent: { label: "Sent", variant: "filled" },
+  queued: { label: "Waiting to send", variant: "outlined" },
+  failed: { label: "Failed", variant: "outlined" },
 };
 
 const EMPTY = { status: "", source: "", q: "", from: "", to: "" };
@@ -189,7 +190,7 @@ export default function AdminMailLogsPage() {
                     </TableCell>
                     <TableCell>
                       <Tooltip title={row.error ?? (row.status === "queued" && row.scheduled_for ? `Due ${formatDateTime(row.scheduled_for)}` : "")}>
-                        <Chip size="small" color={status.color} variant={status.variant} label={status.label} />
+                        <Chip size="small" color={statusColor(STATUS[row.status] ? row.status : "queued")} variant={status.variant} label={status.label} />
                       </Tooltip>
                     </TableCell>
                   </TableRow>

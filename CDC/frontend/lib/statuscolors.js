@@ -31,6 +31,10 @@ const STATUS_COLORS = {
   // Profile verification (per field)
   verified: "success",
   unverified: "warning",
+  // Emails (Mail Log, Communication Log)
+  sent: "success",
+  queued: "info",
+  failed: "error",
 };
 
 /**

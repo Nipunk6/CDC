@@ -52,8 +52,8 @@ import NoticeComposer from "@/components/admin/engagement/noticecomposer";
 import StageEmailDialog from "@/components/admin/engagement/stageemaildialog";
 import ReconcileDialog from "@/components/admin/posting/reconciledialog";
 import { adminApi } from "@/lib/adminapi";
+import { statusColor } from "@/lib/statuscolors";
 
-const COLORS = { selected: "success", waitlisted: "info", rejected: "error" };
 
 const decisionLabel = (result, isFinal) =>
   ({ selected: isFinal ? "Selected" : "Shortlisted", waitlisted: "On Hold", rejected: "Rejected" })[result] ?? "Undecided";
@@ -66,7 +66,7 @@ function DecisionChip({ row, isFinal }) {
     <Tooltip title={row.published ? "Published — visible to the student" : "Draft — not visible to the student or company yet"}>
       <Chip
         size="small"
-        color={COLORS[row.result]}
+        color={statusColor(row.result)}
         variant={row.published ? "filled" : "outlined"}
         sx={row.published ? undefined : { borderStyle: "dashed" }}
         label={`${decisionLabel(row.result, isFinal)}${row.is_addendum ? " +" : ""}${row.published ? "" : " (draft)"}`}
@@ -77,7 +77,7 @@ function DecisionChip({ row, isFinal }) {
 
 const rowSx = (row) => (theme) => {
   if (!row.result || row.result === "pending") return {};
-  const color = theme.palette[COLORS[row.result]].main;
+  const color = theme.palette[statusColor(row.result)].main;
   return row.published
     ? { bgcolor: alpha(color, 0.1) }
     : { bgcolor: alpha(color, 0.03), boxShadow: `inset 4px 0 0 ${alpha(color, 0.6)}` };
