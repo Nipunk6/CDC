@@ -42,7 +42,8 @@ export default function SpocTab({ posting, onMessage }) {
   const canWrite = useAccess().can("scpt", "write");
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
-  const [selected, setSelected] = useState([]);
+  // The ticked rows themselves, so a member hidden by a filter keeps its warnings in the confirm dialog.
+  const [picked, setPicked] = useState([]);
   const [confirming, setConfirming] = useState(false);
   const [removing, setRemoving] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -72,20 +73,22 @@ export default function SpocTab({ posting, onMessage }) {
 
   const spocs = useMemo(() => (data?.candidates ?? []).filter((c) => c.spoc_id), [data]);
   const others = useMemo(() => (data?.candidates ?? []).filter((c) => !c.spoc_id), [data]);
-  const chosen = others.filter((c) => selected.includes(c.scpt_member_id));
+  const chosen = picked;
+  const selected = picked.map((c) => c.scpt_member_id);
   const eligibleChosen = chosen.filter((c) => c.eligible);
   const appliedChosen = chosen.filter((c) => c.applied);
   const conflictChosen = chosen.filter((c) => c.conflict);
   const filtered = Object.values(query).some((value) => value !== "");
 
-  const toggle = (id) => setSelected((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
+  const toggle = (row) =>
+    setPicked((list) => (list.some((c) => c.scpt_member_id === row.scpt_member_id) ? list.filter((c) => c.scpt_member_id !== row.scpt_member_id) : [...list, row]));
 
   const assign = async () => {
     setBusy(true);
     try {
       const response = await adminApi(`/admin/postings/${posting.id}/spocs`, { method: "POST", body: JSON.stringify({ scpt_member_ids: selected, send_email: sendEmail }) });
       onMessage(response.message);
-      setSelected([]);
+      setPicked([]);
       setConfirming(false);
       await load();
     } catch (e) {
@@ -261,7 +264,7 @@ function MemberTable({ rows, selectable = false, selected = [], onToggle, render
                 <TableCell padding="checkbox">
                   <Checkbox
                     checked={selected.includes(row.scpt_member_id)}
-                    onChange={() => onToggle(row.scpt_member_id)}
+                    onChange={() => onToggle(row)}
                     inputProps={{ "aria-label": `Choose ${row.student?.roll_no}` }}
                   />
                 </TableCell>

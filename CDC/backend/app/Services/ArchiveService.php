@@ -40,6 +40,9 @@ class ArchiveService
 
     public function build(?PlacementCycle $cycle, ?string $from, ?string $to, User $by): ArchiveExport
     {
+        // shortcut: built inside the request; if a full placement outgrows the server's request timeout, move this
+        // to a queued job that marks the archive ready.
+        set_time_limit(600);
         $start = $from ? Carbon::parse($from, Ist::TZ)->startOfDay()->utc() : null;
         $end = $to ? Carbon::parse($to, Ist::TZ)->endOfDay()->utc() : null;
         $postingIds = $cycle ? JobPosting::where('placement_cycle_id', $cycle->id)->pluck('id') : null;

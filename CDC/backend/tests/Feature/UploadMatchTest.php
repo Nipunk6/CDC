@@ -129,11 +129,13 @@ class UploadMatchTest extends TestCase
         $response->assertJsonPath('dry_run', true);
         $this->assertReport($response->json('match'));
         $this->assertSame(0, ApplicationRoundResult::where('posting_round_id', $this->round(1)->id)->count(), 'a preview saves nothing');
+        $this->assertSame(0, \App\Models\FileUpload::count(), 'a check keeps no copy of the file');
 
         // The real upload carries the same report and saves.
         $saved = $this->post($url, ['file' => $this->sheet(self::LINES)], ['Accept' => 'application/json'])->assertOk();
         $this->assertReport($saved->json('match'));
         $this->assertGreaterThan(0, ApplicationRoundResult::where('posting_round_id', $this->round(1)->id)->count());
+        $this->assertSame(1, \App\Models\FileUpload::count(), 'the real upload keeps its original');
     }
 
     public function test_a_clean_pasted_list_reports_clean(): void

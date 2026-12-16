@@ -51,7 +51,7 @@ class AdminScptController extends Controller
         $members = ScptMember::query()
             ->where('placement_cycle_id', $validated['placement_cycle_id'])
             ->when($search !== '', fn ($q) => $q->whereHas('studentProfile', fn ($s) => Like::whereContains($s, ['roll_no', 'full_name'], $search)))
-            ->with(['studentProfile:id,roll_no,full_name,programme,branch,graduating_batch,phone,institute_email', 'spocAssignments.jobPosting.postable.company:id,name'])
+            ->with(['studentProfile:id,roll_no,full_name,programme,branch,graduating_batch,phone,institute_email', 'studentProfile.cycleEnrollments:id,placement_cycle_id,student_profile_id', 'spocAssignments.jobPosting.postable.company:id,name'])
             ->get()
             ->sortBy(fn (ScptMember $m) => $m->studentProfile?->roll_no)
             ->values();

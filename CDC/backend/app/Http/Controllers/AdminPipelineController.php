@@ -143,8 +143,8 @@ class AdminPipelineController extends Controller
         $dryRun = $request->boolean('dry_run');
 
         try {
-            if ($request->hasFile('file')) {
-                app(\App\Services\FileUploadService::class)->keep($request->file('file'), $jobPosting, 'Stage results: '.$postingRound->name.($dryRun ? ' (preview)' : '')); // upgrade 2.7
+            if ($request->hasFile('file') && ! $dryRun) { // a check saves nothing, so it keeps no copy either
+                app(\App\Services\FileUploadService::class)->keep($request->file('file'), $jobPosting, 'Stage results: '.$postingRound->name); // upgrade 2.7
             }
             $entries = $this->collectEntries($request);
         } catch (Throwable $exception) {

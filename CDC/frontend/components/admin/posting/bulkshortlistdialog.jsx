@@ -50,6 +50,9 @@ export default function BulkShortlistDialog({ postingId, round, open, onClose, o
   const [check, setCheck] = useState(null);
 
   const entries = splitIdentifiers(text);
+  // Unknown and duplicate entries are already in the matching report; only the strict-check refusals are new here.
+  const reported = new Set([...(check?.match?.unknown ?? []), ...(check?.match?.duplicates ?? [])].map((e) => e.roll_no));
+  const refused = (check?.errors ?? []).filter((e) => !reported.has(e.roll_no) && !reported.has(String(e.roll_no).toUpperCase()));
   const changed = (setter) => (value) => {
     setter(value);
     setCheck(null);
@@ -136,9 +139,9 @@ export default function BulkShortlistDialog({ postingId, round, open, onClose, o
             never skipped silently.
           </Typography>
           {check && <MatchReport match={check.match} />}
-          {check?.errors?.length > 0 && (
+          {refused.length > 0 && (
             <Alert severity="error">
-              {check.errors.length} entr{check.errors.length === 1 ? "y" : "ies"} will not be saved: {check.errors.map((e) => e.roll_no).join(", ")}
+              Not saved (strict check on current stage): {refused.map((e) => e.roll_no).join(", ")}
             </Alert>
           )}
         </Stack>

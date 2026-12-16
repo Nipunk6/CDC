@@ -179,8 +179,12 @@ final class EligibilityService
         $rules = $posting->eligibilityRules();
         $batches = $this->batchesFor($rules, $this->findProgramme($rules, (string) $student->programme), (string) $student->programme);
 
-        return $batches !== []
-            ? in_array((string) $student->graduating_batch, $batches, true)
+        if ($batches !== []) {
+            return in_array((string) $student->graduating_batch, $batches, true);
+        }
+
+        return $student->relationLoaded('cycleEnrollments')
+            ? $student->cycleEnrollments->contains('placement_cycle_id', $posting->placement_cycle_id)
             : $student->cycleEnrollments()->where('placement_cycle_id', $posting->placement_cycle_id)->exists();
     }
 

@@ -28,7 +28,10 @@ class DatabaseBackupService
 
         $result = Process::env(['MYSQL_PWD' => (string) ($connection['password'] ?? '')])->timeout(1800)->run([
             (string) config('cdc.archive.mysqldump'), '--single-transaction', '--routines', '--triggers',
-            '--host='.$connection['host'], '--port='.$connection['port'], '--user='.$connection['username'],
+            ...(filled($connection['unix_socket'] ?? null)
+                ? ['--socket='.$connection['unix_socket']]
+                : ['--host='.$connection['host'], '--port='.$connection['port']]),
+            '--user='.$connection['username'],
             '--result-file='.$path, $connection['database'],
         ]);
 
