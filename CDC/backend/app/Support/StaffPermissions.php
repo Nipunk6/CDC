@@ -188,6 +188,9 @@ final class StaffPermissions
         ['GET', 'export-templates*', 'excel_templates', 'read'],
         ['*', 'export-templates*', 'excel_templates', 'write'],
         ['GET', 'audit-logs', 'audit_log', 'read'],
+        // Upgrades 2.5 / 2.7: the Mail Log and the Upload Log are for super admins only.
+        ['*', 'mail-logs*', self::SUPER, 'read'],
+        ['*', 'uploads*', self::SUPER, 'read'],
         ['GET', 'login-logs/export', self::SUPER, 'read'],
         ['GET', 'login-logs*', 'login_log', 'read'],
     ];

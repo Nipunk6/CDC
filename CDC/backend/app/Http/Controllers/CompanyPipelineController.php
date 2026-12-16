@@ -19,7 +19,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Throwable;
-use Illuminate\Support\Str;
 
 /**
  * Company view of its OWN floated forms (spec M6.4 / Q10.x). Only PUBLISHED round outcomes are ever shown,
@@ -244,6 +243,9 @@ class CompanyPipelineController extends Controller
             return $refused;
         }
 
+        if ($request->boolean('dry_run')) {
+            app(\App\Services\FileUploadService::class)->keep($request->file('file'), $jobPosting, 'Company decision sheet (preview)'); // upgrade 2.7: the original is kept and logged
+        }
         try {
             $report = $uploads->readDecisionSheet($request->file('file'), $jobPosting, $postingRound);
         } catch (Throwable $exception) {
@@ -292,6 +294,9 @@ class CompanyPipelineController extends Controller
             return $refused;
         }
 
+        if ($request->boolean('dry_run')) {
+            app(\App\Services\FileUploadService::class)->keep($request->file('file'), $jobPosting, 'Company roll list (preview)'); // upgrade 2.7: the original is kept and logged
+        }
         try {
             $report = $uploads->readRollList($request->file('file'), $jobPosting);
         } catch (Throwable $exception) {
@@ -334,7 +339,7 @@ class CompanyPipelineController extends Controller
         $file = $request->file('file');
         $extension = strtolower($file->getClientOriginalExtension() ?: 'xlsx');
         $name = mb_substr((string) $file->getClientOriginalName(), 0, 200) ?: "upload.{$extension}";
-        $path = $file->storeAs("proposal-uploads/{$jobPosting->id}", Str::uuid().'.'.$extension, 'local');
+        $path = app(\App\Services\FileUploadService::class)->store($file, 'proposal_upload', $jobPosting, (string) $jobPosting->id)->stored_path;
 
         return ['name' => $name, 'path' => $path];
     }

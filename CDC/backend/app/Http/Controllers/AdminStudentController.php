@@ -358,6 +358,7 @@ class AdminStudentController extends Controller
         $defaultBatch = $request->filled('default_batch') ? (int) $request->input('default_batch') : null;
         $maxRows = max(1, (int) config('students.import_max_rows', 10000));
 
+        app(\App\Services\FileUploadService::class)->keep($request->file('file'), null, 'Student import'.($request->boolean('dry_run') ? ' (preview)' : '')); // upgrade 2.7: the original is kept and logged
         try {
             ['rows' => $sheet, 'overflow' => $overflow] = $this->spreadsheets->read($request->file('file'), $maxRows + 1);
         } catch (Throwable $exception) {
@@ -543,6 +544,7 @@ class AdminStudentController extends Controller
             'file' => array_merge(['required'], SpreadsheetImportService::UPLOAD_RULES),
         ]);
 
+        app(\App\Services\FileUploadService::class)->keep($request->file('file'), null, 'Academic details update'); // upgrade 2.7: the original is kept and logged
         try {
             $sheet = $this->spreadsheets->rows($request->file('file'));
         } catch (Throwable $exception) {

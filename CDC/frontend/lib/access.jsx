@@ -15,6 +15,8 @@ export const LEVEL_LABELS = { none: "None", read: "Read", verify: "Read and veri
 const PAGE_PERMISSIONS = [
   ["/admin/users", "super"],
   ["/admin/manage-admins", "super"],
+  ["/admin/mail-logs", "super"],
+  ["/admin/uploads", "super"],
   ["/admin/notifications", null],
   ["/admin/analytics", "dashboard"],
   ["/admin/calendar", "calendar"],

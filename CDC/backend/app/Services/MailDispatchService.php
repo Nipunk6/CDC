@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Single entry point for Phase 2 emails. Honours the admin-controlled
+ * Single entry point for every email the portal sends (upgrade 2.4: nothing else calls Mail::). Honours the admin-controlled
  * `mail_mode` setting: `queued` pushes onto the database queue (production
  * must run `php artisan queue:work`), `sync` sends inline like Phase 1.
  * Broadcasts use `sendBulk()` (one BCC message per batch); personal mails use `send()`.
@@ -26,53 +26,75 @@ class MailDispatchService
 
     public function __construct(
         private readonly SettingsService $settings,
-        private readonly PortalNotificationService $notifications,
         private readonly MailQuotaService $quota
     ) {
     }
 
     /**
-     * @param  array{job_posting_id?: int|null, kind?: string|null}  $context  written on the email_logs rows (Communication Log, S6.8)
+     * The one way the portal sends a personal email (upgrade 2.4): every email is logged in email_logs with its
+     * recipients, subject, source and status (upgrade 2.5).
+     *
+     * $context keys (all optional):
+     * - job_posting_id, kind: Communication Log columns (S6.8);
+     * - cc, bcc: list of addresses;
+     * - attachments: list of storage paths ['disk' => ..., 'path' => ..., 'name' => ...] or absolute file paths;
+     * - source: what triggered the mail (defaults to the calling Class::method);
+     * - immediate: send now even in queued mode and outside the daily cap (account mails such as a password reset,
+     *   which must not wait for a worker or a later day).
+     * Returns false when the mail could not be sent or queued (the log row says why); it never throws.
+     *
+     * @param  array{job_posting_id?: int|null, kind?: string|null, cc?: list<string>, bcc?: list<string>, attachments?: list<string|array{disk: string, path: string, name?: string}>, source?: string, immediate?: bool}  $context
      */
-    public function send(User|string $to, Mailable $mailable, string $subject, string $template, array $context = []): void
+    public function send(User|string $to, Mailable $mailable, string $subject, string $template, array $context = []): bool
     {
-        $context = self::context($context);
-        // Daily recipient cap (P-1.2): null = may go now; otherwise the UTC time it is due on a later IST day.
-        $when = $this->quota->reserve(1);
-
-        if ($this->mode() === 'sync' && $when === null) {
-            if ($to instanceof User) {
-                $this->notifications->sendLoggedEmail($to, $mailable, $subject, $template, $context);
-
-                return;
-            }
-
-            $this->sendToAddress($to, $mailable, $subject, $template, $context);
-
-            return;
-        }
-
         $email = $to instanceof User ? $to->email : $to;
-        $ref = (string) Str::uuid();
-
-        // Logged before the push, so a worker that sends at once still finds the row to mark sent.
-        $log = EmailLog::create([
+        $cc = array_values(array_filter((array) ($context['cc'] ?? []), 'filled'));
+        $bcc = array_values(array_filter((array) ($context['bcc'] ?? []), 'filled'));
+        foreach ((array) ($context['attachments'] ?? []) as $file) {
+            is_array($file) ? $mailable->attachFromStorageDisk($file['disk'], $file['path'], $file['name'] ?? null) : $mailable->attach($file);
+        }
+        $row = [
             'user_id' => $to instanceof User ? $to->id : null,
             'recipient_email' => $email,
+            'cc' => $cc ?: null,
+            'bcc' => $bcc ?: null,
             'subject' => $subject,
             'template' => $template,
-            'message_ref' => $ref,
-            'status' => 'queued',
-            'scheduled_for' => $when,
-        ] + $context);
+            'source' => $context['source'] ?? self::caller(),
+        ] + self::context($context);
+
+        // Daily recipient cap (P-1.2): null = may go now; otherwise the UTC time it is due on a later IST day.
+        $immediate = (bool) ($context['immediate'] ?? false);
+        $when = $immediate ? null : $this->quota->reserve(1 + count($cc) + count($bcc));
+        $pending = fn () => Mail::to($email)->cc($cc)->bcc($bcc);
+
+        if ($immediate || ($this->mode() === 'sync' && $when === null)) {
+            try {
+                $pending()->send($mailable);
+                EmailLog::create($row + ['status' => 'sent', 'sent_at' => now()]);
+            } catch (Throwable $exception) {
+                EmailLog::create($row + ['status' => 'failed', 'error_message' => Str::limit($exception->getMessage(), 1000)]);
+
+                return false;
+            }
+
+            return true;
+        }
+
+        $ref = (string) Str::uuid();
+        // Logged before the push, so a worker that sends at once still finds the row to mark sent.
+        $log = EmailLog::create($row + ['message_ref' => $ref, 'status' => 'queued', 'scheduled_for' => $when]);
 
         try {
-            $pending = Mail::to($email);
             $message = $mailable->metadata(self::LOG_REF, $ref);
-            $when ? $pending->later($when, $message) : $pending->queue($message);
+            $when ? $pending()->later($when, $message) : $pending()->queue($message);
         } catch (Throwable $exception) {
-            $log->update(['status' => 'failed', 'error_message' => $exception->getMessage()]);
+            $log->update(['status' => 'failed', 'error_message' => Str::limit($exception->getMessage(), 1000)]);
+
+            return false;
         }
+
+        return true;
     }
 
     /**
@@ -85,6 +107,7 @@ class MailDispatchService
      */
     public function sendBulk(iterable $users, Mailable $mailable, string $subject, string $template, array $context = []): void
     {
+        $source = $context['source'] ?? self::caller();
         $context = self::context($context) + ['job_posting_id' => null, 'kind' => null];
         $recipients = collect($users)->filter(fn ($user) => $user instanceof User && filled($user->email))->unique('email')->values();
 
@@ -112,6 +135,7 @@ class MailDispatchService
                 'status' => 'queued',
                 'job_posting_id' => $context['job_posting_id'],
                 'kind' => $context['kind'],
+                'source' => $source,
                 'scheduled_for' => $when,
                 'created_at' => $now,
                 'updated_at' => $now,
@@ -186,26 +210,11 @@ class MailDispatchService
         return array_intersect_key($context, array_flip(['job_posting_id', 'kind']));
     }
 
-    private function sendToAddress(string $email, Mailable $mailable, string $subject, string $template, array $context = []): void
+    /** "Class::method" of whoever called send()/sendBulk(), for the email log's source column. */
+    private static function caller(): string
     {
-        try {
-            Mail::to($email)->send($mailable);
+        $frame = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 3)[2] ?? [];
 
-            EmailLog::create([
-                'recipient_email' => $email,
-                'subject' => $subject,
-                'template' => $template,
-                'status' => 'sent',
-                'sent_at' => now(),
-            ] + $context);
-        } catch (Throwable $exception) {
-            EmailLog::create([
-                'recipient_email' => $email,
-                'subject' => $subject,
-                'template' => $template,
-                'status' => 'failed',
-                'error_message' => $exception->getMessage(),
-            ] + $context);
-        }
+        return class_basename($frame['class'] ?? 'unknown').'::'.($frame['function'] ?? 'unknown');
     }
 }

@@ -17,7 +17,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use App\Support\CsvSafe;
 
@@ -26,7 +25,8 @@ class AdminFormReviewController extends Controller
     public function __construct(
         private readonly PortalNotificationService $notificationService,
         private readonly AuditService $audit,
-        private readonly PostingEligibilityService $postingEligibility
+        private readonly PostingEligibilityService $postingEligibility,
+        private readonly \App\Services\MailDispatchService $mail
     )
     {
     }
@@ -890,27 +890,22 @@ class AdminFormReviewController extends Controller
                 type: $notificationType
             );
 
-            $this->notificationService->sendLoggedEmail(
-                user: $user,
-                mailable: new FormStatusChangedMail(
-                    formType: $title,
-                    title: $subject,
-                    status: $status,
-                    remarks: $effectiveRemarks,
-                ),
-                subject: sprintf('%s Status Updated: %s', $title, $subject),
-                template: 'form-status-changed'
-            );
-        }
-
-        // Ensure company receives status updates even if no linked company users exist.
-        if ($company->users->isEmpty() && ! empty($company->hr_email)) {
-            Mail::to($company->hr_email)->send(new FormStatusChangedMail(
+            $this->mail->send($user, new FormStatusChangedMail(
                 formType: $title,
                 title: $subject,
                 status: $status,
                 remarks: $effectiveRemarks,
-            ));
+            ), sprintf('%s Status Updated: %s', $title, $subject), 'form-status-changed', ['source' => 'admin.form_status_changed', 'immediate' => true]);
+        }
+
+        // Ensure company receives status updates even if no linked company users exist.
+        if ($company->users->isEmpty() && ! empty($company->hr_email)) {
+            $this->mail->send((string) $company->hr_email, new FormStatusChangedMail(
+                formType: $title,
+                title: $subject,
+                status: $status,
+                remarks: $effectiveRemarks,
+            ), sprintf('%s Status Updated: %s', $title, $subject), 'form-status-changed', ['source' => 'admin.form_status_changed', 'immediate' => true]);
         }
 
         return true;
@@ -1232,20 +1227,15 @@ class AdminFormReviewController extends Controller
                     type: 'info'
                 );
 
-                $this->notificationService->sendLoggedEmail(
-                    user: $user,
-                    mailable: $mailable,
-                    subject: sprintf('%s Updated by Admin: %s', $title, $subject),
-                    template: 'form-edited-by-admin'
-                );
+                $this->mail->send($user, $mailable, sprintf('%s Updated by Admin: %s', $title, $subject), 'form-edited-by-admin', [
+                    'source' => 'admin.form_edited', 'immediate' => true,
+                ]);
             }
 
             if ($company->users->isEmpty() && ! empty($company->hr_email)) {
-                try {
-                    Mail::to($company->hr_email)->send($mailable);
-                } catch (\Throwable) {
-                    // Silently fail
-                }
+                $this->mail->send((string) $company->hr_email, $mailable, sprintf('%s Updated by Admin: %s', $title, $subject), 'form-edited-by-admin', [
+                    'source' => 'admin.form_edited', 'immediate' => true,
+                ]);
             }
         }
 

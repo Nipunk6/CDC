@@ -127,6 +127,7 @@ class AdminOfferController extends Controller
             'dry_run' => ['nullable', 'boolean'],
         ]);
         $dryRun = $request->boolean('dry_run');
+        app(\App\Services\FileUploadService::class)->keep($request->file('file'), $jobPosting, 'Offer CTCs'.($request->boolean('dry_run') ? ' (preview)' : '')); // upgrade 2.7: the original is kept and logged
 
         try {
             $rows = $this->spreadsheets->rows($request->file('file'));

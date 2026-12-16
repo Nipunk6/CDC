@@ -160,7 +160,7 @@ class S2ResumesTest extends TestCase
         $this->upload(4, $this->pdf('CV.PDF'))->assertCreated();
 
         $this->assertEqualsCanonicalizing([1, 2, 4], Resume::pluck('slot')->all());
-        $this->assertCount(3, Storage::disk('local')->allFiles(), 'rejected uploads must not leave files behind');
+        $this->assertCount(3, Storage::disk('local')->allFiles('resumes'), 'rejected uploads must not leave files behind');
         $this->assertSame((int) (1.9 * self::MB), Resume::where('slot', 1)->value('file_size'));
     }
 
@@ -228,7 +228,7 @@ class S2ResumesTest extends TestCase
         $this->as($student->user);
         $this->upload(1, null, 'Software v3')->assertOk()->assertJsonPath('resume.status', 'pending');
         Storage::disk('local')->assertMissing($approvedPath);
-        $this->assertCount(1, Storage::disk('local')->allFiles());
+        $this->assertCount(1, Storage::disk('local')->allFiles('resumes'));
     }
 
     // ------------------------------------------------------------------ T2.4
@@ -279,14 +279,14 @@ class S2ResumesTest extends TestCase
     private function assertLocked(Resume $resume): void
     {
         $path = $resume->fresh()->file_path;
-        $files = count(Storage::disk('local')->allFiles());
+        $files = count(Storage::disk('local')->allFiles('resumes'));
 
         $this->upload($resume->slot, null, 'Replacement')->assertStatus(422);
         $this->deleteJson("/api/student/resumes/{$resume->id}")->assertStatus(422);
 
         $this->assertSame($path, $resume->fresh()->file_path);
         Storage::disk('local')->assertExists($path);
-        $this->assertCount($files, Storage::disk('local')->allFiles(), 'a refused replacement must not leave an orphan file');
+        $this->assertCount($files, Storage::disk('local')->allFiles('resumes'), 'a refused replacement must not leave an orphan file');
         $this->assertTrue(collect($this->getJson('/api/student/resumes')->json('resumes'))->firstWhere('id', $resume->id)['is_locked']);
     }
 

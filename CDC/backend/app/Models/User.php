@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
@@ -131,10 +130,14 @@ class User extends Authenticatable
         // Students get the roll-number flavour of the page so they land on the student login afterwards (D53).
         $path = $this->role === 'student' ? '/auth/student/set-password' : '/auth/reset-password';
 
-        Mail::to($this->email)->send(new PasswordResetLinkMail(
+        $mailable = new PasswordResetLinkMail(
             name: (string) $this->name,
             resetUrl: "{$frontendUrl}{$path}?{$query}",
-        ));
+        );
+        // Upgrade 2.4: through the one mail service (logged); sent at once, never queued or capped.
+        app(\App\Services\MailDispatchService::class)->send($this, $mailable, $mailable->envelope()->subject, 'emails.password-reset-link', [
+            'source' => 'auth.password_reset', 'immediate' => true,
+        ]);
     }
 
     /** Staff role (admins only); see StaffAccessService. */

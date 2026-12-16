@@ -24,7 +24,14 @@ class CompanyFileUploadController extends Controller
             'file' => ['required', 'file', 'max:5120', 'mimes:pdf,doc,docx,png,jpg,jpeg'],
         ]);
 
-        $uploaded = $this->fileUploadService->uploadFormFile($validated['file'], $company->id);
+        $upload = $this->fileUploadService->store($validated['file'], 'company_form_file', $company, (string) $company->id);
+        $uploaded = [
+            'path' => $upload->stored_path,
+            'url' => $this->fileUploadService::url($upload),
+            'name' => $upload->original_name,
+            'size' => $upload->size,
+            'mime' => $upload->mime ?: 'application/octet-stream',
+        ];
 
         return response()->json([
             'message' => 'File uploaded successfully.',

@@ -49,8 +49,7 @@ class PolicyDocumentController extends Controller
         $url = $validated['url'] ?? '';
 
         if ($validated['type'] === 'pdf' && $request->hasFile('file')) {
-            $uploaded = $this->fileUploadService->uploadPolicyFile($request->file('file'));
-            $url = $uploaded['url'];
+            $url = $this->fileUploadService::url($this->fileUploadService->store($request->file('file'), 'policy_document'));
         }
 
         $document = PolicyDocument::create([
@@ -91,8 +90,7 @@ class PolicyDocumentController extends Controller
         if ($validated['type'] === 'link') {
             $url = $validated['url'];
         } elseif ($validated['type'] === 'pdf' && $request->hasFile('file')) {
-            $uploaded = $this->fileUploadService->uploadPolicyFile($request->file('file'));
-            $url = $uploaded['url'];
+            $url = $this->fileUploadService::url($this->fileUploadService->store($request->file('file'), 'policy_document', $policyDocument));
         } elseif ($policyDocument->type !== 'pdf') {
             // SEC-019: a link turned into a PDF needs the PDF; never keep the old link as the PDF's address.
             throw ValidationException::withMessages(['file' => 'Upload the PDF file for this document.']);

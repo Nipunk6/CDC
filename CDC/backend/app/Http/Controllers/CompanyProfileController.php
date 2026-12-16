@@ -144,7 +144,7 @@ class CompanyProfileController extends Controller
             'company_logo' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
-        $logoPath = $request->file('company_logo')?->store('company-logos', 'public');
+        $logoPath = app(\App\Services\FileUploadService::class)->store($request->file('company_logo'), 'company_logo', $company)->stored_path;
 
         if ($logoPath === null) {
             return response()->json([

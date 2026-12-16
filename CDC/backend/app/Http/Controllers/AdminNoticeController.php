@@ -160,7 +160,7 @@ class AdminNoticeController extends Controller
         $before = ['attachment_name' => $notice->attachment_name];
         $old = $notice->attachment_path;
         $file = $request->file('file');
-        $path = $file->storeAs("notices/{$notice->id}", Str::uuid().'.pdf', 'local');
+        $path = app(\App\Services\FileUploadService::class)->store($file, 'notice_attachment', $notice, (string) $notice->id)->stored_path;
         $notice->update(['attachment_path' => $path, 'attachment_name' => Str::limit($file->getClientOriginalName(), 200, ''), 'attachment_size' => $file->getSize() ?: 0]);
         if ($old) {
             Storage::disk('local')->delete($old);

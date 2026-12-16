@@ -9,7 +9,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class AdminSettingsController extends Controller
 {
@@ -185,7 +184,7 @@ class AdminSettingsController extends Controller
         }
 
         $previous = Branding::logo();
-        $path = $file->storeAs('branding', 'account-logo-'.Str::random(16).'.'.Branding::LOGO_MIMES[$mime], 'local');
+        $path = app(\App\Services\FileUploadService::class)->store($file, 'account_logo')->stored_path;
 
         $this->settings->set('account_logo', ['path' => $path, 'mime' => $mime], $request->user(), 'settings.logo_update');
 

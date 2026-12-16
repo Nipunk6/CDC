@@ -24,6 +24,8 @@ import GridOnIcon from "@mui/icons-material/GridOnOutlined";
 import HistoryIcon from "@mui/icons-material/HistoryOutlined";
 import LoginIcon from "@mui/icons-material/LoginOutlined";
 import ManageAccountsIcon from "@mui/icons-material/ManageAccountsOutlined";
+import MailIcon from "@mui/icons-material/MailOutlined";
+import UploadFileIcon from "@mui/icons-material/UploadFileOutlined";
 
 // Admin portal navigation (PU.3). Every link to an admin page lives here and is shown only in the left sidebar.
 // Notifications, the signed-in person and Sign out are added by the shell at the bottom of the sidebar.
@@ -86,8 +88,14 @@ export function adminNav({ isSuperAdmin = false, can = () => true } = {}) {
         { label: "Excel Templates", href: "/admin/excel-templates", permission: "excel_templates", icon: GridOnIcon },
         { label: "Audit Log", href: "/admin/audit-logs", permission: "audit_log", icon: HistoryIcon },
         { label: "Login Log", href: "/admin/login-logs", permission: "login_log", icon: LoginIcon },
-        // Users & Roles stays for super admins only.
-        ...(isSuperAdmin ? [{ label: "Users & Roles", href: "/admin/users", icon: ManageAccountsIcon }] : []),
+        // Mail Log, Upload Log (upgrades 2.5, 2.7) and Users & Roles are for super admins only.
+        ...(isSuperAdmin
+          ? [
+              { label: "Mail Log", href: "/admin/mail-logs", icon: MailIcon },
+              { label: "Upload Log", href: "/admin/uploads", icon: UploadFileIcon },
+              { label: "Users & Roles", href: "/admin/users", icon: ManageAccountsIcon },
+            ]
+          : []),
       ],
     },
   ];

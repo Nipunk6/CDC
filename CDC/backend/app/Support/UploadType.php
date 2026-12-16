@@ -18,6 +18,14 @@ final class UploadType
         'jpg' => ['image/jpeg'],
         'jpeg' => ['image/jpeg'],
         'png' => ['image/png'],
+        'webp' => ['image/webp'],
+        // Office files: finfo reports the container (zip / OLE) as often as the precise type.
+        'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip', 'application/octet-stream'],
+        'xls' => ['application/vnd.ms-excel', 'application/CDFV2', 'application/x-ole-storage', 'application/octet-stream'],
+        'csv' => ['text/csv', 'text/plain', 'application/csv'],
+        'txt' => ['text/plain', 'text/csv'],
+        'doc' => ['application/msword', 'application/CDFV2', 'application/x-ole-storage'],
+        'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip'],
     ];
 
     /**

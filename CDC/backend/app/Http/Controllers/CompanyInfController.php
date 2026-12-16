@@ -6,14 +6,12 @@ use App\Http\Requests\StoreInfRequest;
 use App\Mail\CompanyFormSubmissionConfirmationMail;
 use App\Mail\EditAccessRequestedMail;
 use App\Mail\FormSubmittedMail;
-use App\Models\EmailLog;
 use App\Models\FormStatusHistory;
 use App\Models\Inf;
 use App\Models\PortalNotification;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Collection;
 
 class CompanyInfController extends Controller
@@ -420,33 +418,15 @@ class CompanyInfController extends Controller
         $reviewUrl = rtrim((string) config('app.frontend_url'), '/') . '/admin/infs/' . $inf->id;
 
         foreach ($admins as $admin) {
-            try {
-                Mail::to($admin->email)->send(new EditAccessRequestedMail(
-                    'INF',
-                    $companyName,
-                    $inf->internship_title,
-                    $reason,
-                    $reviewUrl
-                ));
-
-                EmailLog::create([
-                    'user_id' => $admin->id,
-                    'recipient_email' => $admin->email,
-                    'subject' => sprintf('INF Edit Access Request: %s', $inf->internship_title),
-                    'template' => 'edit-access-requested',
-                    'status' => 'sent',
-                    'sent_at' => now(),
-                ]);
-            } catch (\Throwable $exception) {
-                EmailLog::create([
-                    'user_id' => $admin->id,
-                    'recipient_email' => $admin->email,
-                    'subject' => sprintf('INF Edit Access Request: %s', $inf->internship_title),
-                    'template' => 'edit-access-requested',
-                    'status' => 'failed',
-                    'error_message' => $exception->getMessage(),
-                ]);
-            }
+            app(\App\Services\MailDispatchService::class)->send($admin, new EditAccessRequestedMail(
+                'INF',
+                $companyName,
+                $inf->internship_title,
+                $reason,
+                $reviewUrl
+            ), sprintf('INF Edit Access Request: %s', $inf->internship_title), 'edit-access-requested', [
+                'source' => 'company.inf.edit_access_requested', 'immediate' => true,
+            ]);
 
             PortalNotification::create([
                 'user_id' => $admin->id,
@@ -471,36 +451,18 @@ class CompanyInfController extends Controller
         $reviewUrl = rtrim((string) config('app.frontend_url'), '/') . '/admin/infs/' . $inf->id;
 
         foreach ($admins as $admin) {
-            try {
-                Mail::to($admin->email)->send(new FormSubmittedMail(
-                    'INF',
-                    $company->name,
-                    $inf->internship_title,
-                    $summary['role'],
-                    $summary['location'],
-                    $summary['compensation'],
-                    $summary['eligibility'],
-                    $reviewUrl
-                ));
-
-                EmailLog::create([
-                    'user_id' => $admin->id,
-                    'recipient_email' => $admin->email,
-                    'subject' => sprintf('INF Submitted: %s', $inf->internship_title),
-                    'template' => 'form-submitted',
-                    'status' => 'sent',
-                    'sent_at' => now(),
-                ]);
-            } catch (\Throwable $exception) {
-                EmailLog::create([
-                    'user_id' => $admin->id,
-                    'recipient_email' => $admin->email,
-                    'subject' => sprintf('INF Submitted: %s', $inf->internship_title),
-                    'template' => 'form-submitted',
-                    'status' => 'failed',
-                    'error_message' => $exception->getMessage(),
-                ]);
-            }
+            app(\App\Services\MailDispatchService::class)->send($admin, new FormSubmittedMail(
+                'INF',
+                $company->name,
+                $inf->internship_title,
+                $summary['role'],
+                $summary['location'],
+                $summary['compensation'],
+                $summary['eligibility'],
+                $reviewUrl
+            ), sprintf('INF Submitted: %s', $inf->internship_title), 'form-submitted', [
+                'source' => 'company.inf.submitted', 'immediate' => true,
+            ]);
 
             PortalNotification::create([
                 'user_id' => $admin->id,
@@ -561,32 +523,14 @@ class CompanyInfController extends Controller
         $subject = sprintf('%s Submission Received: %s', $formType, $formTitle);
 
         foreach ($recipientMap as $recipient) {
-            try {
-                Mail::to($recipient['email'])->send(new CompanyFormSubmissionConfirmationMail(
-                    formType: $formType,
-                    companyName: $company->name,
-                    title: $formTitle,
-                    formUrl: $formUrl,
-                ));
-
-                EmailLog::create([
-                    'user_id' => $recipient['user_id'],
-                    'recipient_email' => $recipient['email'],
-                    'subject' => $subject,
-                    'template' => 'company-form-submission-confirmation',
-                    'status' => 'sent',
-                    'sent_at' => now(),
-                ]);
-            } catch (\Throwable $exception) {
-                EmailLog::create([
-                    'user_id' => $recipient['user_id'],
-                    'recipient_email' => $recipient['email'],
-                    'subject' => $subject,
-                    'template' => 'company-form-submission-confirmation',
-                    'status' => 'failed',
-                    'error_message' => $exception->getMessage(),
-                ]);
-            }
+            app(\App\Services\MailDispatchService::class)->send($recipient['email'], new CompanyFormSubmissionConfirmationMail(
+                formType: $formType,
+                companyName: $company->name,
+                title: $formTitle,
+                formUrl: $formUrl,
+            ), $subject, 'company-form-submission-confirmation', [
+                'source' => 'company.inf.submission_confirmation', 'immediate' => true,
+            ]);
         }
     }
 

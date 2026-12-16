@@ -9,11 +9,13 @@ use App\Services\PortalNotificationService;
 use App\Support\MailCooldown;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 
 class AlumniOutreachController extends Controller
 {
-    public function __construct(private readonly PortalNotificationService $notificationService)
+    public function __construct(
+        private readonly PortalNotificationService $notificationService,
+        private readonly \App\Services\MailDispatchService $mail
+    )
     {
     }
 
@@ -74,11 +76,11 @@ class AlumniOutreachController extends Controller
         // Confirmation email to the alumni: at most one per address per 10 minutes (SEC-010), so the public form
         // cannot be used to flood someone's inbox. The submission itself is always kept.
         if (MailCooldown::attempt('alumni-confirmation', (string) $submission->email)) {
-            try {
-                Mail::to($submission->email)->send(new AlumniOutreachConfirmationMail($submission));
-            } catch (\Throwable) {
-                // Silently fail — do not block the success response if mail transport fails
-            }
+            // A failed send is logged and never blocks the success response.
+            $mailable = new AlumniOutreachConfirmationMail($submission);
+            $this->mail->send((string) $submission->email, $mailable, $mailable->envelope()->subject, 'emails.alumni-outreach-confirmation', [
+                'source' => 'alumni_outreach.confirmation', 'immediate' => true,
+            ]);
         }
 
         return response()->json([

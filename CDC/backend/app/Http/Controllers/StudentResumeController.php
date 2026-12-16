@@ -49,7 +49,8 @@ class StudentResumeController extends Controller
             'file.mimetypes' => 'The resume must be a PDF.',
         ]);
 
-        $stored = $this->uploads->uploadResume($request->file('file'), $student, (int) $validated['slot']);
+        $upload = $this->uploads->store($request->file('file'), 'resume', $student, (string) $student->roll_no, 'Resume slot '.(int) $validated['slot'], (int) $validated['slot'].'_');
+        $stored = ['path' => $upload->stored_path, 'size' => $upload->size];
 
         try {
             // Lock the student's profile row so two uploads into the same slot are serialised (D60).

@@ -308,6 +308,9 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin', 'staff'])->prefix('ad
 
     // Phase 3 P0.5: the login log (super admins: everything; other admins: their own and students' rows).
     Route::get('/login-logs', [\App\Http\Controllers\AdminLoginLogController::class, 'index']);
+    Route::get('/mail-logs', [\App\Http\Controllers\AdminMailLogController::class, 'index']); // super admin only
+    Route::get('/uploads', [\App\Http\Controllers\AdminUploadLogController::class, 'index']); // super admin only
+    Route::get('/uploads/{fileUpload}/download', [\App\Http\Controllers\AdminUploadLogController::class, 'download']);
     Route::get('/login-logs/export', [\App\Http\Controllers\AdminLoginLogController::class, 'export']);
 
     Route::get('/settings', [AdminSettingsController::class, 'index']);

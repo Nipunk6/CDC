@@ -6,7 +6,6 @@ use App\Mail\PortalNoticeMail;
 use App\Mail\RecruiterEmailVerificationMail;
 use App\Mail\NewCompanyRegistrationMail;
 use App\Models\Company;
-use App\Models\EmailLog;
 use App\Models\RecruiterEmailVerification;
 use App\Models\User;
 use App\Rules\SafePassword;
@@ -16,7 +15,6 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -27,7 +25,10 @@ class CompanyAuthController extends Controller
     /** How long a verified recruiter address stays good for registration after the link is clicked (SEC-014, B7). */
     private const VERIFIED_EMAIL_VALID_HOURS = 24;
 
-    public function __construct(private readonly PortalNotificationService $notificationService)
+    public function __construct(
+        private readonly PortalNotificationService $notificationService,
+        private readonly \App\Services\MailDispatchService $mail
+    )
     {
     }
 
@@ -92,7 +93,9 @@ class CompanyAuthController extends Controller
 
         $validated['hr_email'] = $normalizedHrEmail;
 
-        $logoPath = $request->file('company_logo')?->store('company-logos', 'public');
+        $logoPath = $request->hasFile('company_logo')
+            ? app(\App\Services\FileUploadService::class)->store($request->file('company_logo'), 'company_logo', null, '', 'Company logo (registration)')->stored_path
+            : null;
 
         if ($logoPath === null) {
             return response()->json([
@@ -165,15 +168,16 @@ class CompanyAuthController extends Controller
                 type: 'info'
             );
 
-            $this->notificationService->sendLoggedEmail(
-                user: $admin,
-                mailable: new NewCompanyRegistrationMail(
+            $this->mail->send(
+                $admin,
+                new NewCompanyRegistrationMail(
                     companyName: $result['company']->name,
                     hrName: $result['company']->hr_name,
                     hrEmail: $result['company']->hr_email,
                 ),
-                subject: sprintf('New Company Registration: %s', $result['company']->name),
-                template: 'new-company-registration'
+                sprintf('New Company Registration: %s', $result['company']->name),
+                'new-company-registration',
+                ['source' => 'company.registered', 'immediate' => true]
             );
         }
 
@@ -253,35 +257,15 @@ class CompanyAuthController extends Controller
             urlencode($token)
         );
 
-        try {
-            Mail::to($email)->send(new RecruiterEmailVerificationMail(
-                name: $name,
-                verifyUrl: $verifyUrl,
-                expiryMinutes: $ttlMinutes
-            ));
+        $sent = $this->mail->send($email, new RecruiterEmailVerificationMail(
+            name: $name,
+            verifyUrl: $verifyUrl,
+            expiryMinutes: $ttlMinutes
+        ), 'Verify Your Recruiter Email', 'recruiter-email-verification-link', ['source' => 'company.recruiter_email_verification', 'immediate' => true]);
 
-            EmailLog::create([
-                'recipient_email' => $email,
-                'subject' => 'Verify Your Recruiter Email',
-                'template' => 'recruiter-email-verification-link',
-                'status' => 'sent',
-                'sent_at' => now(),
-            ]);
-        } catch (Throwable $exception) {
+        if (! $sent) {
             MailCooldown::release('recruiter-verification', $email); // the send failed: let them try again now
-
-            Log::error('Recruiter verification email delivery failed.', [
-                'email' => $email,
-                'error' => $exception->getMessage(),
-            ]);
-
-            EmailLog::create([
-                'recipient_email' => $email,
-                'subject' => 'Verify Your Recruiter Email',
-                'template' => 'recruiter-email-verification-link',
-                'status' => 'failed',
-                'error_message' => $exception->getMessage(),
-            ]);
+            Log::error('Recruiter verification email delivery failed.', ['email' => $email]);
 
             return response()->json([
                 'message' => 'Unable to send verification link right now. Please try again.',
@@ -370,29 +354,21 @@ class CompanyAuthController extends Controller
         $frontendUrl = rtrim((string) config('app.frontend_url'), '/');
         $subject = 'You already have a CDC portal account';
 
-        try {
-            Mail::to($email)->send(new PortalNoticeMail(
-                $subject,
-                'Hello,',
-                $subject,
-                [
-                    'Someone asked to register a company on the CDC placement portal with this email address, but it already has an account.',
-                    'If this was you, sign in instead. If you have forgotten your password, use "Forgot password" on the sign-in page.',
-                    'If this was not you, you can ignore this email. Nothing has changed on your account.',
-                ],
-                "{$frontendUrl}/auth/login/recruiter",
-                'Sign in'
-            ));
+        $sent = $this->mail->send($email, new PortalNoticeMail(
+            $subject,
+            'Hello,',
+            $subject,
+            [
+                'Someone asked to register a company on the CDC placement portal with this email address, but it already has an account.',
+                'If this was you, sign in instead. If you have forgotten your password, use "Forgot password" on the sign-in page.',
+                'If this was not you, you can ignore this email. Nothing has changed on your account.',
+            ],
+            "{$frontendUrl}/auth/login/recruiter",
+            'Sign in'
+        ), $subject, 'emails.portal-notice', ['source' => 'company.register_existing_address', 'immediate' => true]);
 
-            EmailLog::create([
-                'recipient_email' => $email,
-                'subject' => $subject,
-                'template' => 'emails.portal-notice',
-                'status' => 'sent',
-                'sent_at' => now(),
-            ]);
-        } catch (Throwable $exception) {
-            Log::error('Registered-address notice could not be sent.', ['error' => $exception->getMessage()]);
+        if (! $sent) {
+            Log::error('Registered-address notice could not be sent.');
         }
     }
 

@@ -88,8 +88,7 @@ class SurveyAnswerService
 
         // Files are stored only once every answer passed.
         foreach ($newFiles as $key => $file) {
-            $ext = strtolower($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'pdf');
-            $path = $file->storeAs("surveys/{$survey->id}/{$student->id}", Str::uuid().'.'.$ext, 'local');
+            $path = app(\App\Services\FileUploadService::class)->store($file, 'survey_answer', $survey, "{$survey->id}/{$student->id}")->stored_path;
             $clean[$key] = [
                 'path' => $path,
                 'name' => Str::limit($file->getClientOriginalName(), 200, ''),

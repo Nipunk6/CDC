@@ -56,3 +56,45 @@ Kept on the frontend on purpose: input checks in the JNF/INF eligibility grid (`
 label in `formpreview.jsx`. They only help the person typing or format text; the backend validates every field again.
 A ppo_offered selection now reads "does not block" (the backend matrix has no block for it; the old frontend copy said
 "internships blocked").
+
+## Phase 2 — Central services
+
+**U-D8. The mail service keeps its name `MailDispatchService`.** The brief suggested `MailService`; the project
+rules and every caller already name `MailDispatchService`, so a rename would only churn code. It is now the only
+sender: `send(to, Mailable, subject, template, context)` with `cc`, `bcc`, `attachments`, `source` in `context`, plus
+`sendBulk`. Every direct `Mail::` call (password reset, alumni outreach, company registration and recruiter email
+check, JNF/INF requests and submissions, form review) goes through it, and `PortalNotificationService::sendLoggedEmail`
+is gone. `MailServiceTest` fails if any file in `app/` other than the service calls `Mail::`.
+
+**U-D9. Account and form mails are sent at once (`immediate`), others are queued.** Password resets, registration
+mails and form confirmations are things a person waits for, so they skip the queue and the daily quota reservation,
+as they did before. A failed send is still logged as `failed` and `send()` returns false (the recruiter email check
+then answers 503 and lets the person try again).
+
+**U-D10. The mail log's "Sent by" (`source`) defaults to the calling method.** Callers that matter pass a readable key
+(`auth.password_reset`, `company.jnf.submitted`, …). Anything that does not is logged as `ClassName::method`, so no
+email is ever logged without a source. New columns on `email_logs`: `cc`, `bcc` (JSON) and `source` (indexed).
+
+**U-D11. Mail Log and Upload Log screens copy the Login Log screen** (filters in one row, a collapsible filter button
+on phones, 50 rows a page). They are super-admin only through `StaffPermissions` SUPER rules (`mail-logs*`,
+`uploads*`), so the route middleware blocks everyone else; the screens show the usual "only a super admin" page.
+
+**U-D12. One upload function: `FileUploadService::store($file, $type, $for, $folder, $purpose)`.** Every upload type
+is listed once in `config/cdc.php` `uploads.types` with its folder, disk, allowed extensions and size limit. The
+file's real content is checked against the extensions (`UploadType`, now also knowing xlsx, xls, csv, doc, docx,
+webp). Files are saved as `uuid.ext` (resumes keep their `{slot}_uuid.pdf` name); the person's file name is only kept
+as text. `UploadServiceTest` fails if any file in `app/` other than the service calls `storeAs`/`store('…')`. The old
+helpers `uploadFormFile`, `uploadPolicyFile` and `uploadResume` were removed.
+
+**U-D13. Every original is kept privately; public files stay public.** Each upload also stores a copy of the original
+in `storage/app/private/upload-originals/YYYY/MM` (the `local` disk, never served) and a `file_uploads` row: who,
+when, type, what it was for, size, and the record it belongs to. Company logos, company form files and policy
+documents keep their working copy on the `public` disk as before, because the portal links to them openly.
+Spreadsheet imports (students, academics, results, attendance, CTCs, enrolment, categories, SCPT, company previews)
+keep only the original; they are read, never served. A test checks no original reaches the public disk.
+
+**U-D14. Files uploaded before this change are not added to the Upload Log.** Their uploader and purpose were never
+recorded, so a back-fill would invent data. The log starts with this release.
+
+**U-D15. Each Upload Log download is written to the Audit Log** (`upload_log.download`), because the originals hold
+student data. The download serves the kept original, so it still works after the working copy is replaced or deleted.

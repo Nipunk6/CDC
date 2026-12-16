@@ -139,6 +139,9 @@ class AdminPipelineController extends Controller
         ]);
 
         try {
+            if ($request->hasFile('file')) {
+                app(\App\Services\FileUploadService::class)->keep($request->file('file'), $jobPosting, 'Stage results: '.$postingRound->name); // upgrade 2.7
+            }
             $entries = $this->collectEntries($request);
         } catch (Throwable $exception) {
             return response()->json(['message' => $exception->getMessage()], 422);

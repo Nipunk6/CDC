@@ -92,7 +92,7 @@ class AdminPostingActivityController extends Controller
             return response()->json(['message' => 'A job profile can have at most '.self::MAX_DOCUMENTS.' documents.'], 422);
         }
 
-        $path = $request->file('file')->storeAs("posting-documents/{$jobPosting->id}", Str::uuid().'.pdf', 'local');
+        $path = app(\App\Services\FileUploadService::class)->store($request->file('file'), 'posting_document', $jobPosting, (string) $jobPosting->id)->stored_path;
         $document = $jobPosting->documents()->create([
             'title' => trim($validated['title']),
             'file_path' => $path,

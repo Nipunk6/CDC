@@ -107,6 +107,9 @@ class AdminStudentCategoryController extends Controller
             'file' => array_merge(['required_without:roll_nos'], SpreadsheetImportService::UPLOAD_RULES),
         ]);
 
+        if ($request->hasFile('file')) {
+            app(\App\Services\FileUploadService::class)->keep($request->file('file'), $studentCategory, 'Student category: '.$studentCategory->name); // upgrade 2.7: the original is kept and logged
+        }
         try {
             $rolls = $request->hasFile('file')
                 ? $this->spreadsheets->firstColumn($request->file('file'), 'rollno', 'rollnumber', 'institutorollnumber')

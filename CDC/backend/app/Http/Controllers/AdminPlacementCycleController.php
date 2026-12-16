@@ -235,6 +235,9 @@ class AdminPlacementCycleController extends Controller
             'file' => array_merge(['required_without:roll_nos'], SpreadsheetImportService::UPLOAD_RULES),
         ]);
 
+        if ($request->hasFile('file')) {
+            app(\App\Services\FileUploadService::class)->keep($request->file('file'), $placementCycle, 'Placement enrolment'); // upgrade 2.7: the original is kept and logged
+        }
         try {
             $candidates = $request->hasFile('file')
                 ? $this->spreadsheets->firstColumn($request->file('file'), 'roll_no', 'roll no', 'roll number')

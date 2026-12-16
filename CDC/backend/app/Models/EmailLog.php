@@ -20,6 +20,9 @@ class EmailLog extends Model
         'job_posting_id',
         'kind',
         'recipient_email',
+        'cc',
+        'bcc',
+        'source',
         'subject',
         'template',
         'message_ref',
@@ -39,6 +42,8 @@ class EmailLog extends Model
         return [
             'sent_at' => 'datetime',
             'scheduled_for' => 'datetime',
+            'cc' => 'array',
+            'bcc' => 'array',
         ];
     }
 

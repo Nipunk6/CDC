@@ -22,4 +22,30 @@ return [
         503 => 'The portal is being updated. Try again in a few minutes.',
     ],
 
+    /*
+     * Upgrade 2.6: every upload type, its fixed folder, allowed extensions (checked against the file's real content,
+     * App\Support\UploadType) and size limit in KB. `disk` = where the working copy goes (`public` only for files
+     * the portal shows openly: company logos, company form files, policy documents); null = keep the original only
+     * (spreadsheet imports are read, never served). Every original is also kept on the private disk for the
+     * Upload Log (upgrade 2.7). `label` is what the Upload Log shows.
+     */
+    'uploads' => [
+        'original_disk' => 'local',
+        'original_dir' => 'upload-originals',
+        'types' => [
+            'student_photo' => ['label' => 'Student photo', 'disk' => 'local', 'dir' => 'student-photos', 'extensions' => ['jpg', 'jpeg', 'png'], 'max_kb' => 1024],
+            'resume' => ['label' => 'Resume', 'disk' => 'local', 'dir' => 'resumes', 'extensions' => ['pdf'], 'max_kb' => 2048],
+            'notice_attachment' => ['label' => 'Notice attachment', 'disk' => 'local', 'dir' => 'notices', 'extensions' => ['pdf'], 'max_kb' => 5120],
+            'stage_email_attachment' => ['label' => 'Stage email attachment', 'disk' => 'local', 'dir' => 'stage-emails', 'extensions' => ['pdf', 'jpg', 'jpeg', 'png'], 'max_kb' => 5120],
+            'posting_document' => ['label' => 'Job profile document', 'disk' => 'local', 'dir' => 'posting-documents', 'extensions' => ['pdf'], 'max_kb' => 5120],
+            'survey_answer' => ['label' => 'Survey answer file', 'disk' => 'local', 'dir' => 'surveys', 'extensions' => ['pdf', 'jpg', 'jpeg', 'png'], 'max_kb' => 5120],
+            'proposal_upload' => ['label' => 'Company proposal sheet', 'disk' => 'local', 'dir' => 'proposal-uploads', 'extensions' => ['csv', 'txt', 'xlsx', 'xls'], 'max_kb' => 5120],
+            'account_logo' => ['label' => 'Portal logo', 'disk' => 'local', 'dir' => 'branding', 'extensions' => ['png', 'jpg', 'jpeg', 'webp'], 'max_kb' => 1024],
+            'company_logo' => ['label' => 'Company logo', 'disk' => 'public', 'dir' => 'company-logos', 'extensions' => ['jpg', 'jpeg', 'png', 'webp'], 'max_kb' => 2048],
+            'company_form_file' => ['label' => 'Company form file', 'disk' => 'public', 'dir' => 'company-forms', 'extensions' => ['pdf', 'doc', 'docx', 'png', 'jpg', 'jpeg'], 'max_kb' => 5120],
+            'policy_document' => ['label' => 'Policy document', 'disk' => 'public', 'dir' => 'policy-documents', 'extensions' => ['pdf'], 'max_kb' => 5120],
+            'spreadsheet_import' => ['label' => 'Spreadsheet import', 'disk' => null, 'dir' => null, 'extensions' => ['csv', 'txt', 'xlsx', 'xls'], 'max_kb' => 5120],
+        ],
+    ],
+
 ];

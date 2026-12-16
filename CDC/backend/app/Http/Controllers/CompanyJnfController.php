@@ -6,14 +6,12 @@ use App\Http\Requests\StoreJnfRequest;
 use App\Mail\CompanyFormSubmissionConfirmationMail;
 use App\Mail\EditAccessRequestedMail;
 use App\Mail\FormSubmittedMail;
-use App\Models\EmailLog;
 use App\Models\FormStatusHistory;
 use App\Models\Jnf;
 use App\Models\PortalNotification;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Collection;
 
 class CompanyJnfController extends Controller
@@ -420,33 +418,15 @@ class CompanyJnfController extends Controller
         $reviewUrl = rtrim((string) config('app.frontend_url'), '/') . '/admin/jnfs/' . $jnf->id;
 
         foreach ($admins as $admin) {
-            try {
-                Mail::to($admin->email)->send(new EditAccessRequestedMail(
-                    'JNF',
-                    $companyName,
-                    $jnf->job_title,
-                    $reason,
-                    $reviewUrl
-                ));
-
-                EmailLog::create([
-                    'user_id' => $admin->id,
-                    'recipient_email' => $admin->email,
-                    'subject' => sprintf('JNF Edit Access Request: %s', $jnf->job_title),
-                    'template' => 'edit-access-requested',
-                    'status' => 'sent',
-                    'sent_at' => now(),
-                ]);
-            } catch (\Throwable $exception) {
-                EmailLog::create([
-                    'user_id' => $admin->id,
-                    'recipient_email' => $admin->email,
-                    'subject' => sprintf('JNF Edit Access Request: %s', $jnf->job_title),
-                    'template' => 'edit-access-requested',
-                    'status' => 'failed',
-                    'error_message' => $exception->getMessage(),
-                ]);
-            }
+            app(\App\Services\MailDispatchService::class)->send($admin, new EditAccessRequestedMail(
+                'JNF',
+                $companyName,
+                $jnf->job_title,
+                $reason,
+                $reviewUrl
+            ), sprintf('JNF Edit Access Request: %s', $jnf->job_title), 'edit-access-requested', [
+                'source' => 'company.jnf.edit_access_requested', 'immediate' => true,
+            ]);
 
             PortalNotification::create([
                 'user_id' => $admin->id,
@@ -471,36 +451,18 @@ class CompanyJnfController extends Controller
         $reviewUrl = rtrim((string) config('app.frontend_url'), '/') . '/admin/jnfs/' . $jnf->id;
 
         foreach ($admins as $admin) {
-            try {
-                Mail::to($admin->email)->send(new FormSubmittedMail(
-                    'JNF',
-                    $company->name,
-                    $jnf->job_title,
-                    $summary['role'],
-                    $summary['location'],
-                    $summary['compensation'],
-                    $summary['eligibility'],
-                    $reviewUrl
-                ));
-
-                EmailLog::create([
-                    'user_id' => $admin->id,
-                    'recipient_email' => $admin->email,
-                    'subject' => sprintf('JNF Submitted: %s', $jnf->job_title),
-                    'template' => 'form-submitted',
-                    'status' => 'sent',
-                    'sent_at' => now(),
-                ]);
-            } catch (\Throwable $exception) {
-                EmailLog::create([
-                    'user_id' => $admin->id,
-                    'recipient_email' => $admin->email,
-                    'subject' => sprintf('JNF Submitted: %s', $jnf->job_title),
-                    'template' => 'form-submitted',
-                    'status' => 'failed',
-                    'error_message' => $exception->getMessage(),
-                ]);
-            }
+            app(\App\Services\MailDispatchService::class)->send($admin, new FormSubmittedMail(
+                'JNF',
+                $company->name,
+                $jnf->job_title,
+                $summary['role'],
+                $summary['location'],
+                $summary['compensation'],
+                $summary['eligibility'],
+                $reviewUrl
+            ), sprintf('JNF Submitted: %s', $jnf->job_title), 'form-submitted', [
+                'source' => 'company.jnf.submitted', 'immediate' => true,
+            ]);
 
             PortalNotification::create([
                 'user_id' => $admin->id,
@@ -561,32 +523,14 @@ class CompanyJnfController extends Controller
         $subject = sprintf('%s Submission Received: %s', $formType, $formTitle);
 
         foreach ($recipientMap as $recipient) {
-            try {
-                Mail::to($recipient['email'])->send(new CompanyFormSubmissionConfirmationMail(
-                    formType: $formType,
-                    companyName: $company->name,
-                    title: $formTitle,
-                    formUrl: $formUrl,
-                ));
-
-                EmailLog::create([
-                    'user_id' => $recipient['user_id'],
-                    'recipient_email' => $recipient['email'],
-                    'subject' => $subject,
-                    'template' => 'company-form-submission-confirmation',
-                    'status' => 'sent',
-                    'sent_at' => now(),
-                ]);
-            } catch (\Throwable $exception) {
-                EmailLog::create([
-                    'user_id' => $recipient['user_id'],
-                    'recipient_email' => $recipient['email'],
-                    'subject' => $subject,
-                    'template' => 'company-form-submission-confirmation',
-                    'status' => 'failed',
-                    'error_message' => $exception->getMessage(),
-                ]);
-            }
+            app(\App\Services\MailDispatchService::class)->send($recipient['email'], new CompanyFormSubmissionConfirmationMail(
+                formType: $formType,
+                companyName: $company->name,
+                title: $formTitle,
+                formUrl: $formUrl,
+            ), $subject, 'company-form-submission-confirmation', [
+                'source' => 'company.jnf.submission_confirmation', 'immediate' => true,
+            ]);
         }
     }
 

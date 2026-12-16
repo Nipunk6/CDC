@@ -8,7 +8,6 @@ use App\Services\StudentVerificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StudentProfileController extends Controller
@@ -69,12 +68,7 @@ class StudentProfileController extends Controller
             'photo.mimes' => 'The photo must be a JPG or PNG image.',
         ]);
 
-        $file = $request->file('photo');
-        $path = $file->storeAs(
-            "student-photos/{$student->roll_no}",
-            Str::uuid().'.'.strtolower($file->getClientOriginalExtension() ?: 'jpg'),
-            'local'
-        );
+        $path = app(\App\Services\FileUploadService::class)->store($request->file('photo'), 'student_photo', $student, (string) $student->roll_no)->stored_path;
 
         $old = $student->photo_path;
         $student->update(['photo_path' => $path]);

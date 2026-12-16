@@ -63,7 +63,7 @@ class AdminStageMessageController extends Controller
         $name = null;
         if ($file = $request->file('attachment')) {
             // Kept on the private disk while queued batches still need it, deleted once the send is done (L23).
-            $path = $file->storeAs("stage-emails/{$postingRound->id}", Str::uuid().'.'.strtolower($file->getClientOriginalExtension() ?: 'pdf'), 'local');
+            $path = app(\App\Services\FileUploadService::class)->store($file, 'stage_email_attachment', $postingRound, (string) $postingRound->id)->stored_path;
             $name = Str::limit($file->getClientOriginalName(), 200, '');
         }
 

@@ -66,6 +66,7 @@ class AdminAttendanceController extends Controller
             'dry_run' => ['nullable', 'boolean'],
         ]);
 
+        app(\App\Services\FileUploadService::class)->keep($request->file('file'), $jobPosting, 'Attendance: '.$postingRound->name.($request->boolean('dry_run') ? ' (preview)' : '')); // upgrade 2.7: the original is kept and logged
         try {
             [$marks, $parseErrors] = $this->attendance->parse($request->file('file'));
         } catch (Throwable $exception) {
