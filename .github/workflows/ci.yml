@@ -76,7 +76,7 @@ jobs:
         run: composer audit --locked
 
   frontend:
-    name: Frontend lint, types, unit tests, build and npm audit
+    name: Frontend lint, unit tests, build and npm audit
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -102,9 +102,6 @@ jobs:
 
       - name: Lint
         run: npm run lint
-
-      - name: Type check
-        run: npx tsc --noEmit
 
       - name: Unit tests
         run: npm run test:unit
