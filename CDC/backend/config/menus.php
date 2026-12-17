@@ -11,10 +11,15 @@
  * another page (MenuBlockingTest checks every item).
  */
 
-$item = fn (string $key, string $label, string $href, string $icon, array $extra = []) => [
-    'key' => $key, 'label' => $label, 'href' => $href, 'icon' => $icon,
-    'permission' => $extra['permission'] ?? null, 'exact' => $extra['exact'] ?? false,
-    'locked' => $extra['locked'] ?? false, 'api' => $extra['api'] ?? [],
+$item = fn(string $key, string $label, string $href, string $icon, array $extra = []) => [
+    'key' => $key,
+    'label' => $label,
+    'href' => $href,
+    'icon' => $icon,
+    'permission' => $extra['permission'] ?? null,
+    'exact' => $extra['exact'] ?? false,
+    'locked' => $extra['locked'] ?? false,
+    'api' => $extra['api'] ?? [],
 ];
 
 return [
