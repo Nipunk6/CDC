@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('job_posting_id')->constrained()->cascadeOnDelete();
             $table->text('question');
+            $table->string('help_text', 500)->nullable();
             $table->enum('qtype', ['text', 'mcq_single', 'mcq_multi']);
             $table->json('options')->nullable();
             $table->boolean('required')->default(false);

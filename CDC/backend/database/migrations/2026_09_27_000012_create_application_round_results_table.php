@@ -19,6 +19,10 @@ return new class extends Migration
             $table->enum('result', ['pending', 'selected', 'rejected', 'waitlisted'])->default('pending');
             $table->boolean('is_addendum')->default(false);
             $table->timestamp('published_at')->nullable();
+            // A published decision can become a draft again; the one the student last saw is kept here so changing
+            // it back before publishing restores it silently. Cleared when the row is published again.
+            $table->string('published_result', 20)->nullable();
+            $table->timestamp('previously_published_at')->nullable();
             $table->foreignId('decided_by')->nullable()->constrained('users')->nullOnDelete();
             $table->string('remark')->nullable();
             $table->timestamps();

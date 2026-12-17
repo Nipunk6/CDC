@@ -18,6 +18,9 @@ return new class extends Migration
             $table->foreignId('proposed_by')->constrained('users')->cascadeOnDelete();
             $table->enum('kind', ['shortlist', 'waitlist', 'addendum', 'replacement_request']);
             $table->json('payload');
+            // Set when the proposal came from an uploaded sheet: its name and a stored copy.
+            $table->string('source_file_name')->nullable();
+            $table->string('source_file_path')->nullable();
             $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending')->index();
             $table->text('admin_remark')->nullable();
             $table->foreignId('decided_by')->nullable()->constrained('users')->nullOnDelete();

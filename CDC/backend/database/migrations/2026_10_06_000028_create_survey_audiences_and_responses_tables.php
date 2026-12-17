@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('survey_audiences', function (Blueprint $table) {
             $table->id();
             $table->foreignId('survey_id')->constrained('surveys')->cascadeOnDelete();
-            $table->string('audience_type', 40); // all | branches | cycle | batch | offer_holders | posting_applicants
+            $table->string('audience_type', 40)->index(); // all | branches | cycle | batch | offer_holders | posting_applicants
             $table->json('audience_filter')->nullable();
             $table->timestamps();
         });
@@ -23,6 +23,9 @@ return new class extends Migration
             $table->id();
             $table->foreignId('survey_id')->constrained('surveys')->cascadeOnDelete();
             $table->foreignId('student_profile_id')->constrained('student_profiles')->cascadeOnDelete();
+            // "<survey id>:<student profile id>" when the survey allows one response, under a unique index, so two
+            // simultaneous first submissions cannot both be stored; NULL when several are allowed (NULLs never collide).
+            $table->string('single_key', 64)->nullable()->unique('survey_responses_single_key_unique');
             $table->json('answers');
             $table->timestamp('submitted_at');
             $table->timestamps();

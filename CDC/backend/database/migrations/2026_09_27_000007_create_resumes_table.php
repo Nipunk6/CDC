@@ -14,7 +14,8 @@ return new class extends Migration
         Schema::create('resumes', function (Blueprint $table) {
             $table->id();
             $table->foreignId('student_profile_id')->constrained()->cascadeOnDelete();
-            $table->unsignedTinyInteger('slot');
+            // NULL once archived: a replaced resume that applications point to keeps its row and file (archived_at set).
+            $table->unsignedTinyInteger('slot')->nullable();
             $table->string('label', 60);
             $table->string('file_path');
             $table->unsignedInteger('file_size');
@@ -22,6 +23,7 @@ return new class extends Migration
             $table->text('admin_remark')->nullable();
             $table->foreignId('reviewed_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('reviewed_at')->nullable();
+            $table->timestamp('archived_at')->nullable();
             $table->timestamps();
 
             $table->unique(['student_profile_id', 'slot']);

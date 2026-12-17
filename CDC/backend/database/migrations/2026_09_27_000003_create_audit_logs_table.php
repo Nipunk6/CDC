@@ -14,7 +14,10 @@ return new class extends Migration
         Schema::create('audit_logs', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
-            $table->string('action');
+            // Who did it, kept even after the account is deleted (user_id is nullOnDelete).
+            $table->string('actor_name')->nullable();
+            $table->string('actor_email')->nullable();
+            $table->string('action')->index();
             $table->string('subject_type')->nullable();
             $table->unsignedBigInteger('subject_id')->nullable();
             $table->json('before')->nullable();

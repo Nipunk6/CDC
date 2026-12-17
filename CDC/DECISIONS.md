@@ -238,6 +238,24 @@ in the dev crawl only because the dev tables are tiny.
 **U-D30. Student branch-change requests removed (17-12-2026, owner's request).** The student "Request branch change"
 card, the admin Branch Changes queue and menu item, the `branch_changes` staff permission, the
 `/api/student/branch-change` and `/api/admin/branch-changes` routes, `BranchChangeRequest` and its table are gone.
-Migration `2026_12_17_000062_drop_branch_change_requests` drops the table and the menu/permission rows on existing
-databases. A branch or programme change is now an admin edit on the student's page (audited, with the
+Migration `2026_12_17_000062_drop_branch_change_requests` dropped the table and the menu/permission rows on existing
+databases (folded away by U-D31). A branch or programme change is now an admin edit on the student's page (audited, with the
 profile-updated mail). Older phase reports and QA evidence still mention the feature as history.
+
+## Housekeeping
+
+**U-D31. Migrations merged into one create file per table (17-12-2026, owner's request).** The 86 migration files
+became 49: every column, index, foreign key and seed row that a later "add/change" migration made now sits in the
+create migration of its table, in the final column order, and the 37 change-only files are deleted. Kept files keep
+their names, so a database that already ran them sees nothing new. Exceptions, because the other table is created
+later: `users.company_id`, `users.staff_role_id`, `email_logs.job_posting_id` and `notifications.job_posting_id` are
+defined with their own table, and their foreign keys are added by the companies, staff_roles and job_postings
+migrations. Data steps that only fixed old rows (programme-branch unique swap, invitation backfill, single_key
+backfill, company-category clean-up, branch-change drop) are gone: a new install has no old rows. The Phase 3 setting
+defaults are now seeded by the portal_settings migration; the archive menu item comes from config/menus.php.
+Proof: a fresh `migrate` on MySQL gives the same schema as before (sorted `mysqldump --no-data` identical; only the
+listing order of 6 indexes differs) and the same 61 seeded rows; on SQLite the columns, keys and indexes match, and
+`resumes.status` now keeps its enum CHECK (the old `->change()` rebuild had dropped it). Five tests that ran the
+deleted migrations' own code were removed. The dev database's `migrations` table lost the 37 rows of the deleted files
+(backup `~/Desktop/CDC-db-backups/iitism_placement_before_squash_migrations_2026-12-17.sql`). **A production database
+must have run every migration of the old set before this change is deployed**; otherwise it misses the folded changes.

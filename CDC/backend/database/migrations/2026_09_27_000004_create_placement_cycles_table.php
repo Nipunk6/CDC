@@ -18,6 +18,8 @@ return new class extends Migration
             $table->date('starts_on');
             $table->date('ends_on');
             $table->enum('status', ['open', 'closed'])->default('open')->index();
+            // A draft placement is hidden from students and takes no job profiles until published.
+            $table->boolean('is_draft')->default(false);
             $table->json('allowed_programmes');
             $table->text('description')->nullable();
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();

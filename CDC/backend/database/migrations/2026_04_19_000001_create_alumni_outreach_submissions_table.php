@@ -29,6 +29,7 @@ return new class extends Migration
             $table->boolean('willing_to_mentor')->default(false);
             $table->boolean('willing_to_refer')->default(false);
             $table->text('message')->nullable();
+            $table->text('general_comments')->nullable();
             $table->timestamps();
         });
     }

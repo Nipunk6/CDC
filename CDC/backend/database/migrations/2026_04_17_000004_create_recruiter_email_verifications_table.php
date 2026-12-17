@@ -15,6 +15,8 @@ return new class extends Migration
             $table->id();
             $table->string('email')->unique();
             $table->string('token_hash', 64)->unique();
+            // Hash of the token given to the browser that asked for the link; only it may poll the status.
+            $table->string('status_token_hash', 64)->nullable();
             $table->timestamp('expires_at');
             $table->timestamp('verified_at')->nullable();
             $table->timestamps();

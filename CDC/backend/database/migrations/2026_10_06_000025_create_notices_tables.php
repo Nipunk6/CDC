@@ -16,20 +16,23 @@ return new class extends Migration
             $table->id();
             $table->string('title');
             $table->text('body')->nullable(); // rich text (HTML); always displayed as plain text (D76)
+            $table->text('intro')->nullable(); // admin's message shown above the job profile details
             $table->string('attachment_path')->nullable(); // private (local) disk
             $table->string('attachment_name')->nullable();
             $table->unsignedInteger('attachment_size')->nullable();
             $table->foreignId('job_posting_id')->nullable()->constrained('job_postings')->nullOnDelete(); // context for stage/applicant notices
+            $table->string('source', 30)->nullable(); // 'job_profile' = the automatic notice of an opened job profile; null = written by an admin
             $table->timestamp('published_at')->nullable()->index();
             $table->timestamp('emailed_at')->nullable();
             $table->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
+            $table->index(['source', 'job_posting_id']);
         });
 
         Schema::create('notice_audiences', function (Blueprint $table) {
             $table->id();
             $table->foreignId('notice_id')->constrained('notices')->cascadeOnDelete();
-            $table->string('audience_type', 40); // all | branches | cycle | posting_applicants | round_results
+            $table->string('audience_type', 40)->index(); // all | branches | cycle | posting_applicants | round_results
             $table->json('audience_filter')->nullable();
             $table->timestamps();
         });

@@ -27,6 +27,7 @@ return new class extends Migration
             $table->unique(['job_posting_id', 'student_profile_id']);
             $table->index(['student_profile_id', 'status']);
             $table->index('applied_at');
+            $table->index(['job_posting_id', 'status']);
         });
     }
 

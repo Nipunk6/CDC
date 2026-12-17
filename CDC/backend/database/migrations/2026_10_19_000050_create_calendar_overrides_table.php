@@ -19,10 +19,15 @@ return new class extends Migration
             $table->string('item_key', 40);
             $table->string('type', 20);
             $table->boolean('hidden')->default(false);
-            $table->string('title', 255);
-            $table->timestamp('starts_at');
+            $table->timestamp('done_at')->nullable();
+            // title/starts_at null = "as the placement data says"; label keeps the item's title for reminder text.
+            $table->string('title', 255)->nullable();
+            $table->timestamp('starts_at')->nullable();
+            $table->string('label', 255)->nullable();
             $table->text('note')->nullable();
             $table->string('link', 255)->nullable();
+            $table->unsignedInteger('remind_minutes')->nullable();
+            $table->timestamp('reminded_at')->nullable();
             $table->timestamps();
             $table->unique(['user_id', 'item_key']);
         });

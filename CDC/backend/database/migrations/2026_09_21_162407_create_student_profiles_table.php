@@ -36,6 +36,18 @@ return new class extends Migration
             $table->string('linkedin_url')->nullable();
             $table->string('github_url')->nullable();
             $table->timestamps();
+            // Academic extras, entered by the CDC only (import, academic update, admin form); read-only for students.
+            $table->unsignedTinyInteger('current_semester')->nullable();
+            $table->date('course_start_date')->nullable();
+            $table->date('course_end_date')->nullable();
+            $table->boolean('lateral_entry')->default(false);
+            $table->string('tenth_board', 120)->nullable();
+            $table->unsignedSmallInteger('tenth_passing_year')->nullable();
+            $table->string('twelfth_board', 120)->nullable();
+            $table->unsignedSmallInteger('twelfth_passing_year')->nullable();
+            $table->string('previous_degree', 120)->nullable();
+            $table->decimal('previous_degree_score', 5, 2)->nullable();
+            $table->string('previous_degree_score_type', 20)->nullable(); // cgpa | percentage
 
             $table->index(['programme', 'branch', 'graduating_batch']);
         });

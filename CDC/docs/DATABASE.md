@@ -2,7 +2,7 @@
 
 This document was built from:
 - the live schema of the dev database `iitism_placement` (MySQL);
-- the 86 migrations in `backend/database/migrations`;
+- the 49 migrations in `backend/database/migrations` (one per table or group of tables; see DECISIONS.md U-D31);
 - the 50 models in `backend/app/Models`;
 - the 318 API routes, and the frontend files that call them.
 
@@ -256,7 +256,7 @@ Besides the primary keys and the 87 foreign keys:
   - `portal_settings.key`;
   - `mail_daily_usage.usage_date`;
   - `personal_access_tokens.token`.
-- **Speed indexes added in `2026_12_16_000061_add_phase5_indexes.php`:**
+- **Speed indexes added in Phase 5 (DECISIONS.md U-D28), now part of each table's create migration:**
   - `applications(job_posting_id, status)`;
   - `job_postings.visit_date` and `floated_at`;
   - `audit_logs.action`;

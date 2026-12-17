@@ -428,46 +428,6 @@ class RecheckHighMediumTest extends TestCase
 
     // ------------------------------------------------------------------ M2 Allowed Student Categories
 
-    /**
-     * Before the fix, opening a job profile built the snapshot as `snapshot(form) + [admin categories]`, so a
-     * company-written form value won, and the `posting.float` audit recorded `categoryIds($posting->eligibility_snapshot)`
-     * (AdminPostingController.php:239, unchanged by the fix) — i.e. the COMPANY's value. The clean-up migration trusts
-     * that audit value as "set by an admin", so it keeps exactly the company-injected values it is meant to remove.
-     */
-    public function test_m2_cleanup_drops_a_company_value_even_when_the_pre_fix_float_audit_echoed_it(): void
-    {
-        $jnf = $this->jnf('Injector', ['allowedStudentCategories' => [7]]);
-        $posting = JobPosting::create([
-            'postable_type' => Jnf::class, 'postable_id' => $jnf->id, 'placement_cycle_id' => $this->cycle->id, 'application_deadline' => now()->addDay(),
-            'status' => 'open', 'offer_type' => 'fulltime', 'floated_at' => now(),
-            'eligibility_snapshot' => ['genderFilter' => 'all', 'allowedStudentCategories' => [7]], // pre-fix: form value won
-        ]);
-        // What the pre-fix float wrote: the category ids read back from the (company-tainted) snapshot.
-        AuditLog::create(['action' => 'posting.float', 'subject_type' => JobPosting::class, 'subject_id' => $posting->id, 'after' => ['allowed_student_categories' => [7]]]);
-
-        (require database_path('migrations/2026_10_07_000037_strip_company_supplied_student_categories.php'))->up();
-
-        $this->assertArrayNotHasKey('allowedStudentCategories', $posting->fresh()->eligibility_snapshot, 'the company-supplied category restriction survived the clean-up');
-    }
-
-    public function test_m2_cleanup_drops_a_company_value_carried_into_a_later_eligibility_update_audit(): void
-    {
-        $jnf = $this->jnf('Injector2', ['allowedStudentCategories' => [9]]);
-        $posting = JobPosting::create([
-            'postable_type' => Jnf::class, 'postable_id' => $jnf->id, 'placement_cycle_id' => $this->cycle->id, 'application_deadline' => now()->addDay(),
-            'status' => 'open', 'offer_type' => 'fulltime', 'floated_at' => now(),
-            'eligibility_snapshot' => ['genderFilter' => 'all', 'globalCgpa' => '7', 'allowedStudentCategories' => [9]],
-        ]);
-        // The CDC later changed only the CGPA; PostingEligibilityService::proposed() merges over current(), so the
-        // audit's after.criteria carries the company's category list along.
-        AuditLog::create(['action' => 'posting.eligibility_update', 'subject_type' => JobPosting::class, 'subject_id' => $posting->id,
-            'after' => ['criteria' => ['globalCgpa' => '7', 'genderFilter' => 'all', 'allowedStudentCategories' => [9]]]]);
-
-        (require database_path('migrations/2026_10_07_000037_strip_company_supplied_student_categories.php'))->up();
-
-        $this->assertArrayNotHasKey('allowedStudentCategories', $posting->fresh()->eligibility_snapshot, 'the company-supplied category restriction survived the clean-up');
-    }
-
     public function test_m2_company_inf_store_and_update_strip_the_key(): void
     {
         Sanctum::actingAs($this->companyUser);

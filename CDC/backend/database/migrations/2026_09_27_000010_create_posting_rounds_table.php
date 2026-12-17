@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('round_type');
             $table->unsignedSmallInteger('sort_order');
             $table->dateTime('scheduled_at')->nullable();
+            $table->string('venue', 255)->nullable();
             $table->enum('status', ['pending', 'ongoing', 'completed'])->default('pending');
             $table->boolean('is_final')->default(false);
             $table->timestamps();

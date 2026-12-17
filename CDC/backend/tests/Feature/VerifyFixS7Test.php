@@ -411,31 +411,6 @@ class VerifyFixS7Test extends TestCase
         $this->assertSame([null, null], SurveyResponse::query()->orderBy('id')->pluck('single_key')->all());
     }
 
-    public function test_single_key_migration_backfills_existing_rows_cleanly(): void
-    {
-        $migration = require database_path('migrations/2026_10_07_000036_add_single_key_to_survey_responses.php');
-        $migration->down();
-
-        $single = Survey::create(['title' => 'One', 'status' => 'published', 'allow_multiple' => false]);
-        $multi = Survey::create(['title' => 'Many', 'status' => 'published', 'allow_multiple' => true]);
-        $row = fn (Survey $s, int $student) => DB::table('survey_responses')->insertGetId([
-            'survey_id' => $s->id, 'student_profile_id' => $this->students[$student]->id, 'answers' => '{}', 'submitted_at' => now(), 'created_at' => now(), 'updated_at' => now(),
-        ]);
-        $first = $row($single, 0);
-        $duplicate = $row($single, 0); // an old duplicate from before the guard
-        $other = $row($single, 1);
-        $many = [$row($multi, 0), $row($multi, 0)];
-
-        $migration->up();
-
-        $keys = DB::table('survey_responses')->pluck('single_key', 'id');
-        $this->assertSame("{$single->id}:{$this->students[0]->id}", $keys[$first]);
-        $this->assertNull($keys[$duplicate]);
-        $this->assertSame("{$single->id}:{$this->students[1]->id}", $keys[$other]);
-        $this->assertNull($keys[$many[0]]);
-        $this->assertNull($keys[$many[1]]);
-    }
-
     // ---------------------------------------------------------------- L22: non-responders sheet
 
     public function test_export_adds_a_formula_safe_non_responders_sheet_and_keeps_the_responses_sheet(): void
