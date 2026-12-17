@@ -110,6 +110,38 @@ class PostingFlowTest extends TestCase
         ], $overrides));
     }
 
+    public function test_job_board_progress_counts_only_published_results_per_placement(): void
+    {
+        $student = $this->student();
+        $this->student(['current_cgpa' => 9.5]);
+        $this->float($this->form())->assertCreated();
+        $this->float($this->form())->assertCreated();
+        $withdrawn = $this->float($this->form())->assertCreated()->json('posting.id');
+        [$first, $second] = JobPosting::query()->orderBy('id')->get();
+        $resume = $this->resume($student);
+        $apply = fn (int $postingId, string $status = 'applied') => Application::create(['job_posting_id' => $postingId, 'student_profile_id' => $student->id,
+            'resume_id' => $resume->id, 'status' => $status, 'applied_at' => now()]);
+        $one = $apply($first->id);
+        $two = $apply($second->id);
+        $apply($withdrawn, 'withdrawn');
+
+        // First: cleared the aptitude test and the case study (published), so the HR interview is reached.
+        [$aptitude, $case] = $first->rounds->sortBy('sort_order')->values();
+        $one->roundResults()->create(['posting_round_id' => $aptitude->id, 'result' => 'selected', 'published_at' => now()]);
+        $one->roundResults()->create(['posting_round_id' => $case->id, 'result' => 'selected', 'published_at' => now()]);
+        // Second: selected in the aptitude test but not published yet, so it counts nowhere.
+        $two->roundResults()->create(['posting_round_id' => $second->rounds->sortBy('sort_order')->first()->id, 'result' => 'selected']);
+
+        Sanctum::actingAs($student->user);
+        $this->getJson('/api/student/postings?applied=yes')->assertOk()
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('progress', [[
+                'placement_cycle' => ['id' => $this->ft->id, 'name' => 'FT', 'type' => 'fulltime'],
+                'job_profiles' => 3, 'eligible' => 3, 'applied' => 2, 'resume_shortlisted' => 0,
+                'test_cleared' => 1, 'interview_reached' => 1, 'offers' => 0,
+            ]]);
+    }
+
     public function test_float_copies_rounds_questions_snapshot_and_mails_exactly_the_eligible_students(): void
     {
         $eligible = [$this->student(), $this->student(), $this->student()];
