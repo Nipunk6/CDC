@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import {
   Alert,
   Box,
+  Divider,
   FormControl,
   Grid2 as Grid,
   InputAdornment,
@@ -25,6 +26,50 @@ import { studentApi } from "@/lib/studentapi";
 
 const filtersInitial = { type: "", eligibility: "", applied: "", status: "", search: "" };
 
+// The student's own counts per placement, above the job board; the API counts only published round results.
+const PROGRESS_FIELDS = [
+  ["eligible", "Eligible"],
+  ["applied", "Applied"],
+  ["resume_shortlisted", "Resume shortlisted"],
+  ["test_cleared", "Tests cleared"],
+  ["interview_reached", "Interviews reached"],
+  ["offers", "Offers"],
+];
+
+function PlacementProgress({ progress }) {
+  if (!progress.length) return null;
+  return (
+    <Stack spacing={1}>
+      {progress.map((row) => (
+        <Paper key={row.placement_cycle.id} variant="outlined" sx={{ px: 2, py: 1.5 }}>
+          <Stack direction={{ xs: "column", md: "row" }} spacing={{ xs: 1, md: 2 }} alignItems={{ md: "center" }}>
+            <Typography fontWeight={700} sx={{ minWidth: { md: 180 } }}>
+              {row.placement_cycle.name}
+            </Typography>
+            <Stack
+              direction="row"
+              flexWrap="wrap"
+              useFlexGap
+              spacing={2}
+              divider={<Divider orientation="vertical" flexItem />}
+              aria-label={`Your progress in ${row.placement_cycle.name}`}
+            >
+              {PROGRESS_FIELDS.map(([key, label]) => (
+                <Typography key={key} variant="body2" color="text.secondary">
+                  {label}{" "}
+                  <Box component="strong" sx={{ color: "text.primary", fontSize: "1rem" }}>
+                    {row[key]}
+                  </Box>
+                </Typography>
+              ))}
+            </Stack>
+          </Stack>
+        </Paper>
+      ))}
+    </Stack>
+  );
+}
+
 export default function StudentPostingsPage() {
   return (
     <Suspense fallback={<LinearProgress />}>
@@ -42,6 +87,7 @@ function StudentPostingsBoard() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [postings, setPostings] = useState([]);
+  const [progress, setProgress] = useState([]);
   const [meta, setMeta] = useState({ last_page: 1, total: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -53,6 +99,7 @@ function StudentPostingsBoard() {
       Object.entries(current).forEach(([key, value]) => value && query.set(key, value));
       const response = await studentApi(`/student/postings?${query.toString()}`);
       setPostings(response.postings ?? []);
+      setProgress(response.progress ?? []);
       setMeta(response.meta ?? { last_page: 1, total: 0 });
       setError(null);
     } catch (e) {
@@ -93,6 +140,8 @@ function StudentPostingsBoard() {
         </Typography>
         <Typography color="text.secondary">Openings from the placement cycles you are enrolled in.</Typography>
       </Box>
+
+      <PlacementProgress progress={progress} />
 
       <Paper variant="outlined" sx={{ p: 2 }}>
         <Stack direction={{ xs: "column", md: "row" }} spacing={1.5} alignItems={{ md: "center" }}>

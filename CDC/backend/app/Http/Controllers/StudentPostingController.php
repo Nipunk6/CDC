@@ -48,12 +48,13 @@ class StudentPostingController extends Controller
             ->filter(fn (JobPosting $posting) => $this->shownTo($student, $posting, $applications->has($posting->id)));
 
         // Eligibility is computed per posting in PHP, so filtering and paging happen on the collection.
-        $items = $postings->map(function (JobPosting $posting) use ($student, $applications) {
+        $all = $postings->map(function (JobPosting $posting) use ($student, $applications) {
             return PostingPresenter::card($posting, $student->programme) + [
                 'eligibility' => $this->eligibility->check($student, $posting),
                 'application' => PostingPresenter::application($applications->get($posting->id), $student, $posting),
             ];
-        })->filter(function (array $item) use ($validated) {
+        });
+        $items = $all->filter(function (array $item) use ($validated) {
             if (! empty($validated['type']) && $item['type'] !== $validated['type']) {
                 return false;
             }
@@ -80,6 +81,7 @@ class StudentPostingController extends Controller
 
         return response()->json([
             'postings' => $paginator->items(),
+            'progress' => $this->progress($student, $postings, $all),
             'meta' => [
                 'current_page' => $paginator->currentPage(),
                 'last_page' => $paginator->lastPage(),
@@ -116,6 +118,74 @@ class StudentPostingController extends Controller
                 'spocs' => SpocService::studentFacing($jobPosting),
             ],
         ]);
+    }
+
+    /**
+     * The student's own counts per placement they are enrolled in, for the line above the job board. Counts each job
+     * profile once and uses only PUBLISHED round results, the same ones the student sees on the job page.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function progress(StudentProfile $student, $postings, $items): array
+    {
+        $applied = $student->applications()->where('status', 'applied')
+            ->whereIn('job_posting_id', $postings->pluck('id'))
+            ->with(['offer:id,application_id', 'jobPosting:id,placement_cycle_id', 'jobPosting.rounds:id,job_posting_id,round_type,sort_order',
+                'roundResults' => fn ($q) => $q->whereNotNull('published_at')->select(['id', 'application_id', 'posting_round_id', 'result'])])
+            ->get();
+        $eligible = $items->filter(fn (array $item) => $item['eligibility']['eligible'] || ($item['application']['status'] ?? null) === 'applied');
+
+        return $student->cycleEnrollments()->whereIn('status', ['active', 'suspended'])->with('placementCycle:id,name,type')->get()
+            ->filter(fn ($enrolment) => $enrolment->placementCycle)
+            ->map(function ($enrolment) use ($postings, $eligible, $applied) {
+                $cycleId = $enrolment->placement_cycle_id;
+                $inCycle = $postings->where('placement_cycle_id', $cycleId)->pluck('id')->all();
+                $apps = $applied->filter(fn ($a) => $a->jobPosting?->placement_cycle_id === $cycleId);
+                $count = fn (callable $test) => $apps->filter($test)->count();
+
+                return [
+                    'placement_cycle' => $enrolment->placementCycle->only(['id', 'name', 'type']),
+                    'job_profiles' => count($inCycle),
+                    'eligible' => $eligible->whereIn('id', $inCycle)->count(),
+                    'applied' => $apps->count(),
+                    'resume_shortlisted' => $count(fn ($a) => $this->cleared($a, self::RESUME_ROUNDS)),
+                    'test_cleared' => $count(fn ($a) => $this->cleared($a, self::TEST_ROUNDS)),
+                    'interview_reached' => $count(fn ($a) => $this->reached($a, self::INTERVIEW_ROUNDS)),
+                    'offers' => $count(fn ($a) => $a->offer !== null),
+                ];
+            })->values()->all();
+    }
+
+    private const RESUME_ROUNDS = ['resume'];
+
+    private const TEST_ROUNDS = ['online_test', 'aptitude_test', 'written_test', 'technical_test'];
+
+    private const INTERVIEW_ROUNDS = ['technical_interview', 'hr_interview'];
+
+    /** A published "selected" in a round of one of these types. */
+    private function cleared($application, array $types): bool
+    {
+        $roundIds = $application->jobPosting->rounds->whereIn('round_type', $types)->pluck('id');
+
+        return $application->roundResults->where('result', 'selected')->whereIn('posting_round_id', $roundIds)->isNotEmpty();
+    }
+
+    /** In a round of one of these types: a published result there, or selected in the round just before it. */
+    private function reached($application, array $types): bool
+    {
+        $rounds = $application->jobPosting->rounds->sortBy('sort_order')->values();
+        $results = $application->roundResults->keyBy('posting_round_id');
+        foreach ($rounds as $i => $round) {
+            if (! in_array($round->round_type, $types, true)) {
+                continue;
+            }
+            $before = $i > 0 ? $results->get($rounds[$i - 1]->id) : null;
+            if ($results->has($round->id) || $before?->result === 'selected') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
