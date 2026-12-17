@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Application;
 use App\Models\AuditLog;
-use App\Models\BranchChangeRequest;
 use App\Models\Company;
 use App\Models\CycleEnrollment;
 use App\Models\Jnf;
@@ -242,17 +241,15 @@ class StudentDirectoryTest extends TestCase
         $this->get('/api/admin/students/export?template=99999')->assertNotFound();
     }
 
-    public function test_pending_requests_counts_branch_changes_and_resumes(): void
+    public function test_pending_requests_counts_resumes(): void
     {
-        BranchChangeRequest::create(['student_profile_id' => $this->s['22JE0001']->id, 'current_branch' => 'Computer Science & Engineering', 'requested_branch' => 'Mining Engineering', 'reason' => 'x', 'status' => 'pending']);
-        BranchChangeRequest::create(['student_profile_id' => $this->s['22JE0002']->id, 'current_branch' => 'Mining Engineering', 'requested_branch' => 'Computer Science & Engineering', 'reason' => 'x', 'status' => 'rejected']);
         foreach (['pending', 'pending', 'approved'] as $i => $status) {
             $this->s['22JE0003']->resumes()->create(['slot' => $i + 1, 'label' => 'CV', 'file_path' => 'resumes/x.pdf', 'file_size' => 1, 'status' => $status]);
         }
 
         Sanctum::actingAs($this->admin);
         $this->getJson('/api/admin/students/pending-requests')->assertOk()
-            ->assertExactJson(['branch_changes' => 1, 'resumes' => 2, 'total' => 3]);
+            ->assertExactJson(['resumes' => 2, 'total' => 2]);
     }
 
     public function test_suspending_an_enrolment_is_audited_and_blocks_apply_with_the_reason(): void

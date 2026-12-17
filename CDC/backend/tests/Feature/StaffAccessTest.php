@@ -164,7 +164,7 @@ class StaffAccessTest extends TestCase
         $mining->resumes()->create(['slot' => 1, 'label' => 'CV', 'file_path' => 'resumes/m.pdf', 'file_size' => 1, 'status' => 'pending']);
         $cseResume = $cse->resumes()->create(['slot' => 1, 'label' => 'CV', 'file_path' => 'resumes/c.pdf', 'file_size' => 1, 'status' => 'pending']);
 
-        $fic = $this->staff($this->role('Dept FIC', ['students' => 'read', 'resumes' => 'read', 'branch_changes' => 'read']));
+        $fic = $this->staff($this->role('Dept FIC', ['students' => 'read', 'resumes' => 'read']));
         $this->as($this->super)->putJson("/api/admin/manage-admins/{$fic->id}/departments", ['departments' => ['Mining Engineering']])->assertOk();
         $this->putJson("/api/admin/manage-admins/{$fic->id}/departments", ['departments' => ['Underwater Basket Weaving']])->assertStatus(422);
 

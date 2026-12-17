@@ -5,7 +5,6 @@ namespace Tests\Feature\QA;
 use App\Models\Application;
 use App\Models\ApplicationRoundResult;
 use App\Models\AuditLog;
-use App\Models\BranchChangeRequest;
 use App\Models\CampusEvent;
 use App\Models\Company;
 use App\Models\CycleEnrollment;
@@ -200,7 +199,6 @@ class SAAuditCoverageTest extends TestCase
         $event = CampusEvent::create(['title' => 'Draft PPT', 'event_type' => 'ppt', 'starts_at' => now()->addDays(3), 'audience_type' => 'all', 'created_by' => $this->adminB->id]);
         $branch = ProgrammeBranch::create(['programme_name' => self::BTECH, 'branch_name' => 'QA Custom Branch', 'is_custom' => true, 'is_active' => true, 'created_by' => $this->adminB->id]);
         $policy = PolicyDocument::create(['title' => 'QA Policy', 'type' => 'link', 'url' => 'https://example.com/policy.pdf', 'is_visible_jnf' => true, 'is_visible_inf' => true]);
-        $branchChange = BranchChangeRequest::create(['student_profile_id' => $s[2]->id, 'current_branch' => 'Computer Science & Engineering', 'requested_branch' => 'Mining Engineering', 'reason' => 'Interest', 'status' => 'pending']);
         $proposal = ShortlistProposal::create(['job_posting_id' => $p->id, 'posting_round_id' => $pR1->id, 'proposed_by' => $companyUser->id, 'kind' => 'shortlist', 'payload' => [['roll_no' => $s[3]->roll_no]], 'status' => 'pending']);
         // On s6, not s4: the Re-add route below brings s4 back, and a blocked student is no longer re-added (QA F-035).
         $block = PlacementBlock::create(['student_profile_id' => $s[6]->id, 'placement_cycle_id' => $ft->id, 'scope' => 'all', 'reason' => 'manual', 'remark' => 'QA', 'active' => true, 'blocked_by' => $this->adminB->id]);
@@ -219,7 +217,7 @@ class SAAuditCoverageTest extends TestCase
         $scpt = ScptMember::create(['placement_cycle_id' => $ft->id, 'student_profile_id' => $s[5]->id, 'added_by' => $this->adminB->id]);
 
         return compact('company', 'companyUser', 'ft', 'in', 's', 'outsider', 'p', 'pApps', 'pR1', 'open', 'openRounds', 'final', 'finalApps',
-            'notFloated', 'jSub', 'jDraft', 'iSub', 'iDraft', 'pendingResume', 'event', 'branch', 'policy', 'branchChange', 'proposal', 'block',
+            'notFloated', 'jSub', 'jDraft', 'iSub', 'iDraft', 'pendingResume', 'event', 'branch', 'policy', 'proposal', 'block',
             'note', 'document', 'category', 'template', 'notice', 'survey', 'scpt');
     }
 
@@ -340,7 +338,7 @@ class SAAuditCoverageTest extends TestCase
             'PUT api/admin/events/{campusEvent}' => fn () => ['PUT', "/api/admin/events/{$w['event']->id}", ['title' => 'Draft PPT (moved)', 'event_type' => 'ppt', 'starts_at' => now()->addDays(5)->toIso8601String(), 'venue' => 'NLHC']],
             'DELETE api/admin/events/{campusEvent}' => fn () => ['DELETE', "/api/admin/events/{$w['event']->id}", []],
             'POST api/admin/events/{campusEvent}/publish' => fn () => ['POST', "/api/admin/events/{$w['event']->id}/publish", []],
-            // ---------------- proposals / settings / branch change
+            // ---------------- proposals / settings
             'PATCH api/admin/proposals/{shortlistProposal}' => fn () => ['PATCH', "/api/admin/proposals/{$w['proposal']->id}", ['status' => 'approved']],
             'PATCH api/admin/settings' => fn () => ['PATCH', '/api/admin/settings', ['mail_mode' => 'sync']],
             'PATCH api/admin/settings/mis-api' => fn () => ['PATCH', '/api/admin/settings/mis-api', ['mis' => ['api' => ['auth_type' => 'bearer']]]],
@@ -363,7 +361,6 @@ class SAAuditCoverageTest extends TestCase
                 return ['POST', "/api/admin/archives/{$archive->id}/purge", ['confirm_name' => 'QA purge cycle']];
             },
             'PATCH api/admin/menus/{menuItem}' => fn () => ['PATCH', '/api/admin/menus/'.\App\Models\MenuItem::where('locked', false)->value('id'), ['enabled' => false]],
-            'PATCH api/admin/branch-changes/{branchChangeRequest}' => fn () => ['PATCH', "/api/admin/branch-changes/{$w['branchChange']->id}", ['status' => 'approved']],
 
             // ---------------- Superset parity
             // ---------------- staff roles and per-person access (super admin only; Admin Alpha is a super admin)

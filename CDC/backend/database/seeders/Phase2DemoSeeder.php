@@ -173,7 +173,7 @@ class Phase2DemoSeeder extends Seeder
             ]);
         }
         if ($first = $demoStudents->first()) {
-            foreach (['Spoke to the student about pending documents; follow up next week.', 'Asked about branch change; told to raise a request through the portal.'] as $body) {
+            foreach (['Spoke to the student about pending documents; follow up next week.', 'Asked about the next drive; told to watch the notices.'] as $body) {
                 \App\Models\StudentNote::create(['student_profile_id' => $first->id, 'author_id' => $this->adminId, 'body' => $body]);
             }
         }

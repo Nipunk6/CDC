@@ -66,7 +66,7 @@ class EnsureStaffPermission
     /** The student a route is about, null if it names one that has none, false if the route names no student. */
     private function studentOf($route): \App\Models\StudentProfile|null|false
     {
-        foreach (['studentProfile', 'resume', 'branchChangeRequest'] as $name) {
+        foreach (['studentProfile', 'resume'] as $name) {
             $value = $route?->parameter($name);
             if ($value === null) {
                 continue;

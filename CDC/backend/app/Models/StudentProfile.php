@@ -146,11 +146,6 @@ class StudentProfile extends Model
         return $this->belongsToMany(StudentCategory::class, 'student_category_student')->withPivot('assigned_by')->withTimestamps();
     }
 
-    public function branchChangeRequests(): HasMany
-    {
-        return $this->hasMany(BranchChangeRequest::class);
-    }
-
     /** Admin-only internal notes (S4.5): never load this into a student or company payload. */
     public function adminNotes(): HasMany
     {

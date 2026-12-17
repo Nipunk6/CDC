@@ -8,29 +8,18 @@ import {
   Button,
   Card,
   CardContent,
-  Chip,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControl,
   Grid2 as Grid,
-  InputLabel,
   LinearProgress,
-  MenuItem,
-  Select,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
 import PhotoCameraIcon from "@mui/icons-material/PhotoCamera";
 import LockIcon from "@mui/icons-material/Lock";
-import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import BlockIcon from "@mui/icons-material/Block";
 
 import { studentApi, studentBlobUrl, studentUpload } from "@/lib/studentapi";
-import useCatalogue from "@/lib/usecatalogue";
-import { dash, formatDate, formatDateTime, statusColor, titleCase } from "@/lib/format";
+import { dash, formatDate, formatDateTime, titleCase } from "@/lib/format";
 import { academicExtraFields, formatAcademicExtra } from "@/lib/academicextras";
 import VerifiedBadge from "@/components/shared/verifiedbadge";
 import { UPLOADS } from "@/lib/constants";
@@ -69,10 +58,8 @@ const personalFields = [
 ];
 
 export default function StudentProfilePage() {
-  const catalogue = useCatalogue(studentApi);
   const [student, setStudent] = useState(null);
   const [personal, setPersonal] = useState({});
-  const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -80,20 +67,11 @@ export default function StudentProfilePage() {
   const [photoUrl, setPhotoUrl] = useState(null);
   const [photoVersion, setPhotoVersion] = useState(0);
 
-  const [branchOpen, setBranchOpen] = useState(false);
-  const [branchForm, setBranchForm] = useState({ requested_programme: "", requested_branch: "", reason: "" });
-  const [branchError, setBranchError] = useState(null);
-  const [branchBusy, setBranchBusy] = useState(false);
-
   const load = useCallback(async () => {
     try {
-      const [profile, branchChanges] = await Promise.all([
-        studentApi("/student/profile"),
-        studentApi("/student/branch-change"),
-      ]);
+      const profile = await studentApi("/student/profile");
       setStudent(profile.student);
       setPersonal(Object.fromEntries(personalFields.map(([key]) => [key, profile.student?.[key] ?? ""])));
-      setRequests(branchChanges.branch_change_requests ?? []);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load your profile.");
@@ -149,36 +127,9 @@ export default function StudentProfilePage() {
     }
   };
 
-  const submitBranchChange = async () => {
-    setBranchError(null);
-    setBranchBusy(true);
-    try {
-      const response = await studentApi("/student/branch-change", {
-        method: "POST",
-        body: JSON.stringify({
-          requested_programme: branchForm.requested_programme || null,
-          requested_branch: branchForm.requested_branch,
-          reason: branchForm.reason,
-        }),
-      });
-      setBranchOpen(false);
-      setSuccess(response.message);
-      await load();
-    } catch (e) {
-      setBranchError(e instanceof Error ? e.message : "Could not submit the request.");
-    } finally {
-      setBranchBusy(false);
-    }
-  };
-
   if (loading) return <LinearProgress />;
   if (!student) return <Alert severity="error">{error ?? "Profile not found."}</Alert>;
 
-  const hasPending = requests.some((r) => r.status === "pending");
-  const branchProgramme = branchForm.requested_programme || student.programme;
-  const branchOptions = (catalogue[branchProgramme] ?? []).filter(
-    (b) => !(branchProgramme === student.programme && b === student.branch)
-  );
   const activeBlocks = student.active_blocks ?? [];
   const verificationByField = Object.fromEntries((student.verification ?? []).map((entry) => [entry.field, entry]));
 
@@ -331,122 +282,6 @@ export default function StudentProfilePage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardContent>
-          <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={1} sx={{ mb: 1 }}>
-            <Typography variant="h6" fontWeight={700}>
-              Branch change
-            </Typography>
-            <Button
-              variant="outlined"
-              startIcon={<SwapHorizIcon />}
-              disabled={hasPending}
-              onClick={() => {
-                setBranchForm({ requested_programme: "", requested_branch: "", reason: "" });
-                setBranchError(null);
-                setBranchOpen(true);
-              }}
-            >
-              Request branch change
-            </Button>
-          </Stack>
-          {hasPending && (
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-              You have a pending request. You can raise another once the CDC decides it.
-            </Typography>
-          )}
-          {requests.length === 0 ? (
-            <Typography variant="body2" color="text.secondary">
-              No branch change requests.
-            </Typography>
-          ) : (
-            <Stack spacing={1.5}>
-              {requests.map((request) => (
-                <Box key={request.id} sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 1 }}>
-                  <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-                    <Typography variant="body2" fontWeight={600}>
-                      {request.current_branch} → {request.requested_branch}
-                    </Typography>
-                    <Chip size="small" variant="outlined" color={statusColor(request.status)} label={titleCase(request.status)} />
-                  </Stack>
-                  <Typography variant="caption" color="text.secondary">
-                    Submitted {formatDateTime(request.created_at)}
-                  </Typography>
-                  {request.admin_remark && (
-                    <Typography variant="body2" sx={{ mt: 0.5 }}>
-                      CDC remark: {request.admin_remark}
-                    </Typography>
-                  )}
-                </Box>
-              ))}
-            </Stack>
-          )}
-        </CardContent>
-      </Card>
-
-      <Dialog open={branchOpen} onClose={() => setBranchOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Request branch change</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} sx={{ pt: 1 }}>
-            {branchError && <Alert severity="error">{branchError}</Alert>}
-            <FormControl fullWidth size="small">
-              <InputLabel id="bc-programme">Programme</InputLabel>
-              <Select
-                labelId="bc-programme"
-                label="Programme"
-                value={branchForm.requested_programme || student.programme}
-                onChange={(event) =>
-                  setBranchForm((prev) => ({
-                    ...prev,
-                    requested_programme: event.target.value === student.programme ? "" : event.target.value,
-                    requested_branch: "",
-                  }))
-                }
-              >
-                {Object.keys(catalogue).map((p) => (
-                  <MenuItem key={p} value={p}>
-                    {p}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            <FormControl fullWidth size="small">
-              <InputLabel id="bc-branch">New branch</InputLabel>
-              <Select
-                labelId="bc-branch"
-                label="New branch"
-                value={branchForm.requested_branch}
-                onChange={(event) => setBranchForm((prev) => ({ ...prev, requested_branch: event.target.value }))}
-              >
-                {branchOptions.map((b) => (
-                  <MenuItem key={b} value={b}>
-                    {b}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            <TextField
-              label="Reason"
-              multiline
-              minRows={3}
-              fullWidth
-              helperText="At least 10 characters. Mention the senate / office order if you have one."
-              value={branchForm.reason}
-              onChange={(event) => setBranchForm((prev) => ({ ...prev, reason: event.target.value }))}
-            />
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setBranchOpen(false)}>Cancel</Button>
-          <Button
-            variant="contained"
-            onClick={submitBranchChange}
-            disabled={branchBusy || !branchForm.requested_branch || branchForm.reason.trim().length < 10}
-          >
-            Submit
-          </Button>
-        </DialogActions>
-      </Dialog>
     </Stack>
   );
 }

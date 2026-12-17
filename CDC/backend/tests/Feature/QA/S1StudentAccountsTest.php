@@ -8,7 +8,6 @@ use App\Mail\StudentProfileUpdatedMail;
 use App\Models\Application;
 use App\Models\ApplicationRoundResult;
 use App\Models\AuditLog;
-use App\Models\BranchChangeRequest;
 use App\Models\Company;
 use App\Models\CycleEnrollment;
 use App\Models\EmailLog;
@@ -722,100 +721,7 @@ class S1StudentAccountsTest extends TestCase
 
     // ------------------------------------------------------------------ T1.6a
 
-    public function test_T1_6a_branch_change_flow(): void
-    {
-        Mail::fake();
-        $adminA = $this->admin();
-        $adminB = $this->admin();
-        $student = StudentProfile::factory()->create();
-
-        Sanctum::actingAs($student->user);
-        $this->postJson('/api/student/branch-change', ['requested_branch' => 'Mathematics & Computing', 'reason' => 'Senate approved after first year.'])->assertCreated();
-        $this->postJson('/api/student/branch-change', ['requested_branch' => 'Mining Engineering', 'reason' => 'Second while the first is pending.'])->assertStatus(409);
-        $this->getJson('/api/student/branch-change')->assertOk()->assertJsonPath('branch_change_requests.0.status', 'pending');
-
-        $first = BranchChangeRequest::sole();
-        Sanctum::actingAs($adminA);
-        $this->getJson('/api/admin/branch-changes?status=pending')->assertOk()->assertJsonPath('meta.total', 1);
-
-        Sanctum::actingAs($adminB);
-        $this->patchJson("/api/admin/branch-changes/{$first->id}", ['status' => 'approved'])->assertOk();
-        $this->assertSame('Mathematics & Computing', $student->fresh()->branch);
-        $this->assertSame($adminB->id, $first->fresh()->decided_by);
-        $this->assertSame($adminB->id, AuditLog::where('action', 'branch_change.approve')->sole()->user_id);
-        $profileLog = AuditLog::where('action', 'student.update')->where('subject_id', $student->id)->sole();
-        $this->assertSame($adminB->id, $profileLog->user_id);
-        $this->assertSame('Computer Science & Engineering', $profileLog->before['branch']);
-        $this->assertSame('Mathematics & Computing', $profileLog->after['branch']);
-        Mail::assertQueued(StudentProfileUpdatedMail::class, fn ($m) => $m->hasTo($student->user->email) && str_contains($m->headline, 'approved'));
-
-        Sanctum::actingAs(User::find($student->user_id));
-        $this->getJson('/api/student/branch-change')->assertOk()->assertJsonPath('branch_change_requests.0.status', 'approved');
-        $this->postJson('/api/student/branch-change', ['requested_branch' => 'Mining Engineering', 'reason' => 'Changing again for valid reasons.'])->assertCreated();
-        $second = BranchChangeRequest::latest('id')->first();
-        $this->assertSame('Mathematics & Computing', $second->current_branch);
-
-        Sanctum::actingAs($adminA);
-        $this->patchJson("/api/admin/branch-changes/{$second->id}", ['status' => 'rejected'])->assertStatus(422);
-        $this->assertSame('pending', $second->fresh()->status);
-        $this->patchJson("/api/admin/branch-changes/{$second->id}", ['status' => 'rejected', 'admin_remark' => 'Not approved by senate.'])->assertOk();
-        $this->assertSame('Mathematics & Computing', $student->fresh()->branch);
-        $this->assertSame($adminA->id, AuditLog::where('action', 'branch_change.reject')->sole()->user_id);
-        Mail::assertQueued(StudentProfileUpdatedMail::class, fn ($m) => $m->hasTo($student->user->email) && str_contains($m->headline, 'rejected'));
-
-        Sanctum::actingAs(User::find($student->user_id));
-        $list = collect($this->getJson('/api/student/branch-change')->assertOk()->json('branch_change_requests'));
-        $rejected = $list->firstWhere('id', $second->id);
-        $this->assertSame('rejected', $rejected['status']);
-        $this->assertSame('Not approved by senate.', $rejected['admin_remark']);
-    }
-
     // ------------------------------------------------------------------ T1.6b
-
-    public function test_T1_6b_branch_change_with_live_application_records_behaviour(): void
-    {
-        Mail::fake();
-        $admin = $this->admin();
-        $cycle = $this->cycle();
-        $student = StudentProfile::factory()->create();
-        $this->enrol($student, $cycle);
-        $resume = $this->resumeRow($student);
-
-        $csePosting = $this->postingDirect($cycle, ['Computer Science & Engineering'], companyName: 'CseOnly');
-        $miningPosting = $this->postingDirect($cycle, ['Mining Engineering'], companyName: 'MiningOnly');
-
-        Sanctum::actingAs($student->user);
-        $this->postJson("/api/student/postings/{$csePosting->id}/apply", ['resume_id' => $resume->id])->assertCreated();
-        $this->postJson("/api/student/postings/{$miningPosting->id}/apply", ['resume_id' => $resume->id])->assertStatus(422);
-        $this->postJson('/api/student/branch-change', ['requested_branch' => 'Mining Engineering', 'reason' => 'Senate approved branch change.'])->assertCreated();
-
-        Sanctum::actingAs($admin);
-        $this->patchJson('/api/admin/branch-changes/'.BranchChangeRequest::sole()->id, ['status' => 'approved'])->assertOk();
-
-        // New eligibility uses the NEW branch.
-        $eligibility = app(EligibilityService::class);
-        $fresh = $student->fresh();
-        $this->assertFalse($eligibility->check($fresh, $csePosting)['eligible']);
-        $this->assertContains('Your branch is not eligible.', $eligibility->check($fresh, $csePosting)['reasons']);
-        $this->assertTrue($eligibility->check($fresh, $miningPosting)['eligible']);
-        $this->assertTrue($eligibility->eligibleStudentsQuery($miningPosting)->whereKey($student->id)->exists());
-        $this->assertFalse($eligibility->eligibleStudentsQuery($csePosting)->whereKey($student->id)->exists());
-
-        // A fresh User per "request" (the earlier instance has the pre-change studentProfile relation cached).
-        Sanctum::actingAs(User::find($student->user_id));
-        $this->postJson("/api/student/postings/{$miningPosting->id}/apply", ['resume_id' => $resume->id])->assertCreated();
-
-        // RECORDED (NEEDS-OWNER-DECISION): the live application made under the old branch stays "applied",
-        // is not flagged anywhere, and the student can still edit it.
-        $old = Application::where('job_posting_id', $csePosting->id)->sole();
-        $this->assertSame('applied', $old->status);
-        $this->assertFalse($old->placed_elsewhere_flag);
-        $this->patchJson("/api/student/applications/{$old->id}", ['answers' => []])->assertOk();
-        Sanctum::actingAs($admin);
-        $row = collect($this->getJson("/api/admin/postings/{$csePosting->id}/applications")->assertOk()->json('applications'))->firstWhere('id', $old->id);
-        $this->assertSame('Mining Engineering', $row['student_profile']['branch'], 'admin sees the new branch on the old-branch posting with no ineligibility marker');
-        $this->assertArrayNotHasKey('eligible', $row);
-    }
 
     // ------------------------------------------------------------------ T1.6c
 

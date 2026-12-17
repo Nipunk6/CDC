@@ -8,7 +8,6 @@ import RuleIcon from "@mui/icons-material/RuleOutlined";
 import EventIcon from "@mui/icons-material/EventOutlined";
 import GroupsIcon from "@mui/icons-material/GroupsOutlined";
 import DescriptionIcon from "@mui/icons-material/DescriptionOutlined";
-import SwapHorizIcon from "@mui/icons-material/SwapHorizOutlined";
 import LabelIcon from "@mui/icons-material/LabelOutlined";
 import SupervisorAccountIcon from "@mui/icons-material/SupervisorAccountOutlined";
 import AssignmentIcon from "@mui/icons-material/AssignmentOutlined";
@@ -46,7 +45,6 @@ export const MENU_ICONS = {
   event: EventIcon,
   groups: GroupsIcon,
   description: DescriptionIcon,
-  swap: SwapHorizIcon,
   label: LabelIcon,
   supervisor: SupervisorAccountIcon,
   assignment: AssignmentIcon,

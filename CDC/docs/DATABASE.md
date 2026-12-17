@@ -3,13 +3,13 @@
 This document was built from:
 - the live schema of the dev database `iitism_placement` (MySQL);
 - the 86 migrations in `backend/database/migrations`;
-- the 51 models in `backend/app/Models`;
-- the 322 API routes, and the frontend files that call them.
+- the 50 models in `backend/app/Models`;
+- the 318 API routes, and the frontend files that call them.
 
 It was written on 17 Dec 2026, against `main` at `435a8cf`.
 
-**One database.** The portal uses one MySQL database, called `iitism_placement` locally; the name comes from `DB_DATABASE` in `backend/.env`. It has 63 tables:
-- 51 tables are app tables with an Eloquent model;
+**One database.** The portal uses one MySQL database, called `iitism_placement` locally; the name comes from `DB_DATABASE` in `backend/.env`. It has 62 tables:
+- 50 tables are app tables with an Eloquent model;
 - 4 are join or token tables without a model;
 - 8 are Laravel's own tables (cache, queue, sessions, migrations).
 
@@ -70,7 +70,6 @@ Notation used in this section:
 | `student_profiles` | One row per student: roll no, name, institute and personal email, phone, programme, branch, `graduating_batch`, `current_cgpa`, backlogs, gender, date of birth, 10th/12th marks and boards, category, PwD, home state, semester, course dates, lateral entry, photo, LinkedIn/GitHub. | `user_id → users` (1:1) | `StudentProfile` (`/student/profile`), `AdminStudent` (directory, edit, import), `StudentAcademicSyncService` (academic upload), `EligibilityService` (who may apply), `ExportService` | `student/profile`, `student` (dashboard), `admin/students`, `admin/students/[id]` |
 | `student_field_verifications` | Per student and per field (for example CGPA or 12th marks): whether the CDC verified the value the student entered, with a remark. | `student_profile_id`, `reviewed_by → users` | `StudentVerificationService`, `AdminStudentRecord` | `admin/students/[id]` (Verification tab) |
 | `student_notes` | Private admin notes on a student. | `student_profile_id`, `author_id → users` | `AdminStudentRecord` | `admin/students/[id]` (Notes) |
-| `branch_change_requests` | A student's request to change branch or programme, and the admin's decision. | `student_profile_id`, `decided_by → users` | `StudentBranchChange` (create), `AdminBranchChange` (approve or reject, with a row lock) | `student/profile`, `admin/branch-changes` |
 | `student_categories` / `student_category_student` | Admin-made student groups, for example "PwD drive" or "Women in Tech", and which students are in each group. The second table is a pivot (join table). | pivot: `student_category_id`, `student_profile_id`, `assigned_by` | `AdminStudentCategory`, `EligibilityService` (a posting can be limited to categories) | `admin/student-categories`, the student page chips |
 | `staff_roles` / `staff_role_permissions` | Staff roles such as "Company Admin", and each role's level per permission (`none`/`read`/`write`). | `staff_role_id → staff_roles` | `StaffAccessService`, `AdminAccess`; middleware `EnsureStaffPermission` reads them on every admin request | `admin/manage-admins` (roles tab) |
 | `user_permission_overrides` | Per-user changes on top of the role, for example "this admin may write `job_profiles`". | `user_id`, `set_by → users` | `StaffAccessService`, `AdminAccess` | `admin/manage-admins` (user access panel) |
@@ -185,9 +184,8 @@ A **transaction** (`DB::transaction`) makes a group of writes all-or-nothing. A 
 |---|---|
 | `StudentApplicationController.php:93-124` | **Apply.** Locks the student's existing application for that drive (if any), then inserts. Together with the unique key on (posting, student), a student can never apply twice. *Known issue:* when no application exists yet, two at once can deadlock and one gets a 500. Fix: retry the transaction or catch the deadlock. |
 | `StudentResumeController.php:57-58` | Resume upload. Locks the student row so two uploads cannot both take the last free slot. |
-| `StudentBranchChangeController.php:45-46` | A student cannot open two branch-change requests at once. |
 | `StudentSurveyController.php:87-88` | A survey that allows one answer per student gets only one. |
-| `AdminBranchChangeController.php:71-72`, `AdminResumeController.php:113-114`, `AdminProposalController.php:112-113` | Two admins cannot decide the same request, resume or company proposal at the same time. The second one sees it is already decided. |
+| `AdminResumeController.php:113-114`, `AdminProposalController.php:112-113` | Two admins cannot decide the same resume or company proposal at the same time. The second one sees it is already decided. |
 | `AdminResultController.php:210-217` | **Final result publish.** Locks all selected students, then creates offers and placement blocks and publishes results in one go, so a half-published result can never exist. |
 | `PipelineService.php:151-158, 307-330, 389-390` | Saving stage results, publishing a stage (with "reject everyone not shortlisted"), and undoing one result. Each result row is locked while it is changed. |
 | `AttendanceService.php:116-129`, `ReconcileService.php:89-101` | Attendance upload and reconcile write many result rows; they are all saved or none. |
@@ -240,7 +238,7 @@ These need `php artisan schedule:run` in cron every minute, and the mail jobs ne
 
 ## 4. Indexes worth knowing
 
-Besides the primary keys and the 89 foreign keys:
+Besides the primary keys and the 87 foreign keys:
 - **Unique keys that protect data:**
   - `applications(job_posting_id, student_profile_id)`: one application per drive;
   - `offers.application_id`: one offer per application;

@@ -18,7 +18,6 @@ use App\Http\Controllers\AdminPostingActivityController;
 use App\Http\Controllers\AdminPlacementCycleController;
 use App\Http\Controllers\AdminShortlistController;
 use App\Http\Controllers\AdminProgrammeBranchController;
-use App\Http\Controllers\AdminBranchChangeController;
 use App\Http\Controllers\AdminStudentController;
 use App\Http\Controllers\AdminStudentRecordController;
 use App\Http\Controllers\AdminResumeController;
@@ -52,7 +51,6 @@ use App\Http\Controllers\EligibilityCatalogueController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\AdminFormBuilderController;
 use App\Http\Controllers\PolicyDocumentController;
-use App\Http\Controllers\StudentBranchChangeController;
 use App\Http\Controllers\StudentProfileController;
 use App\Http\Controllers\StudentResumeController;
 use App\Http\Controllers\StudentPostingController;
@@ -328,8 +326,6 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin', 'staff', 'menu'])->pr
     Route::post('/settings/logo', [AdminSettingsController::class, 'uploadLogo']);
     Route::delete('/settings/logo', [AdminSettingsController::class, 'deleteLogo']);
 
-    Route::get('/branch-changes', [AdminBranchChangeController::class, 'index']);
-    Route::patch('/branch-changes/{branchChangeRequest}', [AdminBranchChangeController::class, 'update']);
 
     Route::get('/programme-branches', [AdminProgrammeBranchController::class, 'index']);
     Route::post('/programme-branches', [AdminProgrammeBranchController::class, 'store']);
@@ -456,8 +452,6 @@ Route::middleware(['auth:sanctum', 'active', 'role:student', 'menu'])->prefix('s
     Route::get('/surveys/{survey}/responses/{surveyResponse}/files/{surveyQuestion}', [StudentSurveyController::class, 'file']);
     Route::get('/calendar', [CalendarController::class, 'student']);
 
-    Route::get('/branch-change', [StudentBranchChangeController::class, 'index']);
-    Route::post('/branch-change', [StudentBranchChangeController::class, 'store']);
 
     Route::get('/spoc', [StudentSpocController::class, 'index']);
 });

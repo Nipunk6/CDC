@@ -24,7 +24,7 @@ const ROLES = {
     login: ["admin", "Email Address", "admin@cdc-demo.test", pick(/'Demo CDC Admin', 'password' => Hash::make\('([^']+)'\)/)],
     pages: [
       "/admin", "/admin/placement-cycles", "/admin/placement-cycles/1", "/admin/postings", "/admin/postings/new", "/admin/postings/1", "/admin/postings/1/results",
-      "/admin/postings/1/rounds/1", "/admin/students", "/admin/students/1", "/admin/students/invitations", "/admin/proposals", "/admin/resumes", "/admin/branch-changes",
+      "/admin/postings/1/rounds/1", "/admin/students", "/admin/students/1", "/admin/students/invitations", "/admin/proposals", "/admin/resumes",
       "/admin/events", "/admin/calendar", "/admin/analytics", "/admin/student-categories", "/admin/notices", "/admin/surveys", "/admin/jnfs", "/admin/jnfs/1", "/admin/infs",
       "/admin/infs/1", "/admin/companies", "/admin/companies/1", "/admin/policy-documents", "/admin/alumni-outreach", "/admin/reports", "/admin/excel-templates",
       "/admin/excel-templates/1", "/admin/notifications", "/admin/audit-logs", "/admin/login-logs", "/admin/settings", "/admin/settings?tab=mail", "/admin/users",

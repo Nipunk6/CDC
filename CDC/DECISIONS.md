@@ -119,7 +119,7 @@ and when the frontend upload limits stop matching the server's.
 | Placement types `fulltime, internship` | `Cdc::CYCLE_TYPES` | AdminCompanyHistory, AdminPlacementCycle, StudentPosting |
 | `open, closed` | `Cdc::OPEN_CLOSED` | AdminPlacementCycle, StudentPosting |
 | Account statuses `active, suspended` | `Cdc::ACCOUNT_STATUSES` | AdminPlacementCycle, AdminStudent, StudentDirectoryFilters |
-| Review statuses `pending, approved, rejected` and decisions `approved, rejected` | `Cdc::REVIEW_STATUSES`, `Cdc::REVIEW_DECISIONS` | AdminBranchChange, AdminProposal, AdminResume |
+| Review statuses `pending, approved, rejected` and decisions `approved, rejected` | `Cdc::REVIEW_STATUSES`, `Cdc::REVIEW_DECISIONS` | AdminProposal, AdminResume |
 | JNF/INF statuses | `Cdc::FORM_STATUSES`, `Cdc::FORM_SETTABLE_STATUSES` | AdminFormReview |
 | Policy document types `pdf, link` | `Cdc::POLICY_DOCUMENT_TYPES` | PolicyDocument |
 | API address (18 copies, some `localhost`, some `127.0.0.1`) | `API_BASE`, `API_ORIGIN` | `auth.js`; `lib/` adminapi, adminupload, branding, companyapi, companydownload, companyupload, csp, studentapi; mentorshell; setpasswordform; pages alumni, auth/login, auth/forgot-password, auth/reset-password, company/register, admin/policy-documents, admin/placement-cycles/[id]; api/proxy-pdf |
@@ -232,3 +232,12 @@ can serve; they stay as they are. `student_profiles ORDER BY roll_no`, `users.ro
 read_at)`, `cycle_enrollments`, `offers`, `placement_blocks`, `posting_rounds`, `application_round_results`,
 `login_logs`, `file_uploads` and `menu_items` already have indexes that fit their queries; MySQL scanned some of them
 in the dev crawl only because the dev tables are tiny.
+
+## Removals
+
+**U-D30. Student branch-change requests removed (17-12-2026, owner's request).** The student "Request branch change"
+card, the admin Branch Changes queue and menu item, the `branch_changes` staff permission, the
+`/api/student/branch-change` and `/api/admin/branch-changes` routes, `BranchChangeRequest` and its table are gone.
+Migration `2026_12_17_000062_drop_branch_change_requests` drops the table and the menu/permission rows on existing
+databases. A branch or programme change is now an admin edit on the student's page (audited, with the
+profile-updated mail). Older phase reports and QA evidence still mention the feature as history.

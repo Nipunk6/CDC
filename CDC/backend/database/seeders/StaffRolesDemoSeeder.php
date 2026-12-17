@@ -38,8 +38,8 @@ class StaffRolesDemoSeeder extends Seeder
         $companyAdmin = $this->role($access, 'Company Admin', 'Runs the Companies & Forms section: JNF and INF reviews, companies, policy documents, alumni outreach.', 'info', [
             'form_reviews' => 'write', 'companies' => 'write', 'policy_documents' => 'write', 'alumni_outreach' => 'read',
         ]);
-        $fic = $this->role($access, 'Dept FIC', 'Faculty-in-Charge of a department: sees the students, resumes and branch-change requests of their own department only. Read only.', 'success', [
-            'students' => 'read', 'resumes' => 'read', 'branch_changes' => 'read',
+        $fic = $this->role($access, 'Dept FIC', 'Faculty-in-Charge of a department: sees the students and resumes of their own department only. Read only.', 'success', [
+            'students' => 'read', 'resumes' => 'read',
         ]);
 
         $this->staff('company.admin@cdc-demo.test', 'Demo Company Admin', 'Company Relations Officer', $companyAdmin, null);

@@ -130,18 +130,16 @@ class AdminStudentController extends Controller
     }
 
     /**
-     * Pending-requests banner (S4.7): profile update requests waiting for the CDC (branch changes + resumes).
+     * Pending-requests banner (S4.7): profile update requests waiting for the CDC (resumes).
      */
     public function pendingRequests(): JsonResponse
     {
         $access = app(StaffAccessService::class);
-        $branchChanges = $access->scopeStudents(\App\Models\BranchChangeRequest::query(), request()->user(), 'studentProfile')->where('status', 'pending')->count();
         $resumes = $access->scopeStudents(\App\Models\Resume::query()->whereNull('archived_at'), request()->user(), 'studentProfile')->where('status', 'pending')->count();
 
         return response()->json([
-            'branch_changes' => $branchChanges,
             'resumes' => $resumes,
-            'total' => $branchChanges + $resumes,
+            'total' => $resumes,
         ]);
     }
 
@@ -150,16 +148,12 @@ class AdminStudentController extends Controller
         $studentProfile->load([
             'user:id,email,is_active,created_at',
             'cycleEnrollments.placementCycle:id,name,type,status,starts_on,ends_on',
-            'branchChangeRequests' => fn ($q) => $q->latest(),
         ]);
-
-        $branchChangeIds = $studentProfile->branchChangeRequests->pluck('id');
 
         $auditTrail = AuditLog::query()
             ->with('user:id,name,email')
-            ->where(function (Builder $q) use ($studentProfile, $branchChangeIds): void {
+            ->where(function (Builder $q) use ($studentProfile): void {
                 $q->where(fn (Builder $s) => $s->where('subject_type', StudentProfile::class)->where('subject_id', $studentProfile->id))
-                    ->orWhere(fn (Builder $s) => $s->where('subject_type', \App\Models\BranchChangeRequest::class)->whereIn('subject_id', $branchChangeIds))
                     ->orWhere(fn (Builder $s) => $s->where('subject_type', \App\Models\Offer::class)->whereIn('subject_id', $studentProfile->offers()->select('id')))
                     ->orWhere(fn (Builder $s) => $s->where('subject_type', \App\Models\PlacementBlock::class)->whereIn('subject_id', $studentProfile->placementBlocks()->select('id')))
                     ->orWhere(fn (Builder $s) => $s->where('subject_type', \App\Models\Application::class)->whereIn('subject_id', $studentProfile->applications()->select('id')));
@@ -312,7 +306,6 @@ class AdminStudentController extends Controller
             'student' => $this->detailPayload($studentProfile->fresh()->load([
                 'user:id,email,is_active,created_at',
                 'cycleEnrollments.placementCycle:id,name,type,status,starts_on,ends_on',
-                'branchChangeRequests' => fn ($q) => $q->latest(),
             ])),
         ]);
     }

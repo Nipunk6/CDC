@@ -7,8 +7,8 @@ import { Alert, Button, Stack } from "@mui/material";
 import { adminApi } from "@/lib/adminapi";
 
 /**
- * "You have N profile update requests pending for approval" (Superset parity S4.7): pending branch changes plus
- * pending resumes, with links to both queues. Renders nothing when there is nothing pending.
+ * "You have N profile update requests pending for approval" (Superset parity S4.7): pending resumes, with a link
+ * to the resume queue. Renders nothing when there is nothing pending.
  */
 export default function PendingRequestsBanner({ sx }) {
   const [counts, setCounts] = useState(null);
@@ -39,11 +39,6 @@ export default function PendingRequestsBanner({ sx }) {
           You have <strong>{counts.total}</strong> profile update {counts.total === 1 ? "request" : "requests"} pending for approval.
         </span>
         <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-          {counts.branch_changes > 0 && (
-            <Button component={Link} href="/admin/branch-changes" size="small" variant="outlined">
-              Branch Changes ({counts.branch_changes})
-            </Button>
-          )}
           {counts.resumes > 0 && (
             <Button component={Link} href="/admin/resumes" size="small" variant="outlined">
               Resumes ({counts.resumes})

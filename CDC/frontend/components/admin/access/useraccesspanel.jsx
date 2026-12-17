@@ -173,7 +173,7 @@ export default function UserAccessPanel({ user, roles, catalogue, departmentOpti
           Departments
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          Leave empty for every department. When set, student lists, student pages, resumes and branch-change requests show only these departments.
+          Leave empty for every department. When set, student lists, student pages and resumes show only these departments.
         </Typography>
         <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "flex-start" }}>
           <Autocomplete

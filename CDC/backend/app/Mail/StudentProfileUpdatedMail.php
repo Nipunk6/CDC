@@ -9,7 +9,7 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * E8 — the CDC changed something on a student's profile (admin edit or a branch-change decision).
+ * E8 — the CDC changed something on a student's profile (admin edit).
  */
 class StudentProfileUpdatedMail extends Mailable
 {

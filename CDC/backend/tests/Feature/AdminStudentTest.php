@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Mail\StudentInvitationMail;
 use App\Mail\StudentProfileUpdatedMail;
 use App\Models\AuditLog;
-use App\Models\BranchChangeRequest;
 use App\Models\EmailLog;
 use App\Models\StudentProfile;
 use App\Models\User;
@@ -222,39 +221,6 @@ class AdminStudentTest extends TestCase
         $this->post('/api/student/profile/photo', [
             'photo' => UploadedFile::fake()->image('big.png')->size(1500),
         ], ['Accept' => 'application/json'])->assertStatus(422);
-    }
-
-    public function test_branch_change_request_flow(): void
-    {
-        Mail::fake();
-        $student = StudentProfile::factory()->create();
-        Sanctum::actingAs($student->user);
-
-        $this->postJson('/api/student/branch-change', [
-            'requested_branch' => 'Mathematics & Computing',
-            'reason' => 'Approved by senate after first year.',
-        ])->assertCreated();
-
-        $this->postJson('/api/student/branch-change', [
-            'requested_branch' => 'Mining Engineering',
-            'reason' => 'Second request while first pending.',
-        ])->assertStatus(409);
-
-        $request = BranchChangeRequest::sole();
-        $this->actingAsAdmin();
-
-        $this->patchJson("/api/admin/branch-changes/{$request->id}", ['status' => 'rejected'])
-            ->assertStatus(422);
-
-        $this->patchJson("/api/admin/branch-changes/{$request->id}", ['status' => 'approved'])
-            ->assertOk();
-
-        $this->assertSame('Mathematics & Computing', $student->fresh()->branch);
-        $this->assertSame(1, AuditLog::where('action', 'branch_change.approve')->count());
-        Mail::assertQueued(StudentProfileUpdatedMail::class);
-
-        $this->patchJson("/api/admin/branch-changes/{$request->id}", ['status' => 'approved'])
-            ->assertStatus(422);
     }
 
     public function test_academic_bulk_update_goes_through_the_sync_service(): void

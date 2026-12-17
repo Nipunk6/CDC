@@ -4,7 +4,6 @@ namespace Tests\Feature\Security;
 
 use App\Models\Application;
 use App\Models\AuditLog;
-use App\Models\BranchChangeRequest;
 use App\Models\CampusEvent;
 use App\Models\Company;
 use App\Models\CycleEnrollment;
@@ -71,7 +70,7 @@ class AuthorizationMatrixTest extends TestCase
     private const BTECH = StudentProfileFactory::BTECH;
 
     /** Strings that only STU_OTHER's private data contains; they must never reach STU_ELIGIBLE. */
-    private const STU_OTHER_MARKERS = ['22JE9002', 'Other Student Marker', 'OTHER-RESUME-MARKER', 'OTHER-BCR-MARKER', 'OTHER-NOTIF-MARKER'];
+    private const STU_OTHER_MARKERS = ['22JE9002', 'Other Student Marker', 'OTHER-RESUME-MARKER', 'OTHER-NOTIF-MARKER'];
 
     /** Strings that only COMPANY_A's data contains; they must never reach COMPANY_B. */
     /** Strings that only STUDENT_A's private data contains; they must never reach STUDENT_B. */
@@ -353,7 +352,7 @@ class AuthorizationMatrixTest extends TestCase
             'starts_at' => now()->addDays(4), 'published_at' => now(), 'created_by' => $this->users['ADMIN']->id,
         ])->id;
 
-        // --- Offer + block (STU_OTHER), branch-change request (STU_OTHER) ------------------------------------------
+        // --- Offer + block (STU_OTHER) ---------------------------------------------------------------------------
         $offer = Offer::create([
             'application_id' => $appOA->id, 'student_profile_id' => $stuO->id, 'company_id' => $alpha->id, 'job_posting_id' => $postingA->id,
             'placement_cycle_id' => $ft->id, 'offer_type' => 'fulltime', 'ctc_annual' => 2400000, 'currency' => 'INR',
@@ -363,10 +362,6 @@ class AuthorizationMatrixTest extends TestCase
         $this->ids['block'] = PlacementBlock::create([
             'student_profile_id' => $stuO->id, 'placement_cycle_id' => $ft->id, 'scope' => 'all', 'reason' => 'offer',
             'offer_id' => $offer->id, 'remark' => 'QA block', 'active' => true, 'blocked_by' => $this->users['ADMIN']->id,
-        ])->id;
-        $this->ids['bcr_o'] = BranchChangeRequest::create([
-            'student_profile_id' => $stuO->id, 'current_branch' => 'Computer Science & Engineering', 'requested_branch' => 'Mining Engineering',
-            'reason' => 'OTHER-BCR-MARKER wants to move to mining', 'status' => 'pending',
         ])->id;
 
         // --- Notifications (one per actor, plus STU_OTHER's), audit log, policy doc, custom branch ------------------
@@ -520,7 +515,6 @@ class AuthorizationMatrixTest extends TestCase
             'shortlistProposal', 'proposal' => $this->ids['proposal_a'],
             'campusEvent', 'event' => $this->ids['event_draft'],
             'placementBlock', 'block' => $this->ids['block'],
-            'branchChangeRequest' => $this->ids['bcr_o'],
             // STU_B deliberately gets STUDENT_A's notification (cross-user probe).
             'notification' => $this->ids['notif'][$actor] ?? $this->ids['notif']['STU'],
             'user' => $this->ids['admin_b'],
@@ -861,14 +855,14 @@ class AuthorizationMatrixTest extends TestCase
         $l[] = '| SUPER | super admin (only used in probe rows for super-only routes) |';
         $l[] = '| STU_EXPIRED / STU_REVOKED | probe-only tokens of STU_ELIGIBLE: one created 8 days ago (past `sanctum.expiration`), one whose row was deleted |';
         $l[] = '';
-        $l[] = 'Other fixture rows: STU_OTHER 22JE9002 (own resume, applications on both postings, offer + placement block, pending branch-change request, notification), ADMIN_B (non-super admin, target of `{user}`), draft campus event, policy document, custom programme branch, audit-log row, one notification per actor.';
+        $l[] = 'Other fixture rows: STU_OTHER 22JE9002 (own resume, applications on both postings, offer + placement block, notification), ADMIN_B (non-super admin, target of `{user}`), draft campus event, policy document, custom programme branch, audit-log row, one notification per actor.';
         $l[] = '';
         $l[] = '### Parameter bindings used in the matrix';
         $l[] = '';
         $l[] = '`{jnf}`=COMPANY_A accepted+floated JNF #'.$this->ids['jnf_a'].', `{inf}`=COMPANY_A draft INF #'.$this->ids['inf_a'].', `{jobPosting}`=COMPANY_A posting #'.$this->ids['posting_a']
             .', `{postingRound}`=its round 1 #'.$this->ids['round_a1'].', `{application}`=STU_ELIGIBLE\'s application #'.$this->ids['app_e'].', `{resume}`=STU_ELIGIBLE\'s resume #'.$this->ids['resume_e']
             .', `{studentProfile}`=STU_ELIGIBLE #'.$this->ids['profile_e'].', `{placementCycle}`=FT cycle #'.$this->ids['cycle_ft'].', `{shortlistProposal}`=#'.$this->ids['proposal_a']
-            .', `{campusEvent}`=draft event #'.$this->ids['event_draft'].', `{placementBlock}`=#'.$this->ids['block'].', `{branchChangeRequest}`=STU_OTHER\'s #'.$this->ids['bcr_o']
+            .', `{campusEvent}`=draft event #'.$this->ids['event_draft'].', `{placementBlock}`=#'.$this->ids['block']
             .', `{notification}`=the calling actor\'s own notification, `{user}`=ADMIN_B #'.$this->ids['admin_b'].', `{company}`=COMPANY_A #'.$this->ids['company_a']
             .', `{policy_document}`=#'.$this->ids['policy'].', `{programmeBranch}`=custom branch #'.$this->ids['programme_branch'].'. Signed routes get a freshly signed URL.';
         $l[] = '';

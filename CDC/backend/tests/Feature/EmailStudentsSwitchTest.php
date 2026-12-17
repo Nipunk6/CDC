@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Mail\EventAnnouncedMail;
 use App\Mail\StudentProfileUpdatedMail;
 use App\Models\AuditLog;
-use App\Models\BranchChangeRequest;
 use App\Models\CampusEvent;
 use App\Models\PortalNotification;
 use App\Models\StudentProfile;
@@ -65,22 +64,6 @@ class EmailStudentsSwitchTest extends TestCase
         $this->postJson("/api/admin/events/{$event->id}/publish")->assertOk();
 
         Mail::assertQueued(EventAnnouncedMail::class, 1);
-    }
-
-    public function test_branch_change_decision_without_email(): void
-    {
-        $student = StudentProfile::factory()->create();
-        Sanctum::actingAs($student->user);
-        $this->postJson('/api/student/branch-change', ['requested_branch' => 'Mathematics & Computing', 'reason' => 'Senate approval.'])->assertCreated();
-
-        Sanctum::actingAs($this->admin);
-        $this->patchJson('/api/admin/branch-changes/'.BranchChangeRequest::sole()->id, ['status' => 'approved', 'send_email' => false])->assertOk();
-
-        $this->assertSame('Mathematics & Computing', $student->fresh()->branch);
-        Mail::assertNotQueued(StudentProfileUpdatedMail::class);
-        Mail::assertNotSent(StudentProfileUpdatedMail::class);
-        $this->assertTrue(PortalNotification::where('user_id', $student->user_id)->where('title', 'Branch change approved')->exists());
-        $this->assertFalse(AuditLog::where('action', 'branch_change.approve')->sole()->after['emailed']);
     }
 
     public function test_admin_profile_edit_without_email(): void

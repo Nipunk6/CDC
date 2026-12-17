@@ -1561,7 +1561,7 @@ class AdminFormReviewController extends Controller
             }
         }
 
-        // Eligibility – summarise selected branch changes
+        // Eligibility – summarise changes to the selected branches
         if (isset($newData['eligibility']) || isset($oldData['eligibility'])) {
             $oldBranches = $this->flattenSelectedBranches($oldData['eligibility'] ?? []);
             $newBranches = $this->flattenSelectedBranches($newData['eligibility'] ?? []);

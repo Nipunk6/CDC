@@ -568,37 +568,21 @@ class S6NotificationsTest extends TestCase
     }
 
     // ============================================================================================
-    // T6.8 — E8 profile change / branch decision
+    // T6.8 — E8 profile change by an admin
     // ============================================================================================
 
-    public function test_T6_8_E8_admin_profile_change_and_branch_decisions(): void
+    public function test_T6_8_E8_admin_profile_change(): void
     {
         $student = $this->student();
-        $mover = $this->student();
-        $refused = $this->student();
 
         Sanctum::actingAs($this->admin);
         $this->patchJson("/api/admin/students/{$student->id}", ['current_cgpa' => 9.12])->assertOk();
-
-        foreach ([$mover, $refused] as $s) {
-            $this->as($s);
-            $this->postJson('/api/student/branch-change', ['requested_branch' => self::ECE, 'reason' => 'Branch sliding after first year was approved.'])->assertCreated();
-        }
-        Sanctum::actingAs($this->admin);
-        $requests = \App\Models\BranchChangeRequest::query()->orderBy('id')->get();
-        $this->patchJson("/api/admin/branch-changes/{$requests[0]->id}", ['status' => 'approved'])->assertOk();
-        $this->patchJson("/api/admin/branch-changes/{$requests[1]->id}", ['status' => 'rejected', 'admin_remark' => 'Seat not available'])->assertOk();
 
         $mails = $this->allMails(StudentProfileUpdatedMail::class);
         $profile = $mails->filter(fn ($m) => $m->hasTo($this->userOf($student)->email));
         $this->assertCount(1, $profile, 'E8 profile change');
         $this->assertStringContainsString('9.12', $profile->first()->render());
-
-        $this->assertCount(1, $mails->filter(fn ($m) => $m->hasTo($this->userOf($mover)->email) && str_contains($m->subjectLine, 'approved')));
-        $no = $mails->filter(fn ($m) => $m->hasTo($this->userOf($refused)->email));
-        $this->assertCount(1, $no);
-        $this->assertStringContainsString('Seat not available', $no->first()->render());
-        $this->assertSame(3, EmailLog::query()->where('template', 'emails.student-profile-updated')->count());
+        $this->assertSame(1, EmailLog::query()->where('template', 'emails.student-profile-updated')->count());
     }
 
     // ============================================================================================
@@ -831,12 +815,6 @@ class S6NotificationsTest extends TestCase
             'E8 profile changed by admin' => function () use ($student) {
                 Sanctum::actingAs($this->admin);
                 $this->patchJson("/api/admin/students/{$student->id}", ['phone' => '9876543210'])->assertOk();
-            },
-            'E8 branch change decided' => function () use ($student) {
-                $this->as($student);
-                $this->postJson('/api/student/branch-change', ['requested_branch' => self::ECE, 'reason' => 'Branch sliding after first year was approved.'])->assertCreated();
-                Sanctum::actingAs($this->admin);
-                $this->patchJson('/api/admin/branch-changes/'.\App\Models\BranchChangeRequest::query()->latest('id')->value('id'), ['status' => 'rejected', 'admin_remark' => 'No seat'])->assertOk();
             },
         ];
 

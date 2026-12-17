@@ -16,7 +16,7 @@ final class Cdc
 
     public const ACCOUNT_STATUSES = ['active', 'suspended'];
 
-    /** A reviewer's decision on a resume, proposal or branch change; REVIEW_STATUSES adds the waiting state. */
+    /** A reviewer's decision on a resume or proposal; REVIEW_STATUSES adds the waiting state. */
     public const REVIEW_DECISIONS = ['approved', 'rejected'];
 
     public const REVIEW_STATUSES = ['pending', 'approved', 'rejected'];

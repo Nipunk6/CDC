@@ -36,7 +36,6 @@ const PAGE_PERMISSIONS = [
   ["/admin/students/invitations", "student_invitations"],
   ["/admin/students", "students"],
   ["/admin/resumes", "resumes"],
-  ["/admin/branch-changes", "branch_changes"],
   ["/admin/student-categories", "student_categories"],
   ["/admin/scpt", "scpt"],
   ["/admin/notices", "notices"],

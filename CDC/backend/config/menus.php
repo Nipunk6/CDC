@@ -43,7 +43,6 @@ return [
             'Students' => [
                 $item('students', 'Students', '/admin/students', 'groups', ['permission' => 'students']),
                 $item('resumes', 'Resumes', '/admin/resumes', 'description', ['permission' => 'resumes']),
-                $item('branch_changes', 'Branch Changes', '/admin/branch-changes', 'swap', ['permission' => 'branch_changes', 'api' => ['api/admin/branch-changes']]),
                 $item('student_categories', 'Student Categories', '/admin/student-categories', 'label', ['permission' => 'student_categories']),
                 $item('scpt', 'SCPT & SPOCs', '/admin/scpt', 'supervisor', ['permission' => 'scpt', 'api' => ['api/admin/scpt']]),
             ],
@@ -80,7 +79,7 @@ return [
                 $item('events', 'Events', '/student/events', 'event', ['api' => ['api/student/events']]),
             ],
             'Account' => [
-                $item('profile', 'Profile', '/student/profile', 'person', ['api' => ['api/student/branch-change']]),
+                $item('profile', 'Profile', '/student/profile', 'person'),
             ],
         ],
         'company' => [
