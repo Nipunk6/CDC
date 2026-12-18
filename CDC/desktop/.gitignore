@@ -1,0 +1,3 @@
+dist/
+# installer icon (build/ is ignored repo-wide)
+!build/

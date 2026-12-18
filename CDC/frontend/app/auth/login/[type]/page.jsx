@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, use, Suspense } from "react";
+import DesktopDownload from "@/components/shared/desktopdownload";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -634,6 +635,8 @@ function LoginForm({ type }) {
         >
           Back to Home
         </Button>
+
+        <DesktopDownload sx={{ mt: 1, color: "text.secondary" }} />
 
         <Typography variant="caption" color="text.secondary" sx={{ mt: 2 }}>
           © 2026 IIT (ISM) Dhanbad. All rights reserved.

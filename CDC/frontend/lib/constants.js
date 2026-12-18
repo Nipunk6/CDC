@@ -12,6 +12,9 @@ export const IST = "Asia/Kolkata";
 export const ROLE_LABELS = { student: "Student", company: "Recruiter", admin: "Admin", mentor: "Mentor" };
 
 export const INSTITUTE_URL = "https://www.iitism.ac.in/";
+// The Windows installer download; set it once the first desktop release is published, e.g.
+// https://github.com/Nipunk6/CDC/releases/latest/download/CDC-Portal-Setup.exe. Unset: no download link is shown.
+export const DESKTOP_APP_URL = process.env.NEXT_PUBLIC_DESKTOP_APP_URL || "";
 export const CDC_EMAIL = "cdc@iitism.ac.in";
 
 const MB = 1024 * 1024;
