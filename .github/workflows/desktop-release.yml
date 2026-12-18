@@ -1,0 +1,52 @@
+# Builds the Windows app (CDC/desktop) and publishes its installer as a GitHub release, which installed copies update from.
+# Release: set "version" in CDC/desktop/package.json, commit, then push a matching tag, e.g. `git tag desktop-v0.2.0`.
+# Repository variables PORTAL_URL and PORTAL_API_URL give the hosted addresses; secrets CSC_LINK and CSC_KEY_PASSWORD
+# (a code-signing certificate) are optional: without them the installer is unsigned and Windows SmartScreen warns once.
+name: Desktop release
+
+on:
+  push:
+    tags: ["desktop-v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Build and publish the Windows installer
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: CDC/desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: CDC/desktop/package-lock.json
+
+      - name: Check the tag matches package.json
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "desktop-v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
+
+      - name: Point the app at the hosted portal
+        shell: bash
+        env:
+          PORTAL_URL: ${{ vars.PORTAL_URL }}
+          PORTAL_API_URL: ${{ vars.PORTAL_API_URL }}
+        run: |
+          test -n "$PORTAL_URL" && test -n "$PORTAL_API_URL" || { echo "Set the PORTAL_URL and PORTAL_API_URL repository variables"; exit 1; }
+          node -e "const f='package.json', p=require('./'+f); p.portal={url:process.env.PORTAL_URL, apiUrl:process.env.PORTAL_API_URL}; require('fs').writeFileSync(f, JSON.stringify(p, null, 2))"
+
+      - run: npm ci
+
+      - name: Build and publish
+        run: npm run release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}

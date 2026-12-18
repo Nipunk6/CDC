@@ -1,0 +1,64 @@
+{
+  "name": "cdc-portal-desktop",
+  "productName": "CDC Placement Portal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Windows app for the IIT (ISM) CDC Placement Portal: opens the hosted portal in its own window.",
+  "author": "Career Development Centre, IIT (ISM) Dhanbad",
+  "main": "main.js",
+  "portal": {
+    "url": "http://localhost:3000/",
+    "apiUrl": "http://127.0.0.1:8000/api"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never",
+    "release": "electron-builder --win --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "in.ac.iitism.cdc.portal",
+    "productName": "CDC Placement Portal",
+    "copyright": "Career Development Centre, IIT (ISM) Dhanbad",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "background.js",
+      "offline.html",
+      "icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png",
+      "artifactName": "CDC-Portal-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "CDC Placement Portal"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "Nipunk6",
+      "repo": "CDC",
+      "tagNamePrefix": "desktop-v",
+      "releaseType": "release"
+    }
+  },
+  "overrides": {
+    "semver": "^7.8.6"
+  }
+}

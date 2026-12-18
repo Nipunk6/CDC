@@ -39,6 +39,7 @@ import LocationOnIcon from "@mui/icons-material/LocationOn";
 import LanguageIcon from "@mui/icons-material/Language";
 import FormatQuoteIcon from "@mui/icons-material/FormatQuote";
 import { CDC_EMAIL, INSTITUTE_URL } from "@/lib/constants";
+import DesktopDownload from "@/components/shared/desktopdownload";
 
 const programmes = [
   "B.Tech (4 Year)",
@@ -1017,6 +1018,10 @@ export default function Home() {
               </Stack>
             </Grid2>
           </Grid2>
+
+          <Box sx={{ textAlign: "center", mt: 3 }}>
+            <DesktopDownload sx={{ color: brand.gold }} />
+          </Box>
 
           <Divider sx={{ my: 3, borderColor: "rgba(255,255,255,0.08)" }} />
 
